@@ -98,7 +98,7 @@ h1 em, h2 em { font-family: var(--font-serif); font-style: italic; font-weight: 
 .menu nav a:hover { background: var(--raised); text-decoration: none; }
 
 /* ---- hero ---- */
-.hero { position: relative; padding: 76px 0 0; overflow: hidden; }
+.hero { position: relative; padding: 76px 0 96px; overflow: hidden; }
 .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none;
   background-image: linear-gradient(rgba(142, 169, 255, 0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(142, 169, 255, 0.055) 1px, transparent 1px);
   background-size: 56px 56px; background-position: center top;
@@ -443,7 +443,7 @@ details.eng[open] > summary { border-bottom: 1px solid var(--line); border-radiu
 }
 @media (max-width: 720px) {
   body { font-size: 16px; }
-  .hero { padding-top: 48px; }
+  .hero { padding-top: 48px; padding-bottom: 64px; }
   .band { padding: 72px 0; }
   .band h2 + * { margin-top: 36px; }
   .facts { margin-top: 56px; }
