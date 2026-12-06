@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>A CI pipeline - superflowd</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><div class="wrap"><div class="mbar"><a class="brand" href="../index.html">superflowd</a>
+<a class="jump" href="#site-nav">All pages &#8595;</a></div><nav id="site-nav" aria-label="Documentation"><a class="brand" href="../index.html">superflowd</a><div class="ver">1.0.0-dev</div><h4>Start here</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../glossary.html">Glossary</a></li></ul><h4>Quickstarts</h4><ul><li><a href="../quickstart/ubuntu.html">Ubuntu</a></li><li><a href="../quickstart/macos.html">macOS</a></li><li><a href="../quickstart/kubernetes.html">Kubernetes</a></li><li><a href="../quickstart/containers.html">Docker / Podman</a></li></ul><h4>Build</h4><ul><li><a href="../workflows.html">Workflow files</a></li><li><a href="../workers.html">Add a worker</a></li><li><a href="../resumable-steps.html">Resumable steps</a></li><li><a href="../control-plane.html">Child runs and messages</a></li><li><a href="../chaos.html">Chaos dry run</a></li></ul><h4>SDKs</h4><ul><li><a href="../sdk/python.html">Python</a></li><li><a href="../sdk/java.html">Java</a></li><li><a href="../sdk/go.html">Go</a></li><li><a href="../sdk/rust.html">Rust</a></li><li><a href="../worker-protocol.html">Without an SDK</a></li></ul><h4>Examples</h4><ul><li><a href="../examples/store-order.html">A shop&#x27;s order</a></li><li><a class="here" href="../examples/ci-pipeline.html">A CI pipeline</a></li><li><a href="../examples/llm-training.html">Distributed training</a></li><li><a href="../examples/agent-swarm.html">An agent swarm</a></li><li><a href="../examples/resumable-files.html">A resumable file import</a></li><li><a href="../examples/sales-analysis.html">A sales analysis</a></li></ul><h4>Solutions</h4><ul><li><a href="../solutions/file-muncher.html">File Muncher</a></li></ul><h4>Install</h4><ul><li><a href="../install/ubuntu.html">Ubuntu (.deb)</a></li><li><a href="../install/macos.html">macOS (Homebrew)</a></li><li><a href="../install/kubernetes.html">Kubernetes (Helm)</a></li><li><a href="../install/containers.html">Docker / Podman</a></li><li><a href="../install/tarball.html">Tarball</a></li></ul><h4>Operate</h4><ul><li><a href="../operations.html">Operations</a></li><li><a href="../security.html">Security</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../platforms.html">Platform notes</a></li></ul><h4>Reference</h4><ul><li><a href="../configuration.html">Configuration</a></li><li><a href="../settings.html">Settings</a></li><li><a href="../api.html">HTTP API</a></li><li><a href="../cli.html">CLI</a></li></ul><h4>Design</h4><ul><li><a href="../verification.html">Verified claims</a></li><li><a href="../children-and-deadlines.html">Specification: child runs, deadlines, streams</a></li></ul><h4>Code</h4><ul><li><a href="../classes/server.html">The server</a></li><li><a href="../classes/queue.html">The task queue</a></li><li><a href="../classes/superflowd-sdk.html">The superflowd SDK</a></li><li><a href="../classes/sdk-java.html">The Java SDK</a></li></ul><h4>About</h4><ul><li><a href="../temporal.html">Compared with Temporal</a></li><li><a href="../building.html">Building and renaming</a></li><li><a href="../release-notes.html">Release notes</a></li><li><a href="../license.html">Licence</a></li></ul></nav><main><h1 id="example-a-ci-pipeline">Example: a CI pipeline <a class="anchor" href="#example-a-ci-pipeline">#</a></h1><div class="toc">On this page<ul><li><a href="#what-it-shows">What it shows</a></li><li><a href="#what-youll-need">What you'll need</a></li><li><a href="#the-shape-of-the-workflow">The shape of the workflow</a></li><li><a href="#the-workflow-ci-pipelinejson">The workflow: ci-pipeline.json</a></li><li><a href="#the-workers-three-pools">The workers: three pools</a></li><li><a href="#the-approval-gate">The approval gate</a></li><li><a href="#run-it-approve-it">Run it, approve it</a></li><li><a href="#jenkins-terms-in-superflowd">Jenkins terms in superflowd</a></li><li><a href="#what-happens-when-things-fail">What happens when things fail</a></li><li><a href="#what-to-take-from-it">What to take from it</a></li><li><a href="#next-steps">Next steps</a></li></ul></div>
+<p>This example runs a CI pipeline as a superflowd workflow. A commit is checked out, linted, tested and built for three platforms in parallel, packaged, held for a person's approval, then deployed. It is for engineers who know Jenkins or a similar CI server: the workflow does what a Jenkinsfile with parallel stages, agent labels and an <code>input</code> step does, written as data.</p>
+<h2 id="what-it-shows">What it shows <a class="anchor" href="#what-it-shows">#</a></h2>
+<ul><li><strong>Parallel levels.</strong> Lint, test and three builds run at the same time.</li><li><strong><code>requires</code>: os, arch, isolation.</strong> Each build runs only on a worker of its platform.</li><li><strong>A signal as an approval gate.</strong> A step waits until a person approves the deploy.</li><li><strong>Retry in place.</strong> After a failure, the steps that completed keep their results.</li><li><strong>Deadlines.</strong> Each step's <code>timeoutSeconds</code> and the run's <code>timeoutMinutes</code> bound every wait.</li></ul>
+<h2 id="what-youll-need">What you'll need <a class="anchor" href="#what-youll-need">#</a></h2>
+<ul><li>A superflowd server with the settings in <a href="#the-workers-three-pools">The workers: three pools</a>.</li><li>Workers in three pools: Linux on amd64, Linux on arm64, and macOS on arm64.</li><li>The pipeline's steps. This page writes out the approval gate. The pipeline's other steps take no messages, so write them as <a href="store-order.html">the shop's order</a> is written.</li><li>An API key in <code>SUPERFLOWD_API_KEY</code>, to send the approval.</li></ul>
+<blockquote><p><strong>Note:</strong> The workflow files are written out on this page in full. They are not in the packages. The step code that talks with its run is in <code>examples/messages</code>, which the packages carry.</p></blockquote>
+<h2 id="the-shape-of-the-workflow">The shape of the workflow <a class="anchor" href="#the-shape-of-the-workflow">#</a></h2>
+<p>The pipeline has six <a href="../glossary.html">levels</a>. A level's steps run in parallel, and the next level starts when all of them have completed:</p>
+<pre><code class="language-text">checkout ─┬─ lint ───────────────┐
+          ├─ test ───────────────┤
+          ├─ build-linux-amd64 ──┼─ package ── approve ── deploy ── report
+          ├─ build-linux-arm64 ──┤
+          └─ build-darwin-arm64 ─┘</code></pre>
+<div class="table"><table><thead><tr><th>Level</th><th>Steps</th></tr></thead><tbody><tr><td>level 0</td><td><code>checkout</code> (any pool)</td></tr><tr><td>level 1, in parallel</td><td><code>lint</code> (container), <code>test</code> (container), <code>build-linux-amd64</code> (pool linux-amd64), <code>build-linux-arm64</code> (pool linux-arm64), <code>build-darwin-arm64</code> (pool mac)</td></tr><tr><td>level 2</td><td><code>package</code> (any container pool)</td></tr><tr><td>level 3</td><td><code>approve</code> (waits for a signal)</td></tr><tr><td>level 4</td><td><code>deploy</code> (idempotency none)</td></tr><tr><td>level 5</td><td><code>report</code> (builtin.echo, server)</td></tr></tbody></table></div>
+<p><code>report</code> is a <a href="../glossary.html">built-in step</a>: the server runs it itself. Workers run every other step.</p>
+<h2 id="the-workflow-ci-pipelinejson">The workflow: ci-pipeline.json <a class="anchor" href="#the-workflow-ci-pipelinejson">#</a></h2>
+<p>The whole file follows. Each step names its type, the steps it depends on, how long one attempt may run (<code>timeoutSeconds</code>), and what it requires of the worker that runs it:</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;ci-pipeline&quot;,
+  &quot;name&quot;: &quot;CI pipeline&quot;,
+  &quot;description&quot;: &quot;Checks out a commit, lints, tests and builds it for three platforms in parallel, packages it, waits for an approval, deploys&quot;,
+  &quot;timeoutMinutes&quot;: 240,
+  &quot;defaults&quot;: { &quot;ref&quot;: &quot;main&quot;, &quot;env&quot;: &quot;staging&quot; },
+  &quot;inputs&quot;: {
+    &quot;repo&quot;: { &quot;type&quot;: &quot;url&quot;, &quot;maxLength&quot;: 300 },
+    &quot;ref&quot;:  { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 100, &quot;pattern&quot;: &quot;[A-Za-z0-9._/-]+&quot; },
+    &quot;env&quot;:  { &quot;type&quot;: &quot;string&quot;, &quot;values&quot;: [&quot;staging&quot;, &quot;production&quot;] }
+  },
+  &quot;activities&quot;: [
+    { &quot;id&quot;: &quot;checkout&quot;, &quot;type&quot;: &quot;com.example.ci.checkout&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 300,
+      &quot;config&quot;: { &quot;repo&quot;: &quot;{{input.repo}}&quot;, &quot;ref&quot;: &quot;{{input.ref}}&quot; } },
+
+    { &quot;id&quot;: &quot;lint&quot;, &quot;type&quot;: &quot;com.example.ci.run&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 600,
+      &quot;requires&quot;: { &quot;isolation&quot;: &quot;container&quot; },
+      &quot;config&quot;: { &quot;source&quot;: &quot;{{steps.checkout.source}}&quot;, &quot;script&quot;: &quot;make lint&quot; } },
+    { &quot;id&quot;: &quot;test&quot;, &quot;type&quot;: &quot;com.example.ci.run&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 1800,
+      &quot;requires&quot;: { &quot;isolation&quot;: &quot;container&quot;, &quot;memory_mb&quot;: 8192 },
+      &quot;config&quot;: { &quot;source&quot;: &quot;{{steps.checkout.source}}&quot;, &quot;script&quot;: &quot;make test&quot; } },
+    { &quot;id&quot;: &quot;build-linux-amd64&quot;, &quot;type&quot;: &quot;com.example.ci.build&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 1800,
+      &quot;requires&quot;: { &quot;os&quot;: &quot;linux&quot;, &quot;arch&quot;: &quot;amd64&quot;, &quot;isolation&quot;: &quot;container&quot; },
+      &quot;config&quot;: { &quot;source&quot;: &quot;{{steps.checkout.source}}&quot;, &quot;commit&quot;: &quot;{{steps.checkout.commit}}&quot;, &quot;target&quot;: &quot;linux-amd64&quot; } },
+    { &quot;id&quot;: &quot;build-linux-arm64&quot;, &quot;type&quot;: &quot;com.example.ci.build&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 1800,
+      &quot;requires&quot;: { &quot;os&quot;: &quot;linux&quot;, &quot;arch&quot;: &quot;arm64&quot;, &quot;isolation&quot;: &quot;container&quot; },
+      &quot;config&quot;: { &quot;source&quot;: &quot;{{steps.checkout.source}}&quot;, &quot;commit&quot;: &quot;{{steps.checkout.commit}}&quot;, &quot;target&quot;: &quot;linux-arm64&quot; } },
+    { &quot;id&quot;: &quot;build-darwin-arm64&quot;, &quot;type&quot;: &quot;com.example.ci.build&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 2400,
+      &quot;requires&quot;: { &quot;os&quot;: &quot;darwin&quot;, &quot;arch&quot;: &quot;arm64&quot; },
+      &quot;config&quot;: { &quot;source&quot;: &quot;{{steps.checkout.source}}&quot;, &quot;commit&quot;: &quot;{{steps.checkout.commit}}&quot;, &quot;target&quot;: &quot;darwin-arm64&quot; } },
+
+    { &quot;id&quot;: &quot;package&quot;, &quot;type&quot;: &quot;com.example.ci.package&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 600,
+      &quot;dependsOn&quot;: [&quot;checkout&quot;, &quot;lint&quot;, &quot;test&quot;, &quot;build-linux-amd64&quot;, &quot;build-linux-arm64&quot;, &quot;build-darwin-arm64&quot;],
+      &quot;requires&quot;: { &quot;isolation&quot;: &quot;container&quot; },
+      &quot;config&quot;: { &quot;commit&quot;: &quot;{{steps.checkout.commit}}&quot;, &quot;tests&quot;: &quot;{{steps.test.summary}}&quot;,
+                  &quot;artifacts&quot;: [&quot;{{steps.build-linux-amd64.artifact}}&quot;, &quot;{{steps.build-linux-arm64.artifact}}&quot;,
+                                &quot;{{steps.build-darwin-arm64.artifact}}&quot;] } },
+
+    { &quot;id&quot;: &quot;approve&quot;, &quot;type&quot;: &quot;com.example.ci.approve&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;, &quot;package&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 7200,
+      &quot;config&quot;: { &quot;commit&quot;: &quot;{{steps.checkout.commit}}&quot;, &quot;release&quot;: &quot;{{steps.package.release}}&quot;, &quot;env&quot;: &quot;{{input.env}}&quot; } },
+
+    { &quot;id&quot;: &quot;deploy&quot;, &quot;type&quot;: &quot;com.example.ci.deploy&quot;, &quot;dependsOn&quot;: [&quot;package&quot;, &quot;approve&quot;], &quot;timeoutSeconds&quot;: 900,
+      &quot;config&quot;: { &quot;release&quot;: &quot;{{steps.package.release}}&quot;, &quot;env&quot;: &quot;{{input.env}}&quot;, &quot;approvedBy&quot;: &quot;{{steps.approve.approvedBy}}&quot; } },
+
+    { &quot;id&quot;: &quot;report&quot;, &quot;type&quot;: &quot;builtin.echo&quot;, &quot;dependsOn&quot;: [&quot;package&quot;, &quot;approve&quot;, &quot;deploy&quot;],
+      &quot;config&quot;: { &quot;message&quot;: &quot;deployed {{steps.package.release}} to {{input.env}}&quot;, &quot;by&quot;: &quot;{{steps.approve.approvedBy}}&quot; } }
+  ]
+}</code></pre>
+<p>Two things in this file are easy to miss:</p>
+<ul><li><strong><code>dependsOn</code> also lists the steps a step reads.</strong> A step may use only the results of steps it lists in <code>dependsOn</code>. That is why <code>package</code>, <code>approve</code> and <code>report</code> also name the earlier steps they read. Listing them doesn't change the levels.</li><li><strong>The steps share no disk.</strong> They run on different machines. So <code>checkout</code> returns the source as an archive that the other steps fetch (<code>source</code>), and each build returns its artifact's URL.</li></ul>
+<h2 id="the-workers-three-pools">The workers: three pools <a class="anchor" href="#the-workers-three-pools">#</a></h2>
+<p>These settings declare the pipeline's namespace and register one worker in each of three pools. Each entry in the <a href="../configuration.html#the-registry">registry</a> says what its worker's machine offers:</p>
+<pre><code class="language-yaml">superflowd:
+  steps:
+    namespaces:
+      - {name: ci, namespace: com.example.ci}
+  queue:
+    registry:
+      - {worker: ci-amd64-1, pool: linux-amd64, namespaces: [com.example.ci], tenants: [&quot;*&quot;],
+         os: linux, arch: amd64, isolation: container, memoryMb: 16384, slots: 4}
+      - {worker: ci-arm64-1, pool: linux-arm64, namespaces: [com.example.ci], tenants: [&quot;*&quot;],
+         os: linux, arch: arm64, isolation: container, memoryMb: 16384, slots: 4}
+      - {worker: ci-mac-1, pool: mac, namespaces: [com.example.ci], tenants: [&quot;*&quot;],
+         os: darwin, arch: arm64, isolation: process, memoryMb: 32768, slots: 2}</code></pre>
+<p>Each build goes only to the pool whose every enabled worker meets its <a href="../workflows.html#requires"><code>requires</code></a>. The other steps follow the same rule:</p>
+<div class="table"><table><thead><tr><th>Steps</th><th>What they require</th><th>Pools that may take them</th></tr></thead><tbody><tr><td><code>build-linux-amd64</code></td><td><code>os: linux</code>, <code>arch: amd64</code>, container isolation</td><td><code>linux-amd64</code></td></tr><tr><td><code>build-linux-arm64</code></td><td><code>os: linux</code>, <code>arch: arm64</code>, container isolation</td><td><code>linux-arm64</code></td></tr><tr><td><code>build-darwin-arm64</code></td><td><code>os: darwin</code>, <code>arch: arm64</code></td><td><code>mac</code></td></tr><tr><td><code>lint</code>, <code>test</code>, <code>package</code></td><td>container isolation</td><td>either Linux pool, never the Mac</td></tr><tr><td><code>checkout</code>, <code>approve</code></td><td>nothing</td><td>any pool</td></tr></tbody></table></div>
+<h2 id="the-approval-gate">The approval gate <a class="anchor" href="#the-approval-gate">#</a></h2>
+<p><code>approve</code> is a step that waits for a person. It loops until a signal named <code>approve</code> arrives for its run:</p>
+<ol><li>It checks whether the run was cancelled. <code>superflowctl cancel</code> ends the wait, and that is how you reject a deploy.</li><li>It reads the run's inbox, waiting up to 20 seconds for signals sent to the run by the API.</li><li>When a signal named <code>approve</code> arrives, it returns the approver as <code>approvedBy</code>. That is the signal body's <code>by</code> field, or <code>someone</code> when the body has none.</li></ol>
+<p>While it waits, its progress reads <code>waiting for approval: &lt;release&gt; to &lt;env&gt;</code>.</p>
+<p>The gate is shown below in Python, Java, Go and Rust. The Java, Go and Rust steps are those of <code>examples/messages</code>, and <code>scripts/test-messages.sh</code> runs them on a real server with each language's worker.</p>
+<p><strong>Python</strong></p>
+<pre><code class="language-python">class ApproveIn(BaseModel):
+    commit: str
+    release: str
+    env: str
+
+
+class ApproveOut(BaseModel):
+    approvedBy: str
+
+
+@app.activity(&quot;approve&quot;, description=&quot;Waits for a person to approve the deploy&quot;)
+async def approve(inp: ApproveIn, ctx: Ctx) -&gt; ApproveOut:
+    ctx.progress(f&quot;waiting for approval: {inp.release} to {inp.env}&quot;)
+    while True:
+        await ctx.check_cancelled()                    # superflowctl cancel ends the wait: that is the &quot;reject&quot;
+        for m in await ctx.inbox(timeout=20):          # signals sent to this run by the API
+            if m[&quot;class&quot;] == &quot;signal&quot; and m[&quot;name&quot;] == &quot;approve&quot;:
+                who = (m.get(&quot;body&quot;) or {}).get(&quot;by&quot;, &quot;someone&quot;)
+                ctx.progress(f&quot;approved by {who}&quot;)
+                return ApproveOut(approvedBy=who)</code></pre>
+<p><strong>Java</strong></p>
+<pre><code class="language-java">@Activity(name = &quot;approve&quot;, description = &quot;Waits for a person to approve the deploy&quot;)
+public static final class Approve implements Step&lt;Approve.In, Approve.Out&gt; {
+
+    public record In(String commit, String release, String env) {
+    }
+
+    public record Out(String approvedBy) {
+    }
+
+    @Override
+    public Out run(In in, Ctx ctx) {
+        ctx.progress(&quot;waiting for approval: &quot; + in.release() + &quot; to &quot; + in.env());
+        while (true) {
+            ctx.checkCancelled();           // superflowctl cancel ends the wait: that is the &quot;reject&quot;
+            // signals sent to this run by the API
+            for (Message m : ctx.inbox(Duration.ofSeconds(20))) {
+                if (m instanceof Message.Signal s &amp;&amp; s.name().equals(&quot;approve&quot;)) {
+                    String who = String.valueOf(s.fields().getOrDefault(&quot;by&quot;, &quot;someone&quot;));
+                    ctx.progress(&quot;approved by &quot; + who);
+                    return new Out(who);
+                }
+            }
+        }
+    }
+}</code></pre>
+<p><strong>Go</strong></p>
+<pre><code class="language-go">type ApproveIn struct {
+	Commit  string `json:&quot;commit&quot;`
+	Release string `json:&quot;release&quot;`
+	Env     string `json:&quot;env&quot;`
+}
+
+type ApproveOut struct {
+	ApprovedBy string `json:&quot;approvedBy&quot;`
+}
+
+func approve(ctx *sdk.Ctx, in ApproveIn) (ApproveOut, error) {
+	ctx.Progress(&quot;waiting for approval: &quot; + in.Release + &quot; to &quot; + in.Env)
+	for {
+		if err := ctx.CheckCancelled(); err != nil { // superflowctl cancel ends the wait: that is the &quot;reject&quot;
+			return ApproveOut{}, err
+		}
+		messages, err := ctx.Inbox(20 * time.Second) // signals sent to this run by the API
+		if err != nil {
+			return ApproveOut{}, err
+		}
+		for _, m := range messages {
+			if m.Is(sdk.MsgSignal, &quot;approve&quot;) {
+				who, ok := m.Fields()[&quot;by&quot;].(string)
+				if !ok {
+					who = &quot;someone&quot;
+				}
+				ctx.Progress(&quot;approved by &quot; + who)
+				return ApproveOut{ApprovedBy: who}, nil
+			}
+		}
+	}
+}</code></pre>
+<p><strong>Rust</strong></p>
+<pre><code class="language-rust">#[derive(Deserialize)]
+struct ApproveIn {
+    release: String,
+    env: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = &quot;camelCase&quot;)]
+struct ApproveOut {
+    approved_by: String,
+}
+
+fn approve(i: ApproveIn, ctx: &amp;Ctx) -&gt; Result&lt;ApproveOut, StepError&gt; {
+    ctx.progress(format!(&quot;waiting for approval: {} to {}&quot;, i.release, i.env));
+    loop {
+        ctx.check_cancelled()?; // superflowctl cancel ends the wait: that is the &quot;reject&quot;
+        for m in ctx.inbox(Duration::from_secs(20))? {
+            // signals sent to this run by the API
+            if m.is(&quot;signal&quot;, &quot;approve&quot;) {
+                let who = m.body[&quot;by&quot;].as_str().unwrap_or(&quot;someone&quot;).to_string();
+                ctx.progress(format!(&quot;approved by {who}&quot;));
+                return Ok(ApproveOut { approved_by: who });
+            }
+        }
+    }
+}</code></pre>
+<p>The gate holds a worker slot while it waits. If the gate's worker dies, the next attempt reads the run's messages from the start, so an approval already sent still counts.</p>
+<h2 id="run-it-approve-it">Run it, approve it <a class="anchor" href="#run-it-approve-it">#</a></h2>
+<h3 id="1-start-the-run">1. Start the run <a class="anchor" href="#1-start-the-run">#</a></h3>
+<p>To build <code>release/2.4</code> of a repository and deploy it to production, start the run and follow its event log in the background:</p>
+<pre><code class="language-sh">ID=$(superflowctl start ci-pipeline --input repo=https://git.example.com/shop/api.git --input ref=release/2.4 \
+       --input env=production --quiet)
+superflowctl events &quot;$ID&quot; --follow &amp;                  # watch the levels go by</code></pre>
+<p><code>--quiet</code> prints only the run's id. The events show each level as it starts and completes. When <code>package</code> has completed, <code>approve</code> starts and waits.</p>
+<h3 id="2-approve-the-deploy">2. Approve the deploy <a class="anchor" href="#2-approve-the-deploy">#</a></h3>
+<p>The gate waits for a signal named <code>approve</code>, sent to the run. A person, a chat bot or a release tool sends it:</p>
+<pre><code class="language-sh"># the gate waits for this signal (a person, a chat bot, a release tool)
+curl -s -X POST -H &quot;Authorization: Bearer $SUPERFLOWD_API_KEY&quot; -H &#x27;content-type: application/json&#x27; \
+  -d &#x27;{&quot;class&quot;: &quot;signal&quot;, &quot;name&quot;: &quot;approve&quot;, &quot;body&quot;: {&quot;by&quot;: &quot;ada@example.com&quot;}, &quot;key&quot;: &quot;approve-1&quot;}&#x27; \
+  http://127.0.0.1:7700/executions/$ID/messages</code></pre>
+<p>The gate returns <code>approvedBy</code> (here <code>ada@example.com</code>), and <code>deploy</code> starts. Last, <code>report</code> echoes the release, the environment and who approved it.</p>
+<h3 id="3-or-reject-it">3. Or reject it <a class="anchor" href="#3-or-reject-it">#</a></h3>
+<p>To reject the deploy, cancel the run:</p>
+<pre><code class="language-sh">superflowctl cancel &quot;$ID&quot;                             # or reject it</code></pre>
+<p>The gate sees the cancel at its next check, and the run ends cancelled. Nothing new starts, so <code>deploy</code> never runs.</p>
+<h3 id="4-retry-after-a-failure">4. Retry after a failure <a class="anchor" href="#4-retry-after-a-failure">#</a></h3>
+<p>When a run has failed, fix the cause and <a href="../glossary.html">retry it in place</a>:</p>
+<pre><code class="language-sh">superflowctl retry &quot;$ID&quot; --wait                       # after a failure: completed builds are kept</code></pre>
+<p>Completed steps keep their results, and only the failed ones run again, in the same log. <code>--wait</code> follows the run to its end.</p>
+<h2 id="jenkins-terms-in-superflowd">Jenkins terms in superflowd <a class="anchor" href="#jenkins-terms-in-superflowd">#</a></h2>
+<p>If you know Jenkins, this table maps its terms to superflowd's:</p>
+<div class="table"><table><thead><tr><th>Jenkins</th><th>Here</th></tr></thead><tbody><tr><td>Jenkinsfile, stages</td><td>A workflow file, and its levels.</td></tr><tr><td><code>parallel { }</code></td><td>Steps in one level. <code>forEach</code> runs its items one after another, so a matrix is separate steps.</td></tr><tr><td><code>agent { label &#x27;arm64&#x27; }</code></td><td><code>requires</code>, matched against a registry that the workers can't change.</td></tr><tr><td><code>input</code> step</td><td>A gate step that waits for a signal. Reject by cancelling.</td></tr><tr><td><code>timeout()</code>, <code>retry()</code></td><td><code>timeoutSeconds</code> and <code>timeoutMinutes</code>. The engine gives each step 3 attempts.</td></tr><tr><td>Restart from stage</td><td><code>superflowctl retry</code>. Completed steps keep their results, and failed ones run again in the same log.</td></tr><tr><td>Build log, history</td><td>The event log (<code>superflowctl events</code>) and <code>superflowctl list</code>.</td></tr><tr><td><code>when { }</code>, <code>post { failure { } }</code></td><td>None: there are no conditions and no failure hooks. A failed step stops the run, so watch <code>superflowctl list --status failed</code> or the metrics.</td></tr></tbody></table></div>
+<h2 id="what-happens-when-things-fail">What happens when things fail <a class="anchor" href="#what-happens-when-things-fail">#</a></h2>
+<ul><li><strong>The arm64 build fails.</strong> It is retried twice, then the run fails, and no package or deploy starts. Fix it and run <code>superflowctl retry</code>: the other builds, lint and test are not run again.</li><li><strong>The Mac worker is offline.</strong> <code>build-darwin-arm64</code> waits, ready, in the <code>mac</code> pool of <code>superflowd queue</code>. It is not unmatched, because a registered worker may run it. Each attempt times out after 2400 s and is tried again. After three attempts, the run fails.</li><li><strong>A server restarts during the builds.</strong> The run is taken over, and the builds' tasks are adopted, so nothing is built twice.</li><li><strong>The deploy's worker dies mid-deploy.</strong> <code>deploy</code> is <code>none</code>, so its outcome is recorded as unknown and the run fails. Check the target, then retry.</li><li><strong>Nobody approves.</strong> Each attempt of the gate waits up to 2 h and is tried again. The run's 4 h deadline ends the second attempt, and the run fails as "deadline passed".</li></ul>
+<p><code>deploy</code> sets no <code>idempotency</code>, so it has the default, <code>none</code>. <a href="../concepts.html#idempotency">Idempotency</a> explains why superflowd leaves a step with an <a href="../glossary.html">outcome unknown</a> to a person.</p>
+<h2 id="what-to-take-from-it">What to take from it <a class="anchor" href="#what-to-take-from-it">#</a></h2>
+<ul><li><strong>Write each matrix entry as its own step.</strong> <code>forEach</code> runs its items one after another, so it doesn't build them in parallel.</li><li><strong>Route steps with <code>requires</code> and the registry.</strong> A step goes only to a pool whose every enabled worker meets its requirements, and the workers can't change the registry.</li><li><strong>Pass artifacts by URL.</strong> Steps on different machines share no disk.</li><li><strong>Leave a deploy at <code>idempotency</code> <code>none</code>.</strong> If its worker dies, the run stops for a person instead of running the deploy again.</li><li><strong>Bound a gate's wait twice.</strong> Its <code>timeoutSeconds</code> limits each attempt, and the run's <code>timeoutMinutes</code> limits them all.</li></ul>
+<h2 id="next-steps">Next steps <a class="anchor" href="#next-steps">#</a></h2>
+<ul><li><a href="store-order.html">A shop's order</a>: how to write the pipeline's other steps, in four languages.</li><li><a href="llm-training.html">Distributed training</a>: a workflow that starts a child run and steers it with messages.</li><li><a href="../control-plane.html">Child runs and messages</a>: signals, the inbox, and the other messages a step can send.</li><li><a href="../workflows.html">Workflow files</a>: every field of a workflow file, including <code>requires</code> and the timeouts.</li><li><a href="../configuration.html#the-registry">Configuration</a>: the registry and its pools.</li></ul>
+<footer>superflowd 1.0.0-dev documentation.</footer></main></div></body></html>

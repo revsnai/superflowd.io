@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>An agent swarm - superflowd</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><div class="wrap"><div class="mbar"><a class="brand" href="../index.html">superflowd</a>
+<a class="jump" href="#site-nav">All pages &#8595;</a></div><nav id="site-nav" aria-label="Documentation"><a class="brand" href="../index.html">superflowd</a><div class="ver">1.0.0-dev</div><h4>Start here</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../glossary.html">Glossary</a></li></ul><h4>Quickstarts</h4><ul><li><a href="../quickstart/ubuntu.html">Ubuntu</a></li><li><a href="../quickstart/macos.html">macOS</a></li><li><a href="../quickstart/kubernetes.html">Kubernetes</a></li><li><a href="../quickstart/containers.html">Docker / Podman</a></li></ul><h4>Build</h4><ul><li><a href="../workflows.html">Workflow files</a></li><li><a href="../workers.html">Add a worker</a></li><li><a href="../resumable-steps.html">Resumable steps</a></li><li><a href="../control-plane.html">Child runs and messages</a></li><li><a href="../chaos.html">Chaos dry run</a></li></ul><h4>SDKs</h4><ul><li><a href="../sdk/python.html">Python</a></li><li><a href="../sdk/java.html">Java</a></li><li><a href="../sdk/go.html">Go</a></li><li><a href="../sdk/rust.html">Rust</a></li><li><a href="../worker-protocol.html">Without an SDK</a></li></ul><h4>Examples</h4><ul><li><a href="../examples/store-order.html">A shop&#x27;s order</a></li><li><a href="../examples/ci-pipeline.html">A CI pipeline</a></li><li><a href="../examples/llm-training.html">Distributed training</a></li><li><a class="here" href="../examples/agent-swarm.html">An agent swarm</a></li><li><a href="../examples/resumable-files.html">A resumable file import</a></li><li><a href="../examples/sales-analysis.html">A sales analysis</a></li></ul><h4>Solutions</h4><ul><li><a href="../solutions/file-muncher.html">File Muncher</a></li></ul><h4>Install</h4><ul><li><a href="../install/ubuntu.html">Ubuntu (.deb)</a></li><li><a href="../install/macos.html">macOS (Homebrew)</a></li><li><a href="../install/kubernetes.html">Kubernetes (Helm)</a></li><li><a href="../install/containers.html">Docker / Podman</a></li><li><a href="../install/tarball.html">Tarball</a></li></ul><h4>Operate</h4><ul><li><a href="../operations.html">Operations</a></li><li><a href="../security.html">Security</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../platforms.html">Platform notes</a></li></ul><h4>Reference</h4><ul><li><a href="../configuration.html">Configuration</a></li><li><a href="../settings.html">Settings</a></li><li><a href="../api.html">HTTP API</a></li><li><a href="../cli.html">CLI</a></li></ul><h4>Design</h4><ul><li><a href="../verification.html">Verified claims</a></li><li><a href="../children-and-deadlines.html">Specification: child runs, deadlines, streams</a></li></ul><h4>Code</h4><ul><li><a href="../classes/server.html">The server</a></li><li><a href="../classes/queue.html">The task queue</a></li><li><a href="../classes/superflowd-sdk.html">The superflowd SDK</a></li><li><a href="../classes/sdk-java.html">The Java SDK</a></li></ul><h4>About</h4><ul><li><a href="../temporal.html">Compared with Temporal</a></li><li><a href="../building.html">Building and renaming</a></li><li><a href="../release-notes.html">Release notes</a></li><li><a href="../license.html">Licence</a></li></ul></nav><main><h1 id="example-an-agent-swarm">Example: an agent swarm <a class="anchor" href="#example-an-agent-swarm">#</a></h1><div class="toc">On this page<ul><li><a href="#what-it-shows">What it shows</a></li><li><a href="#how-it-was-measured">How it was measured</a></li><li><a href="#what-youll-need">What you'll need</a></li><li><a href="#the-shape-of-the-workflow">The shape of the workflow</a></li><li><a href="#the-workflow-ecom-swarmjson">The workflow: ecom-swarm.json</a></li><li><a href="#one-agent-ecom-agentjson">One agent: ecom-agent.json</a></li><li><a href="#the-agents-step">The agent's step</a></li><li><a href="#the-sandbox">The sandbox</a></li><li><a href="#the-coordinator-the-swarms-blackboard">The coordinator: the swarm's blackboard</a></li><li><a href="#the-workers">The workers</a></li><li><a href="#run-it-watch-it">Run it, watch it</a></li><li><a href="#what-the-runs-showed">What the runs showed</a></li><li><a href="#what-happens-when-things-fail">What happens when things fail</a></li><li><a href="#model-calls-are-the-workers-own">Model calls are the worker's own</a></li><li><a href="#what-superflowd-shows-and-what-it-doesnt">What superflowd shows, and what it doesn't</a></li><li><a href="#what-to-take-from-it">What to take from it</a></li><li><a href="#next-steps">Next steps</a></li></ul></div>
+<p>This example runs a swarm of ten analyst agents over a folder of e-commerce CSV files. Each agent is a child run that answers one question with a script it has a model write. It is for engineers who build agents on superflowd: it shows a fan-out decided at run time, messages between a parent run and its children, and a budget on model use, with figures from recorded runs.</p>
+<h2 id="what-it-shows">What it shows <a class="anchor" href="#what-it-shows">#</a></h2>
+<ul><li><strong>Fan-out.</strong> The children are decided at run time.</li><li><strong><code>continue</code>.</strong> One failed agent doesn't stop the rest.</li><li><strong>Signals up, updates down.</strong> The agents report to the parent, and the parent steers them.</li><li><strong>A coordinator as the blackboard.</strong> A parent step passes each finding to the agents still working.</li><li><strong><code>requires</code>: container.</strong> The code a model wrote runs only on sandbox workers.</li><li><strong>Usage and budget.</strong> Every model call reports what it used, and a budget caps the whole swarm.</li><li><strong>Measured.</strong> The figures on this page are from recorded runs.</li></ul>
+<h2 id="how-it-was-measured">How it was measured <a class="anchor" href="#how-it-was-measured">#</a></h2>
+<p>This example ran. The workflows below are the files that ran, and the Python code is the worker's, trimmed. The model was Qwen3.8 27B (int4) on a vLLM server. superflowd, PostgreSQL, three workers and the sandbox were on one machine. The figures on this page are from its recorded runs. The full report is <code>SWARM-RUN-REPORT.md</code>.</p>
+<h2 id="what-youll-need">What you'll need <a class="anchor" href="#what-youll-need">#</a></h2>
+<ul><li>A superflowd server with the settings in <a href="#the-workers">The workers</a>.</li><li>Three workers. One takes the steps that only call the model (the <em>brain</em>). Two sandbox workers take the steps that run model-written code.</li><li>A model server with an OpenAI-style API. The recorded runs used Qwen on vLLM.</li><li>A sandbox on the sandbox workers. The recorded runs used bubblewrap.</li><li>The data files, and a Python environment with pandas for the scripts to use.</li></ul>
+<p>This page writes out the agent's <code>analyze</code> step, the coordinator and the sandbox. The <code>profile</code>, <code>brief</code> and <code>synthesize</code> steps are not shown.</p>
+<h2 id="the-shape-of-the-workflow">The shape of the workflow <a class="anchor" href="#the-shape-of-the-workflow">#</a></h2>
+<p>One step lists the questions. A fan-out step starts an agent for each, a <a href="../glossary.html">child run</a>. Each agent has a model write a pandas script, runs it in a sandbox, sends the error back to the model if it fails, and then briefs the result. A coordinator in the parent acts as their shared blackboard: it passes each agent's finding to the agents still working. A last step writes one summary. A budget caps what the whole swarm may spend.</p>
+<pre><code class="language-text">ecom-swarm (the parent run)
+
+  profile ──┬─► agents (fan-out) ──┬─► synthesize
+            └─► coordinate ────────┘
+                  ▲ signals up   │ updates down
+                  │              ▼
+ecom-agent × 10 (child runs, 4 at a time)
+
+  analyze ──► brief</code></pre>
+<p>The parent's levels:</p>
+<div class="table"><table><thead><tr><th>Level</th><th>Steps</th></tr></thead><tbody><tr><td>level 0</td><td><code>profile</code> (lists the ten questions)</td></tr><tr><td>level 1, together</td><td><code>agents</code> (fan-out → ecom-agent × 10), <code>coordinate</code> (the blackboard)</td></tr><tr><td>level 2</td><td><code>synthesize</code> (one summary)</td></tr></tbody></table></div>
+<p>Each agent's levels:</p>
+<div class="table"><table><thead><tr><th>Level</th><th>Steps</th></tr></thead><tbody><tr><td>each agent, level 0</td><td><code>analyze</code> (model writes a script; sandbox runs it)</td></tr><tr><td>level 1</td><td><code>brief</code> (a headline and three findings)</td></tr></tbody></table></div>
+<h2 id="the-workflow-ecom-swarmjson">The workflow: ecom-swarm.json <a class="anchor" href="#the-workflow-ecom-swarmjson">#</a></h2>
+<p>This is the parent run's file. <code>profile</code> returns the list of tasks, <code>agents</code> starts one child run for each, and <code>coordinate</code> runs beside them:</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;ecom-swarm&quot;,
+  &quot;name&quot;: &quot;E-commerce analysis swarm&quot;,
+  &quot;description&quot;: &quot;Ten analyst agents over the e-commerce sample data: a profile of the files, one agent per question (fan-out), a coordinator that shares findings, and a summary&quot;,
+  &quot;timeoutMinutes&quot;: 60,
+  &quot;starts&quot;: [&quot;ecom-agent&quot;],
+  &quot;budget&quot;: { &quot;tokens&quot;: 300000 },
+  &quot;activities&quot;: [
+    { &quot;id&quot;: &quot;profile&quot;, &quot;type&quot;: &quot;com.example.ecom.profile&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 300,
+      &quot;description&quot;: &quot;Describes the data files and lays out the ten tasks&quot;, &quot;config&quot;: {} },
+
+    { &quot;id&quot;: &quot;agents&quot;, &quot;type&quot;: &quot;builtin.child&quot;, &quot;dependsOn&quot;: [&quot;profile&quot;], &quot;timeoutSeconds&quot;: 2400,
+      &quot;description&quot;: &quot;One agent per task, four at a time&quot;,
+      &quot;config&quot;: { &quot;workflow&quot;: &quot;ecom-agent&quot;,
+                  &quot;children&quot;: &quot;{{steps.profile.tasks}}&quot;,
+                  &quot;maxParallel&quot;: 4, &quot;onChildFailure&quot;: &quot;continue&quot;,
+                  &quot;spec&quot;: { &quot;peers&quot;: { &quot;items&quot;: [] }, &quot;stop&quot;: { &quot;value&quot;: false } } } },
+    { &quot;id&quot;: &quot;coordinate&quot;, &quot;type&quot;: &quot;com.example.ecom.coordinate&quot;, &quot;dependsOn&quot;: [&quot;profile&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;,
+      &quot;timeoutSeconds&quot;: 2400, &quot;description&quot;: &quot;Shares each agent&#x27;s finding with the agents still working&quot;,
+      &quot;config&quot;: { &quot;agents&quot;: &quot;{{steps.profile.count}}&quot; } },
+
+    { &quot;id&quot;: &quot;synthesize&quot;, &quot;type&quot;: &quot;com.example.ecom.synthesize&quot;, &quot;dependsOn&quot;: [&quot;agents&quot;, &quot;coordinate&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 600, &quot;description&quot;: &quot;The swarm&#x27;s summary from the agents&#x27; briefs&quot;,
+      &quot;config&quot;: { &quot;briefs&quot;: &quot;{{steps.agents.children[*].output}}&quot; } }
+  ]
+}</code></pre>
+<p>What the fan-out's settings do (the full list is in <a href="../control-plane.html#fan-out-children">Fan-out</a>):</p>
+<ul><li><strong><code>children</code></strong> is the list the <code>profile</code> step returned, so the number of agents is decided when the step runs. Each element is an object, and its keys (<code>title</code>, <code>question</code>, <code>files</code>) are the child's inputs.</li><li><strong><code>starts</code></strong> lists the one workflow this one may start as a child. Without it (or the setting <code>children.allowed</code>) the server refuses to load the file.</li><li><strong><code>maxParallel</code></strong> keeps at most four agents open at once. The others start as agents end.</li><li><strong><code>continue</code></strong> records an agent that fails and lets the rest go on. So each agent ends exactly once, and the summary sees who failed. The other policies are <code>one_for_one</code> (restart it, at most <code>intensity</code> times in <code>periodSeconds</code>) and <code>one_for_all</code> (cancel the rest and fail).</li><li><strong><code>spec</code></strong> is what every agent starts with: no findings from its peers, and no stop.</li><li><strong><code>budget</code></strong> is the most the swarm may use, across the parent and every agent, by what their steps report. A swarm over it is cancelled. One run used 33,005 of its 300,000 tokens.</li></ul>
+<h2 id="one-agent-ecom-agentjson">One agent: ecom-agent.json <a class="anchor" href="#one-agent-ecom-agentjson">#</a></h2>
+<p>Each agent is a run of this file. Its <code>protocol</code> says what the parent may send an agent and what an agent may send up:</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;ecom-agent&quot;,
+  &quot;name&quot;: &quot;E-commerce analyst agent&quot;,
+  &quot;description&quot;: &quot;One agent of the swarm: has Qwen write a pandas script for its question, runs it in a sandbox, repairs it if it fails, then briefs the result&quot;,
+  &quot;timeoutMinutes&quot;: 30,
+  &quot;inputs&quot;: {
+    &quot;title&quot;:    { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 120 },
+    &quot;question&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 800 },
+    &quot;files&quot;:    { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 300 }
+  },
+  &quot;protocol&quot;: { &quot;name&quot;: &quot;ecom-agent&quot;, &quot;version&quot;: &quot;1.0&quot;,
+    &quot;accepts&quot;: {
+      &quot;updates&quot;: {
+        &quot;peers&quot;: { &quot;type&quot;: &quot;object&quot;, &quot;required&quot;: [&quot;items&quot;],
+                   &quot;properties&quot;: { &quot;items&quot;: { &quot;type&quot;: &quot;array&quot;, &quot;items&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 400 } } } },
+        &quot;stop&quot;:  { &quot;type&quot;: &quot;object&quot;, &quot;required&quot;: [&quot;value&quot;], &quot;properties&quot;: { &quot;value&quot;: { &quot;type&quot;: &quot;boolean&quot; } } }
+      },
+      &quot;queries&quot;: { &quot;status&quot;: {} } },
+    &quot;emits&quot;: { &quot;signals&quot;: { &quot;progress&quot;: {}, &quot;finding&quot;: {} } } },
+  &quot;activities&quot;: [
+    { &quot;id&quot;: &quot;analyze&quot;, &quot;type&quot;: &quot;com.example.sandboxed.analyze&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 900,
+      &quot;description&quot;: &quot;Writes a script with the model and runs it in the sandbox, up to three rounds&quot;,
+      &quot;requires&quot;: { &quot;isolation&quot;: &quot;container&quot;, &quot;memory_mb&quot;: 1024 },
+      &quot;config&quot;: { &quot;title&quot;: &quot;{{input.title}}&quot;, &quot;question&quot;: &quot;{{input.question}}&quot;, &quot;files&quot;: &quot;{{input.files}}&quot; } },
+    { &quot;id&quot;: &quot;brief&quot;, &quot;type&quot;: &quot;com.example.ecom.brief&quot;, &quot;dependsOn&quot;: [&quot;analyze&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;,
+      &quot;timeoutSeconds&quot;: 300, &quot;description&quot;: &quot;Turns the script&#x27;s output into a headline and three findings&quot;,
+      &quot;config&quot;: { &quot;analysis&quot;: &quot;{{steps.analyze}}&quot; } }
+  ]
+}</code></pre>
+<p>A <code>peers</code> update with an item longer than 400 characters is refused, and nothing changes.</p>
+<p><code>analyze</code> requires container isolation, and its type is in a namespace that only the sandbox workers serve. So the code a model wrote never runs anywhere else. <code>brief</code> only calls the model, so it runs on the brain.</p>
+<h2 id="the-agents-step">The agent's step <a class="anchor" href="#the-agents-step">#</a></h2>
+<p><code>analyze</code> is where an agent does its work. It, the parts it uses and the coordinator are shown in Python, Java, Go and Rust. The Java, Go and Rust steps are those of <code>examples/messages</code>, where a model that answers at once and a sandbox with no jail stand in for yours. <code>scripts/test-messages.sh</code> runs them on a real server with each language's worker. The sandbox is shown in Python only.</p>
+<h3 id="write-a-script-run-it-repair-it">Write a script, run it, repair it <a class="anchor" href="#write-a-script-run-it-repair-it">#</a></h3>
+<p>The step works in rounds, up to three. In each round it:</p>
+<ol><li>Checks for a cancel. The swarm may have been cancelled, or gone over its budget.</li><li>Reads what its parent sent (see the next section). If the coordinator told it to stop, it stops.</li><li>Makes one model call, to write the script or to repair it.</li><li>Runs the script in the sandbox, on this worker's machine.</li><li>Ends the rounds if the script exited 0 and printed something. Otherwise it sends the error output back to the model, and the next round asks for the corrected script.</li></ol>
+<p>An agent signals when it starts and again with its finding. Each signal has a key, so a retried step sends it once.</p>
+<p><strong>Python</strong></p>
+<pre><code class="language-python">agent = PlatformApp(namespace=&quot;com.example.sandboxed&quot;)
+ROUNDS = 3
+
+@agent.activity(&quot;analyze&quot;, description=&quot;An agent: has the model write a script for its question, runs it, repairs it&quot;)
+async def analyze(inp: dict, ctx: Ctx) -&gt; dict:
+    title, session, steered = inp[&quot;title&quot;], ctx.execution, Steered()
+    messages = [{&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: SYSTEM},
+                {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: f&quot;Question: {inp[&#x27;question&#x27;]}\n\nData files:\n{describe(inp[&#x27;files&#x27;])}&quot;}]
+    result = {&quot;ok&quot;: False, &quot;rounds&quot;: 0, &quot;output&quot;: &quot;&quot;, &quot;script&quot;: &quot;&quot;, &quot;error&quot;: None}
+    await ctx.send(&quot;parent&quot;, &quot;signal&quot;, &quot;progress&quot;, {&quot;title&quot;: title, &quot;state&quot;: &quot;started&quot;}, key=f&quot;{session}/started&quot;)
+    for round_no in range(1, ROUNDS + 1):
+        await ctx.check_cancelled()                           # the swarm was cancelled, or went over its budget
+        await steered.drain(ctx, {&quot;title&quot;: title, &quot;round&quot;: round_no, &quot;state&quot;: &quot;writing&quot;})
+        if steered.stop:
+            result[&quot;error&quot;] = &quot;stopped by the coordinator&quot;
+            break
+        reply = await llm(ctx, messages, 1400)                # one model call: write the script, or repair it
+        code = code_of(reply)
+        ran = await run_script(code, session, round_no)       # in the sandbox, on this worker&#x27;s machine
+        result.update(rounds=round_no, script=code[:6000], output=ran[&quot;stdout&quot;][:3500])
+        if ran[&quot;exit&quot;] == 0 and ran[&quot;stdout&quot;].strip():
+            result.update(ok=True, error=None)
+            break
+        result[&quot;error&quot;] = (ran[&quot;stderr&quot;].strip().splitlines() or [&quot;it failed&quot;])[-1][:300]
+        messages += [{&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: reply},
+                     {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Your script did not work. Error output (its end):\n&quot;
+                                                 f&quot;{ran[&#x27;stderr&#x27;][-1500:]}\nReply with the full corrected script.&quot;}]
+    preview = &quot; &quot;.join(result[&quot;output&quot;].split())[:380] if result[&quot;ok&quot;] else f&quot;no result: {result[&#x27;error&#x27;]}&quot;
+    await ctx.send(&quot;parent&quot;, &quot;signal&quot;, &quot;finding&quot;, {&quot;title&quot;: title, &quot;ok&quot;: result[&quot;ok&quot;], &quot;text&quot;: preview},
+                   key=f&quot;{session}/finding&quot;)
+    return {**result, &quot;title&quot;: title, &quot;question&quot;: inp[&quot;question&quot;]}</code></pre>
+<p><strong>Java</strong></p>
+<pre><code class="language-java">@Activity(name = &quot;analyze&quot;,
+        description = &quot;An agent: has the model write a script for its question, runs it, repairs it&quot;)
+public static final class Analyze implements Step&lt;Analyze.In, Analyze.Out&gt; {
+
+    public record In(String title, String question) {
+    }
+
+    public record Out(boolean ok, int rounds, String output, String error, String title,
+                      int peers) {
+    }
+
+    @Override
+    public Out run(In in, Ctx ctx) throws InterruptedException {
+        String title = in.title(), session = ctx.execution();
+        Steered steered = new Steered();
+        List&lt;Map&lt;String, String&gt;&gt; messages = new ArrayList&lt;&gt;(List.of(
+                Map.of(&quot;role&quot;, &quot;system&quot;, &quot;content&quot;, SYSTEM),
+                Map.of(&quot;role&quot;, &quot;user&quot;, &quot;content&quot;, &quot;Question: &quot; + in.question())));
+        boolean ok = false;
+        int rounds = 0;
+        String output = &quot;&quot;, error = &quot;&quot;;
+        Map&lt;String, Object&gt; started = Map.of(&quot;title&quot;, title, &quot;state&quot;, &quot;started&quot;);
+        ctx.send(Send.signal(Send.PARENT, &quot;progress&quot;, started).key(session + &quot;/started&quot;));
+        for (int round = 1; round &lt;= ROUNDS; round++) {
+            ctx.checkCancelled();           // the swarm was cancelled, or went over its budget
+            steered.drain(ctx, Map.of(&quot;title&quot;, title, &quot;round&quot;, round, &quot;state&quot;, &quot;writing&quot;));
+            if (steered.stop) {
+                error = &quot;stopped by the coordinator&quot;;
+                break;
+            }
+            String reply = llm(ctx, messages, 1400);    // a model call: write the script, or repair it
+            var ran = StandIns.runScript(reply, session, round);    // in the sandbox, on this machine
+            rounds = round;
+            output = ran.stdout();
+            if (ran.exit() == 0 &amp;&amp; !ran.stdout().isBlank()) {
+                ok = true;
+                error = &quot;&quot;;
+                break;
+            }
+            error = ran.stderr().strip().lines().reduce((_, last) -&gt; last).orElse(&quot;it failed&quot;);
+            messages.add(Map.of(&quot;role&quot;, &quot;assistant&quot;, &quot;content&quot;, reply));
+            messages.add(Map.of(&quot;role&quot;, &quot;user&quot;, &quot;content&quot;,
+                    &quot;Your script did not work:\n&quot; + ran.stderr() + &quot;\nReply with it corrected.&quot;));
+        }
+        String preview = ok ? String.join(&quot; &quot;, output.strip().split(&quot;\\s+&quot;))
+                : &quot;no result: &quot; + error;
+        Map&lt;String, Object&gt; finding = Map.of(&quot;title&quot;, title, &quot;ok&quot;, ok, &quot;text&quot;, preview);
+        ctx.send(Send.signal(Send.PARENT, &quot;finding&quot;, finding).key(session + &quot;/finding&quot;));
+        return new Out(ok, rounds, output, error, title, steered.peers.size());
+    }
+}</code></pre>
+<p><strong>Go</strong></p>
+<pre><code class="language-go">func analyze(ctx *sdk.Ctx, in AnalyzeIn) (AnalyzeOut, error) {
+	title, session, steered := in.Title, ctx.Execution, &amp;Steered{observed: 1, answered: map[int64]bool{}}
+	messages := []ChatMessage{{&quot;system&quot;, system}, {&quot;user&quot;, &quot;Question: &quot; + in.Question}}
+	out := AnalyzeOut{Title: title}
+	started := map[string]any{&quot;title&quot;: title, &quot;state&quot;: &quot;started&quot;}
+	if _, err := ctx.Signal(sdk.Parent, &quot;progress&quot;, started, sdk.Key(session+&quot;/started&quot;)); err != nil {
+		return out, err
+	}
+	for round := 1; round &lt;= rounds; round++ {
+		if err := ctx.CheckCancelled(); err != nil { // the swarm was cancelled, or went over its budget
+			return out, err
+		}
+		status := map[string]any{&quot;title&quot;: title, &quot;round&quot;: round, &quot;state&quot;: &quot;writing&quot;}
+		if err := steered.drain(ctx, status); err != nil {
+			return out, err
+		}
+		if steered.stop {
+			out.Error = &quot;stopped by the coordinator&quot;
+			break
+		}
+		reply, err := llm(ctx, messages, 1400) // one model call: write the script, or repair it
+		if err != nil {
+			return out, err
+		}
+		ran := RunScript(reply, session, round) // in the sandbox, on this worker&#x27;s machine
+		out.Rounds, out.Output = round, ran.Stdout
+		if ran.Exit == 0 &amp;&amp; strings.TrimSpace(ran.Stdout) != &quot;&quot; {
+			out.OK, out.Error = true, &quot;&quot;
+			break
+		}
+		lines := strings.Split(strings.TrimSpace(ran.Stderr), &quot;\n&quot;)
+		out.Error = lines[len(lines)-1]
+		messages = append(messages, ChatMessage{&quot;assistant&quot;, reply},
+			ChatMessage{&quot;user&quot;, &quot;Your script did not work:\n&quot; + ran.Stderr + &quot;\nReply with it corrected.&quot;})
+	}
+	preview := &quot;no result: &quot; + out.Error
+	if out.OK {
+		preview = strings.Join(strings.Fields(out.Output), &quot; &quot;)
+	}
+	finding := map[string]any{&quot;title&quot;: title, &quot;ok&quot;: out.OK, &quot;text&quot;: preview}
+	if _, err := ctx.Signal(sdk.Parent, &quot;finding&quot;, finding, sdk.Key(session+&quot;/finding&quot;)); err != nil {
+		return out, err
+	}
+	out.Peers = len(steered.peers)
+	return out, nil
+}</code></pre>
+<p><strong>Rust</strong></p>
+<pre><code class="language-rust">fn analyze(i: AnalyzeIn, ctx: &amp;Ctx) -&gt; Result&lt;AnalyzeOut, StepError&gt; {
+    let (title, session) = (i.title.clone(), ctx.execution.clone());
+    let mut steered = Steered { peers: Vec::new(), stop: false, observed: 1, answered: HashSet::new() };
+    let mut messages = vec![
+        ChatMessage::new(&quot;system&quot;, SYSTEM),
+        ChatMessage::new(&quot;user&quot;, format!(&quot;Question: {}&quot;, i.question)),
+    ];
+    let mut out = AnalyzeOut { title: title.clone(), ..Default::default() };
+    let started = json!({&quot;title&quot;: title, &quot;state&quot;: &quot;started&quot;});
+    ctx.signal(PARENT, &quot;progress&quot;, started).key(format!(&quot;{session}/started&quot;)).send()?;
+    for round in 1..=ROUNDS {
+        ctx.check_cancelled()?; // the swarm was cancelled, or went over its budget
+        steered.drain(ctx, json!({&quot;title&quot;: title, &quot;round&quot;: round, &quot;state&quot;: &quot;writing&quot;}))?;
+        if steered.stop {
+            out.error = &quot;stopped by the coordinator&quot;.into();
+            break;
+        }
+        let reply = llm(ctx, &amp;messages, 1400)?; // one model call: write the script, or repair it
+        let ran = run_script(&amp;reply, &amp;session, round); // in the sandbox, on this worker&#x27;s machine
+        out.rounds = round;
+        out.output = ran.stdout.clone();
+        if ran.exit == 0 &amp;&amp; !ran.stdout.trim().is_empty() {
+            out.ok = true;
+            out.error.clear();
+            break;
+        }
+        out.error = ran.stderr.trim().lines().last().unwrap_or(&quot;it failed&quot;).to_string();
+        let again = format!(&quot;Your script did not work:\n{}\nReply with it corrected.&quot;, ran.stderr);
+        messages.push(ChatMessage::new(&quot;assistant&quot;, reply));
+        messages.push(ChatMessage::new(&quot;user&quot;, again));
+    }
+    let preview = match out.ok {
+        true =&gt; out.output.split_whitespace().collect::&lt;Vec&lt;_&gt;&gt;().join(&quot; &quot;),
+        false =&gt; format!(&quot;no result: {}&quot;, out.error),
+    };
+    let finding = json!({&quot;title&quot;: title, &quot;ok&quot;: out.ok, &quot;text&quot;: preview});
+    ctx.signal(PARENT, &quot;finding&quot;, finding).key(format!(&quot;{session}/finding&quot;)).send()?;
+    out.peers = steered.peers.len();
+    Ok(out)
+}</code></pre>
+<h3 id="read-what-the-parent-sent">Read what the parent sent <a class="anchor" href="#read-what-the-parent-sent">#</a></h3>
+<p>Between rounds, the agent reads what its parent sent. <code>Steered.drain</code> takes the messages already in the inbox, without waiting for more:</p>
+<ul><li><strong>A <code>peers</code> update</strong> replaces the peers' findings the agent knows of, keeping at most 10.</li><li><strong>A <code>stop</code> update</strong> sets whether the agent should stop.</li><li><strong>A <code>status</code> query</strong> that is still open gets the agent's status, once.</li></ul>
+<p>When an update has raised the generation, the agent reports it with <code>ctx.observed</code>. The updates up to that generation are then answered <code>done</code>.</p>
+<p><strong>Python</strong></p>
+<pre><code class="language-python">class Steered:
+    &quot;&quot;&quot;What the agent&#x27;s parent has told it (its spec&#x27;s updates), and what it has acted on.&quot;&quot;&quot;
+
+    def __init__(self) -&gt; None:
+        self.peers, self.stop, self.observed, self.answered = [], False, 1, set()
+
+    async def drain(self, ctx: Ctx, status: dict) -&gt; None:
+        changed = False
+        for m in await ctx.inbox(timeout=0):
+            if m[&quot;class&quot;] == &quot;update&quot;:
+                body = m.get(&quot;body&quot;) or {}
+                if m[&quot;name&quot;] == &quot;peers&quot;: self.peers = [str(x) for x in body.get(&quot;items&quot;, [])][:10]
+                if m[&quot;name&quot;] == &quot;stop&quot;:  self.stop = bool(body.get(&quot;value&quot;))
+                if int(m.get(&quot;generation&quot;) or 0) &gt; self.observed:
+                    self.observed, changed = int(m[&quot;generation&quot;]), True
+            elif m[&quot;class&quot;] == &quot;query&quot; and m[&quot;name&quot;] == &quot;status&quot; and not m.get(&quot;final&quot;) and m[&quot;seq&quot;] not in self.answered:
+                self.answered.add(m[&quot;seq&quot;])
+                await ctx.send(ctx.execution, &quot;answer&quot;, &quot;status&quot;, status, in_reply_to=m[&quot;seq&quot;])
+        if changed:
+            await ctx.observed(self.observed)                 # the updates up to here are now answered &quot;done&quot;</code></pre>
+<p><strong>Java</strong></p>
+<pre><code class="language-java">/** What the agent&#x27;s parent has told it (its spec&#x27;s updates), and what it has acted on. */
+static final class Steered {
+    List&lt;String&gt; peers = List.of();
+    boolean stop;
+    long observed = 1;
+    final Set&lt;Long&gt; answered = new HashSet&lt;&gt;();
+
+    void drain(Ctx ctx, Map&lt;String, Object&gt; status) {
+        boolean changed = false;
+        for (Message m : ctx.inbox(Duration.ZERO)) {
+            switch (m) {
+                case Message.Update u -&gt; {
+                    if (u.name().equals(&quot;peers&quot;)
+                            &amp;&amp; u.fields().get(&quot;items&quot;) instanceof List&lt;?&gt; items) {
+                        peers = items.stream().map(String::valueOf).limit(10).toList();
+                    }
+                    if (u.name().equals(&quot;stop&quot;)) {
+                        stop = Boolean.TRUE.equals(u.fields().get(&quot;value&quot;));
+                    }
+                    if (u.generation() &gt; observed) {
+                        observed = u.generation();
+                        changed = true;
+                    }
+                }
+                case Message.Query q
+                        when q.name().equals(&quot;status&quot;) &amp;&amp; q.open() &amp;&amp; answered.add(q.seq()) -&gt;
+                        ctx.send(Send.answer(q, status));
+                default -&gt; { }
+            }
+        }
+        if (changed) {
+            ctx.observed(observed);         // the updates up to here are now answered &quot;done&quot;
+        }
+    }
+}</code></pre>
+<p><strong>Go</strong></p>
+<pre><code class="language-go">// Steered is what the agent&#x27;s parent has told it (its spec&#x27;s updates), and what it has acted on.
+type Steered struct {
+	peers    []string
+	stop     bool
+	observed int64
+	answered map[int64]bool
+}
+
+func (s *Steered) drain(ctx *sdk.Ctx, status map[string]any) error {
+	messages, err := ctx.Inbox(0)
+	if err != nil {
+		return err
+	}
+	changed := false
+	for _, m := range messages {
+		switch {
+		case m.Class == sdk.MsgUpdate:
+			var body struct {
+				Items []string `json:&quot;items&quot;`
+				Value bool     `json:&quot;value&quot;`
+			}
+			_ = m.Decode(&amp;body)
+			if m.Name == &quot;peers&quot; {
+				s.peers = body.Items[:min(len(body.Items), 10)]
+			}
+			if m.Name == &quot;stop&quot; {
+				s.stop = body.Value
+			}
+			if m.Generation &gt; s.observed {
+				s.observed, changed = m.Generation, true
+			}
+		case m.Is(sdk.MsgQuery, &quot;status&quot;) &amp;&amp; m.Outcome == &quot;&quot; &amp;&amp; !s.answered[m.Seq]:
+			s.answered[m.Seq] = true
+			if _, err := ctx.Answer(m, status); err != nil {
+				return err
+			}
+		}
+	}
+	if changed {
+		_, err = ctx.Observed(s.observed) // the updates up to here are now answered &quot;done&quot;
+	}
+	return err
+}</code></pre>
+<p><strong>Rust</strong></p>
+<pre><code class="language-rust">/// What the agent&#x27;s parent has told it (its spec&#x27;s updates), and what it has acted on.
+struct Steered {
+    peers: Vec&lt;String&gt;,
+    stop: bool,
+    observed: i64,
+    answered: HashSet&lt;i64&gt;,
+}
+
+impl Steered {
+    fn drain(&amp;mut self, ctx: &amp;Ctx, status: Value) -&gt; Result&lt;(), StepError&gt; {
+        let mut changed = false;
+        for m in ctx.inbox(Duration::ZERO)? {
+            match m.kind() {
+                (&quot;update&quot;, name) =&gt; {
+                    if name == &quot;peers&quot; {
+                        let items = m.body[&quot;items&quot;].as_array().cloned().unwrap_or_default();
+                        let texts = items.iter().filter_map(|x| x.as_str().map(String::from));
+                        self.peers = texts.take(10).collect();
+                    }
+                    if name == &quot;stop&quot; {
+                        self.stop = m.body[&quot;value&quot;].as_bool().unwrap_or(false);
+                    }
+                    if m.generation &gt; self.observed {
+                        self.observed = m.generation;
+                        changed = true;
+                    }
+                }
+                (&quot;query&quot;, &quot;status&quot;) if m.outcome.is_empty() &amp;&amp; self.answered.insert(m.seq) =&gt; {
+                    ctx.answer(&amp;m, &amp;status).send()?;
+                }
+                _ =&gt; {}
+            }
+        }
+        if changed {
+            ctx.observed(self.observed)?; // the updates up to here are now answered &quot;done&quot;
+        }
+        Ok(())
+    }
+}</code></pre>
+<h3 id="report-what-each-model-call-used">Report what each model call used <a class="anchor" href="#report-what-each-model-call-used">#</a></h3>
+<p>Every model call reports what it used. <code>ctx.usage</code> adds one call to the task's totals and reports the totals, so a report sent twice counts once. When the swarm passes its budget, the server cancels it, and each agent hears of the cancel at its next check. <a href="../control-plane.html#8-usage-and-budgets">Usage and budgets</a> has the details.</p>
+<p><strong>Python</strong></p>
+<pre><code class="language-python">async def llm(ctx: Ctx, messages: list[dict], max_tokens: int) -&gt; str:
+    r = await http.post(MODEL_URL + &quot;/v1/chat/completions&quot;,   # any OpenAI-style server; here Qwen on vLLM
+                        json={&quot;model&quot;: MODEL, &quot;messages&quot;: messages, &quot;max_tokens&quot;: max_tokens, &quot;temperature&quot;: 0.2})
+    r.raise_for_status()
+    d = r.json()
+    await ctx.usage(input_tokens=d[&quot;usage&quot;][&quot;prompt_tokens&quot;], output_tokens=d[&quot;usage&quot;][&quot;completion_tokens&quot;])
+    return d[&quot;choices&quot;][0][&quot;message&quot;][&quot;content&quot;]</code></pre>
+<p><strong>Java</strong></p>
+<pre><code class="language-java">static String llm(Ctx ctx, List&lt;Map&lt;String, String&gt;&gt; messages, int maxTokens)
+        throws InterruptedException {
+    var r = StandIns.MODEL.chat(messages, maxTokens);   // your client for any OpenAI-style server
+    ctx.usage(r.promptTokens(), r.completionTokens());
+    return r.content();
+}</code></pre>
+<p><strong>Go</strong></p>
+<pre><code class="language-go">func llm(ctx *sdk.Ctx, messages []ChatMessage, maxTokens int) (string, error) {
+	r := model.Chat(messages, maxTokens) // your client for any OpenAI-style server
+	_, err := ctx.Usage(r.PromptTokens, r.CompletionTokens)
+	return r.Content, err
+}</code></pre>
+<p><strong>Rust</strong></p>
+<pre><code class="language-rust">fn llm(ctx: &amp;Ctx, messages: &amp;[ChatMessage], max_tokens: u32) -&gt; Result&lt;String, StepError&gt; {
+    let r = MODEL.chat(messages, max_tokens); // your client for any OpenAI-style server
+    ctx.usage(r.prompt_tokens, r.completion_tokens)?;
+    Ok(r.content)
+}</code></pre>
+<h2 id="the-sandbox">The sandbox <a class="anchor" href="#the-sandbox">#</a></h2>
+<p>superflowd decides which worker may take a step. The worker supplies the isolation it is registered with. Here that is bubblewrap, with these limits:</p>
+<ul><li>an empty root with <code>/usr</code> read-only</li><li>the data read-only at <code>/data</code></li><li>one scratch folder</li><li>no network</li><li>1.5 GB and 120 seconds at most</li></ul>
+<p>The worker runs each script like this:</p>
+<pre><code class="language-python">async def run_script(code: str, session: str, round_no: int) -&gt; dict:
+    work = SCRATCH / f&quot;{session}-r{round_no}&quot;
+    work.mkdir(parents=True, exist_ok=True)
+    (work / &quot;script.py&quot;).write_text(code)
+    cmd = [&quot;systemd-run&quot;, &quot;--user&quot;, &quot;--scope&quot;, &quot;-q&quot;, &quot;-p&quot;, &quot;MemoryMax=1500M&quot;,       # 1.5 GB at most
+           &quot;timeout&quot;, &quot;--signal=KILL&quot;, &quot;120&quot;,                                        # 120 s at most
+           &quot;bwrap&quot;, &quot;--ro-bind&quot;, &quot;/usr&quot;, &quot;/usr&quot;, &quot;--symlink&quot;, &quot;usr/bin&quot;, &quot;/bin&quot;, &quot;--symlink&quot;, &quot;usr/lib&quot;, &quot;/lib&quot;,
+           &quot;--symlink&quot;, &quot;usr/lib64&quot;, &quot;/lib64&quot;, &quot;--proc&quot;, &quot;/proc&quot;, &quot;--dev&quot;, &quot;/dev&quot;, &quot;--tmpfs&quot;, &quot;/tmp&quot;,
+           &quot;--ro-bind&quot;, str(VENV), str(VENV), &quot;--ro-bind&quot;, str(DATA), &quot;/data&quot;,       # pandas and the data, read-only
+           &quot;--bind&quot;, str(work), &quot;/work&quot;, &quot;--chdir&quot;, &quot;/work&quot;,                         # the one place it can write
+           &quot;--unshare-all&quot;, &quot;--die-with-parent&quot;, &quot;--new-session&quot;, &quot;--clearenv&quot;,      # no network, no environment
+           &quot;--setenv&quot;, &quot;PATH&quot;, &quot;/usr/bin:/bin&quot;, &quot;--setenv&quot;, &quot;HOME&quot;, &quot;/work&quot;,
+           str(VENV / &quot;bin&quot; / &quot;python&quot;), &quot;-I&quot;, &quot;/work/script.py&quot;]
+    proc = await asyncio.create_subprocess_exec(*cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+    out, err = await proc.communicate()
+    return {&quot;exit&quot;: proc.returncode, &quot;stdout&quot;: out.decode(&quot;utf-8&quot;, &quot;replace&quot;)[:20000],
+            &quot;stderr&quot;: err.decode(&quot;utf-8&quot;, &quot;replace&quot;)[-3000:]}</code></pre>
+<p>In the recorded runs, the slowest script took 1.16 s and the largest used 198 MB. One script in four runs failed, with a syntax error, and the model repaired it in the second round.</p>
+<h2 id="the-coordinator-the-swarms-blackboard">The coordinator: the swarm's blackboard <a class="anchor" href="#the-coordinator-the-swarms-blackboard">#</a></h2>
+<p><code>coordinate</code> runs in the parent, beside the agents, until every agent has ended. It acts on three kinds of message:</p>
+<ul><li><strong>An <code>exit</code>.</strong> The agent ended (completed, failed or cancelled) and will send no more.</li><li><strong>An agent's first <code>progress</code> signal.</strong> The coordinator asks that agent once how it is doing, with a <code>status</code> query.</li><li><strong>A <code>finding</code> signal.</strong> The coordinator records it. Then it sends the latest ten successful findings, each cut to 400 characters, to every other agent still working, as a <code>peers</code> update.</li></ul>
+<p><strong>Python</strong></p>
+<pre><code class="language-python">brain = PlatformApp(namespace=&quot;com.example.ecom&quot;)
+
+@brain.activity(&quot;coordinate&quot;, description=&quot;The swarm&#x27;s blackboard: shares each agent&#x27;s finding with the agents still working&quot;)
+async def coordinate(inp: dict, ctx: Ctx) -&gt; dict:
+    findings, ended, asked = [], {}, set()
+    while len(ended) &lt; int(inp[&quot;agents&quot;]):
+        await ctx.check_cancelled()
+        agents = await ctx.children()                         # the agents&#x27; execution ids, as they start
+        for m in await ctx.inbox(timeout=5):
+            kind, channel, body = m[&quot;class&quot;], m[&quot;channel&quot;], m.get(&quot;body&quot;) or {}
+            if kind == &quot;exit&quot;:
+                ended[channel] = str(body.get(&quot;status&quot;))      # completed, failed or cancelled: it will send no more
+            elif kind == &quot;signal&quot; and m[&quot;name&quot;] == &quot;progress&quot; and channel not in asked:
+                asked.add(channel)                            # ask each agent once how it is doing
+                await ctx.send(channel, &quot;query&quot;, &quot;status&quot;, None, key=f&quot;status-{channel}&quot;, reply_by=20)
+            elif kind == &quot;signal&quot; and m[&quot;name&quot;] == &quot;finding&quot;:
+                findings.append({&quot;agent&quot;: channel, **body})
+                texts = [f&quot;{f[&#x27;title&#x27;]}: {f[&#x27;text&#x27;]}&quot;[:400] for f in findings if f.get(&quot;ok&quot;)][-10:]
+                for a in agents:
+                    if a != channel and a not in ended:
+                        await ctx.send(a, &quot;update&quot;, &quot;peers&quot;, {&quot;items&quot;: texts}, key=f&quot;peers-{channel}-{m[&#x27;seq&#x27;]}&quot;,
+                                       reply_by=30)
+    return {&quot;findings&quot;: findings, &quot;ended&quot;: ended}</code></pre>
+<p><strong>Java</strong></p>
+<pre><code class="language-java">@Activity(name = &quot;coordinate&quot;,
+        description = &quot;The swarm&#x27;s blackboard: shares each finding with the agents still working&quot;)
+public static final class Coordinate implements Step&lt;Coordinate.In, Coordinate.Out&gt; {
+
+    public record In(String agents) {
+    }
+
+    public record Finding(String agent, String title, boolean ok, String text) {
+
+        /** A finding as its agent sent it ({title, ok, text}), with the agent&#x27;s run id. */
+        Finding from(String agent) {
+            return new Finding(agent, title, ok, text);
+        }
+    }
+
+    public record Out(List&lt;Finding&gt; findings, Map&lt;String, String&gt; ended) {
+    }
+
+    @Override
+    public Out run(In in, Ctx ctx) {
+        List&lt;Finding&gt; findings = new ArrayList&lt;&gt;();
+        Map&lt;String, String&gt; ended = new LinkedHashMap&lt;&gt;();
+        Set&lt;String&gt; asked = new HashSet&lt;&gt;();
+        while (ended.size() &lt; Integer.parseInt(in.agents())) {
+            ctx.checkCancelled();
+            List&lt;String&gt; agents = ctx.children();       // the agents&#x27; execution ids, as they start
+            for (Message m : ctx.inbox(Duration.ofSeconds(5))) {
+                String channel = m.channel();
+                switch (m) {
+                    // completed, failed or cancelled: it will send no more
+                    case Message.Exit x -&gt; ended.put(channel, x.status());
+                    case Message.Signal s when s.name().equals(&quot;progress&quot;) -&gt; {
+                        if (asked.add(channel)) {       // ask each agent once how it is doing
+                            ctx.send(Send.query(channel, &quot;status&quot;, null).key(&quot;status-&quot; + channel)
+                                    .replyBy(Duration.ofSeconds(20)));
+                        }
+                    }
+                    case Message.Signal s when s.name().equals(&quot;finding&quot;) -&gt; {
+                        findings.add(s.body(Finding.class).from(channel));
+                        List&lt;String&gt; texts = findings.stream().filter(Finding::ok)
+                                .map(f -&gt; cut(f.title() + &quot;: &quot; + f.text(), 400)).toList();
+                        texts = texts.subList(Math.max(0, texts.size() - 10), texts.size());
+                        String key = &quot;peers-&quot; + channel + &quot;-&quot; + s.seq();
+                        for (String a : agents) {
+                            if (!a.equals(channel) &amp;&amp; !ended.containsKey(a)) {
+                                ctx.send(Send.update(a, &quot;peers&quot;, Map.of(&quot;items&quot;, texts)).key(key)
+                                        .replyBy(Duration.ofSeconds(30)));
+                            }
+                        }
+                    }
+                    default -&gt; { }
+                }
+            }
+        }
+        return new Out(findings, ended);
+    }
+}</code></pre>
+<p><strong>Go</strong></p>
+<pre><code class="language-go">func coordinate(ctx *sdk.Ctx, in CoordinateIn) (CoordinateOut, error) {
+	out := CoordinateOut{Findings: []Finding{}, Ended: map[string]string{}}
+	asked := map[string]bool{}
+	count, err := strconv.Atoi(in.Agents)
+	if err != nil {
+		return out, fmt.Errorf(&quot;agents is a number, not %q&quot;, in.Agents)
+	}
+	for len(out.Ended) &lt; count {
+		if err := ctx.CheckCancelled(); err != nil {
+			return out, err
+		}
+		agents, _ := ctx.Children() // the agents&#x27; execution ids, as they start
+		messages, err := ctx.Inbox(5 * time.Second)
+		if err != nil {
+			return out, err
+		}
+		for _, m := range messages {
+			channel := m.Channel
+			switch {
+			case m.Class == sdk.MsgExit: // completed, failed or cancelled: it will send no more
+				out.Ended[channel] = fmt.Sprint(m.Fields()[&quot;status&quot;])
+			case m.Is(sdk.MsgSignal, &quot;progress&quot;) &amp;&amp; !asked[channel]:
+				asked[channel] = true // ask each agent once how it is doing
+				_, err = ctx.Query(channel, &quot;status&quot;, nil, sdk.Key(&quot;status-&quot;+channel),
+					sdk.ReplyBy(20*time.Second))
+			case m.Is(sdk.MsgSignal, &quot;finding&quot;):
+				finding := Finding{Agent: channel}
+				_ = m.Decode(&amp;finding)
+				out.Findings = append(out.Findings, finding)
+				texts := []string{}
+				for _, f := range out.Findings {
+					if f.OK {
+						texts = append(texts, cut(f.Title+&quot;: &quot;+f.Text, 400))
+					}
+				}
+				texts = texts[max(0, len(texts)-10):]
+				for _, a := range agents {
+					if _, over := out.Ended[a]; a != channel &amp;&amp; !over &amp;&amp; err == nil {
+						_, err = ctx.Update(a, &quot;peers&quot;, map[string]any{&quot;items&quot;: texts},
+							sdk.Key(fmt.Sprintf(&quot;peers-%s-%d&quot;, channel, m.Seq)), sdk.ReplyBy(30*time.Second))
+					}
+				}
+			}
+			if err != nil {
+				return out, err
+			}
+		}
+	}
+	return out, nil
+}</code></pre>
+<p><strong>Rust</strong></p>
+<pre><code class="language-rust">fn coordinate(i: CoordinateIn, ctx: &amp;Ctx) -&gt; Result&lt;CoordinateOut, StepError&gt; {
+    let count: usize = i.agents.parse().map_err(|_| StepError::input(&quot;agents is a number&quot;))?;
+    let mut out = CoordinateOut::default();
+    let mut asked = HashSet::new();
+    while out.ended.len() &lt; count {
+        ctx.check_cancelled()?;
+        let agents = ctx.children()?; // the agents&#x27; execution ids, as they start
+        for m in ctx.inbox(Duration::from_secs(5))? {
+            let channel = m.channel.clone();
+            match m.kind() {
+                // completed, failed or cancelled: it will send no more
+                (&quot;exit&quot;, _) =&gt; {
+                    out.ended.insert(channel, m.body[&quot;status&quot;].as_str().unwrap_or(&quot;&quot;).to_string());
+                }
+                (&quot;signal&quot;, &quot;progress&quot;) =&gt; {
+                    if asked.insert(channel.clone()) {
+                        // ask each agent once how it is doing
+                        let key = format!(&quot;status-{channel}&quot;);
+                        ctx.query(&amp;channel, &quot;status&quot;, ())
+                            .key(key)
+                            .reply_by(Duration::from_secs(20))
+                            .send()?;
+                    }
+                }
+                (&quot;signal&quot;, &quot;finding&quot;) =&gt; {
+                    let mut finding: Finding = m.decode()?;
+                    finding.agent = channel.clone();
+                    out.findings.push(finding);
+                    let told = out.findings.iter().filter(|f| f.ok);
+                    let texts: Vec&lt;String&gt; = told
+                        .map(|f| format!(&quot;{}: {}&quot;, f.title, f.text).chars().take(400).collect())
+                        .collect();
+                    let texts = &amp;texts[texts.len().saturating_sub(10)..];
+                    for a in agents.iter().filter(|a| **a != channel &amp;&amp; !out.ended.contains_key(*a)) {
+                        ctx.update(a, &quot;peers&quot;, json!({&quot;items&quot;: texts}))
+                            .key(format!(&quot;peers-{channel}-{}&quot;, m.seq))
+                            .reply_by(Duration::from_secs(30))
+                            .send()?;
+                    }
+                }
+                _ =&gt; {}
+            }
+        }
+    }
+    Ok(out)
+}</code></pre>
+<h3 id="why-a-coordinator-relays-the-findings">Why a coordinator relays the findings <a class="anchor" href="#why-a-coordinator-relays-the-findings">#</a></h3>
+<p>Children can't message each other. A parent and its children share a channel, and siblings don't. So the coordinator, a parent step, relays what one agent finds to the others. Each message is stored before it is delivered, and a restarted step reads its run's messages again from the start, so nothing is missed. A channel takes 20 messages a second each way, so an agent reports findings, not a stream of tokens.</p>
+<h3 id="how-an-update-is-answered">How an update is answered <a class="anchor" href="#how-an-update-is-answered">#</a></h3>
+<p>An update is answered <code>done</code> when the agent's step reports that it has seen it (<code>ctx.observed</code>). If its <code>reply_by</code> passes first, it is answered <code>applied</code>: the agent's spec changed, but no step of the agent reported seeing it. An update to an agent that has ended is refused. In one run of 27 updates, 14 were seen, 12 were applied and not seen, and 1 was refused.</p>
+<h3 id="agents-is-a-number-here"><code>agents</code> is a number here <a class="anchor" href="#agents-is-a-number-here">#</a></h3>
+<p><code>&quot;{{steps.profile.count}}&quot;</code> is the whole string, so it keeps the type of the profile's <code>count</code>. The Java, Go and Rust coordinators above are those of <code>examples/messages</code>, whose file passes it as text (<code>&quot;agents&quot;: &quot;3&quot;</code>). Fed from the profile, declare it a number: <code>int agents</code>, <code>Agents int</code>, <code>agents: usize</code>.</p>
+<h3 id="the-coordinator-must-end-by-itself">The coordinator must end by itself <a class="anchor" href="#the-coordinator-must-end-by-itself">#</a></h3>
+<p>When a step fails, superflowd lets the other steps of its level finish before it ends the run. It doesn't stop them. So a step that runs beside the agents ends when every agent has sent its exit, as this one does.</p>
+<h2 id="the-workers">The workers <a class="anchor" href="#the-workers">#</a></h2>
+<p>These settings declare the brain's namespace and the agents' namespace, register the brain and two sandbox workers, and set the limits on child runs and messages:</p>
+<pre><code class="language-yaml">superflowd:
+  steps:
+    namespaces:
+      - {name: ecom, namespace: com.example.ecom}             # the brain&#x27;s steps
+      - {name: sandboxed, namespace: com.example.sandboxed}   # the agents&#x27; step, for workers that sandbox
+  queue:
+    lease: 30s
+    registry:
+      - {worker: brain-1, pool: brains, namespaces: [com.example.ecom], tenants: [&quot;*&quot;],
+         isolation: process, slots: 6, memoryMb: 4096}
+      - {worker: sandbox-1, pool: sandboxes, namespaces: [com.example.sandboxed], tenants: [&quot;*&quot;],
+         isolation: container, slots: 2, memoryMb: 4096}     # bubblewrap: your statement of its isolation
+      - {worker: sandbox-2, pool: sandboxes, namespaces: [com.example.sandboxed], tenants: [&quot;*&quot;],
+         isolation: container, slots: 2, memoryMb: 4096}
+  children:
+    limits: {openPerTenant: 50, messagesPerSecond: 20, messagesPerRun: 10000}</code></pre>
+<p><code>analyze</code> goes only to <code>sandbox-1</code> and <code>sandbox-2</code>. Their four slots match <code>maxParallel</code>: a fifth agent starts when one ends. The brain's steps call the model and run no code, so one process worker takes them all.</p>
+<p>Each worker starts the agent's app or the brain's, by the <code>ROLE</code> variable, and polls with these options:</p>
+<pre><code class="language-python">app = agent if os.environ[&quot;ROLE&quot;] == &quot;agent&quot; else brain
+app.run_poller(**poller_options(&quot;SUPERFLOWD_WORKER_&quot;),      # SUPERFLOWD_WORKER_SLOTS=cpu=2, SUPERFLOWD_WORKER_MEMORY_MB=2048, ...
+               busy_wait=2)        # while it holds a task, a poll waits 2 s at most</code></pre>
+<h3 id="set-busy_wait-on-workers-with-short-steps">Set <code>busy_wait</code> on workers with short steps <a class="anchor" href="#set-busy_wait-on-workers-with-short-steps">#</a></h3>
+<p>A worker that holds a task asks for more with a long poll (25 seconds by default) that says it has no free memory. The server holds that poll, and the worker does not ask again when a slot frees. Without <code>busy_wait</code>, the agents waited 20.7 s in the queue beside free slots, and the swarm took 72.6 s. With it, they waited 0.0 s and the swarm took 58.5 s, for 60 empty polls against 4.</p>
+<h2 id="run-it-watch-it">Run it, watch it <a class="anchor" href="#run-it-watch-it">#</a></h2>
+<p>Start the swarm, then watch it with <code>superflowctl</code>:</p>
+<pre><code class="language-sh">ID=$(superflowctl start ecom-swarm --quiet)
+superflowctl lineage &quot;$ID&quot;              # the swarm as a tree: each agent, its status, what it has used
+superflowctl messages &quot;$ID&quot; --follow    # signals up, the query and updates down, each with its answer
+superflowctl usage &quot;$ID&quot;                # tokens so far, against the budget
+superflowctl events &quot;$ID&quot; --follow</code></pre>
+<p><code>superflowctl lineage</code> shows the swarm as a tree. For one finished run, the output looks like this:</p>
+<pre><code class="language-text">* c954e781-a8e4-4402-ad26-28fc2c8b6f8b  ecom-swarm  completed  1927 tokens (1415 in, 512 out), cost 0.0000, 1 call(s)
+    agents[0]  314823e4-7650-5410-9fea-9455f41de036  ecom-agent  completed  2537 tokens (2007 in, 530 out), cost 0.0000, 2 call(s)
+    agents[1]  b4103ef9-ca5f-5613-90f4-8146ac63b59a  ecom-agent  completed  3085 tokens (2392 in, 693 out), cost 0.0000, 2 call(s)
+    agents[2]  86ad8ff3-3127-50ad-8bc9-6b3cde5dea92  ecom-agent  completed  3249 tokens (2503 in, 746 out), cost 0.0000, 2 call(s)
+    agents[3]  2680e99d-28d5-5023-9a95-e69390c25e23  ecom-agent  completed  2994 tokens (2308 in, 686 out), cost 0.0000, 2 call(s)
+    … and 6 more agents</code></pre>
+<p><code>superflowctl usage</code> shows what the run used itself, what it used with its tree, and the budget:</p>
+<pre><code class="language-text">this run:      1927 tokens (1415 in, 512 out), cost 0.0000, 1 call(s)
+with its tree: 33005 tokens (26379 in, 6626 out), cost 0.0000, 21 call(s)
+budget:        300000 tokens</code></pre>
+<p>Those are one finished run's figures, in <code>superflowctl</code>'s format. The cost is zero because the model was local and the steps reported none.</p>
+<h2 id="what-the-runs-showed">What the runs showed <a class="anchor" href="#what-the-runs-showed">#</a></h2>
+<p>Three of the recorded runs, side by side:</p>
+<div class="table"><table><thead><tr><th></th><th>Default polling</th><th>With <code>busy_wait</code></th><th>One sandbox worker killed</th></tr></thead><tbody><tr><td>Seconds, start to summary</td><td>72.6</td><td>58.5</td><td>80.7</td></tr><tr><td>Agents that finished</td><td>10 of 10</td><td>10 of 10</td><td>10 of 10</td></tr><tr><td>Step attempts, and how many failed</td><td>23, 0</td><td>23, 0</td><td>26, 3</td></tr><tr><td>Seconds the agents waited in the queue</td><td>20.7</td><td>0.0</td><td>22.8</td></tr><tr><td>Model calls</td><td>21</td><td>21</td><td>22</td></tr><tr><td>Tokens superflowd counted</td><td>32,167</td><td>33,005</td><td>33,040</td></tr><tr><td>Tokens the model server counted</td><td>32,167</td><td>33,005</td><td>36,740</td></tr><tr><td>Messages</td><td>100</td><td>103</td><td>102</td></tr></tbody></table></div>
+<p>In the run with <code>busy_wait</code>, the model was 94.7% of the agents' step time and the scripts 4.6%. Everything else, superflowd and the worker included, was 0.8%.</p>
+<h2 id="what-happens-when-things-fail">What happens when things fail <a class="anchor" href="#what-happens-when-things-fail">#</a></h2>
+<ul><li><strong>The profile lists 10 tasks.</strong> superflowd starts 10 child runs, 4 open at a time, and the others start as agents end. More than 100 would fail the step before any started.</li><li><strong>A script fails.</strong> Nothing happens in superflowd: the step is still running. The agent sends the error to the model and runs the repaired script, for up to three rounds.</li><li><strong>A sandbox worker dies.</strong> Its steps' leases lapse, and the next attempts go to another sandbox worker, not the dead one while another is asking for work. Measured: noticed 30.4 s after the kill, with a 30 s lease, and every agent still finished.</li><li><strong>A model call fails.</strong> The step fails and is retried. Seen once: a dropped connection.</li><li><strong>An agent fails for good.</strong> It is recorded as failed in the step's result, with its error. The other agents go on, and the summary gets one brief fewer.</li><li><strong>The swarm spends too much.</strong> The report that takes it past 300,000 tokens cancels the swarm, with the reason "budget exceeded".</li><li><strong>A relayed finding is too long.</strong> The agent's protocol refuses the update (each item at most 400 characters), and nothing changes.</li><li><strong>An update reaches an agent that has ended.</strong> It is refused, with the reason "the run has ended".</li><li><strong>A superflowd server dies.</strong> The parent and the agents are taken over. The fan-out step finds each agent again and waits on it.</li><li><strong>A later step fails and you retry the swarm.</strong> The agents are not run again: the fan-out step completed, and its result is kept.</li><li><strong>You cancel it.</strong> Every agent is cancelled first.</li></ul>
+<h2 id="model-calls-are-the-workers-own">Model calls are the worker's own <a class="anchor" href="#model-calls-are-the-workers-own">#</a></h2>
+<p>This server has no model gateway. Your step calls the model, with its API key from the worker's environment.</p>
+<blockquote><p><strong>Warning:</strong> Never pass a key as an input, because inputs are stored in the log in clear.</p></blockquote>
+<p>The budget counts what steps report with <code>ctx.usage</code>, so a step that doesn't report isn't counted. In the run where a sandbox worker was killed, the model server counted 3,700 tokens that superflowd never heard of, from calls that never reported back. A budget that must hold needs a count taken at the model server.</p>
+<h2 id="what-superflowd-shows-and-what-it-doesnt">What superflowd shows, and what it doesn't <a class="anchor" href="#what-superflowd-shows-and-what-it-doesnt">#</a></h2>
+<p>The lineage, every attempt with its worker and its reason for failing, every message with its answer, every claim with its audit, and the usage are all superflowd's own records. The live queue is <code>GET /queue</code>. The queue gauges on the metrics endpoint are refreshed every 10 seconds and can miss a short wait. superflowd sees a step as one span: the model calls and script runs inside it came from a telemetry file the worker wrote for itself.</p>
+<h2 id="what-to-take-from-it">What to take from it <a class="anchor" href="#what-to-take-from-it">#</a></h2>
+<ul><li><strong>Fan out with <code>children</code></strong> when the number of agents is known only at run time. Match <code>maxParallel</code> to the slots that can run the agents' steps.</li><li><strong>Use <code>continue</code></strong> when one agent failing must not stop the others.</li><li><strong>Relay through a parent step.</strong> Children can't message each other, so a parent step shares what they find.</li><li><strong>Keep model-written code on sandbox workers.</strong> Require container isolation, and put the step in a namespace that only those workers serve.</li><li><strong>Report usage after every model call.</strong> When a budget must hold, count at the model server as well.</li><li><strong>Set <code>busy_wait</code> on workers with short steps.</strong></li><li><strong>End a step that runs beside the children by itself.</strong> superflowd doesn't stop it when another step fails.</li></ul>
+<h2 id="next-steps">Next steps <a class="anchor" href="#next-steps">#</a></h2>
+<ul><li><a href="../control-plane.html#fan-out-children">Child runs and messages</a>: fan-out, its failure policies and its limits.</li><li><a href="../control-plane.html#8-usage-and-budgets">Usage and budgets</a>: how usage is counted and a budget is enforced.</li><li><a href="llm-training.html">Distributed training</a>: one child run, steered by updates.</li><li><a href="../solutions/file-muncher.html">File Muncher</a>: an agent network built on superflowd.</li><li><a href="../sdk/python.html">Python SDK</a>: the SDK the swarm's worker uses.</li></ul>
+<footer>superflowd 1.0.0-dev documentation.</footer></main></div></body></html>

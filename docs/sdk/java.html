@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Java - superflowd</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><div class="wrap"><div class="mbar"><a class="brand" href="../index.html">superflowd</a>
+<a class="jump" href="#site-nav">All pages &#8595;</a></div><nav id="site-nav" aria-label="Documentation"><a class="brand" href="../index.html">superflowd</a><div class="ver">1.0.0-dev</div><h4>Start here</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../glossary.html">Glossary</a></li></ul><h4>Quickstarts</h4><ul><li><a href="../quickstart/ubuntu.html">Ubuntu</a></li><li><a href="../quickstart/macos.html">macOS</a></li><li><a href="../quickstart/kubernetes.html">Kubernetes</a></li><li><a href="../quickstart/containers.html">Docker / Podman</a></li></ul><h4>Build</h4><ul><li><a href="../workflows.html">Workflow files</a></li><li><a href="../workers.html">Add a worker</a></li><li><a href="../resumable-steps.html">Resumable steps</a></li><li><a href="../control-plane.html">Child runs and messages</a></li><li><a href="../chaos.html">Chaos dry run</a></li></ul><h4>SDKs</h4><ul><li><a href="../sdk/python.html">Python</a></li><li><a class="here" href="../sdk/java.html">Java</a></li><li><a href="../sdk/go.html">Go</a></li><li><a href="../sdk/rust.html">Rust</a></li><li><a href="../worker-protocol.html">Without an SDK</a></li></ul><h4>Examples</h4><ul><li><a href="../examples/store-order.html">A shop&#x27;s order</a></li><li><a href="../examples/ci-pipeline.html">A CI pipeline</a></li><li><a href="../examples/llm-training.html">Distributed training</a></li><li><a href="../examples/agent-swarm.html">An agent swarm</a></li><li><a href="../examples/resumable-files.html">A resumable file import</a></li><li><a href="../examples/sales-analysis.html">A sales analysis</a></li></ul><h4>Solutions</h4><ul><li><a href="../solutions/file-muncher.html">File Muncher</a></li></ul><h4>Install</h4><ul><li><a href="../install/ubuntu.html">Ubuntu (.deb)</a></li><li><a href="../install/macos.html">macOS (Homebrew)</a></li><li><a href="../install/kubernetes.html">Kubernetes (Helm)</a></li><li><a href="../install/containers.html">Docker / Podman</a></li><li><a href="../install/tarball.html">Tarball</a></li></ul><h4>Operate</h4><ul><li><a href="../operations.html">Operations</a></li><li><a href="../security.html">Security</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../platforms.html">Platform notes</a></li></ul><h4>Reference</h4><ul><li><a href="../configuration.html">Configuration</a></li><li><a href="../settings.html">Settings</a></li><li><a href="../api.html">HTTP API</a></li><li><a href="../cli.html">CLI</a></li></ul><h4>Design</h4><ul><li><a href="../verification.html">Verified claims</a></li><li><a href="../children-and-deadlines.html">Specification: child runs, deadlines, streams</a></li></ul><h4>Code</h4><ul><li><a href="../classes/server.html">The server</a></li><li><a href="../classes/queue.html">The task queue</a></li><li><a href="../classes/superflowd-sdk.html">The superflowd SDK</a></li><li><a href="../classes/sdk-java.html">The Java SDK</a></li></ul><h4>About</h4><ul><li><a href="../temporal.html">Compared with Temporal</a></li><li><a href="../building.html">Building and renaming</a></li><li><a href="../release-notes.html">Release notes</a></li><li><a href="../license.html">Licence</a></li></ul></nav><main><h1 id="java-sdk">Java SDK <a class="anchor" href="#java-sdk">#</a></h1><div class="toc">On this page<ul><li><a href="#install">Install</a></li><li><a href="#the-smallest-worker">The smallest worker</a></li><li><a href="#inputs-and-outputs">Inputs and outputs</a></li><li><a href="#failing-and-retries">Failing and retries</a></li><li><a href="#cancellation">Cancellation</a></li><li><a href="#progress">Progress</a></li><li><a href="#the-idempotency-key">The idempotency key</a></li><li><a href="#running-and-stopping">Running and stopping</a></li><li><a href="#configuration">Configuration</a></li><li><a href="#messages-the-control-plane">Messages (the control plane)</a></li><li><a href="#serve-mode">Serve mode</a></li><li><a href="#testing-steptest">Testing: StepTest</a></li><li><a href="#resumable-steps-comexampleflowdsdkresume">Resumable steps: com.example.flowd.sdk.resume</a></li><li><a href="#annotations-step-activity-and-ctx">Annotations: Step, @Activity and Ctx</a></li><li><a href="#without-annotations-iactivity">Without annotations: IActivity</a></li><li><a href="#a-whole-example">A whole example</a></li><li><a href="#licence">Licence</a></li><li><a href="#see-also">See also</a></li></ul></div>
+<p>Use the Java SDK to write a <a href="../glossary.html">worker</a> in Java: a jar of steps. It needs Java 26, the server's runtime, which <code>superflowd worker</code> uses. New to workers? <a href="../workers.html">Add a worker</a> walks through one end to end, from its namespace to a run.</p>
+<p>A Java worker comes in one of three styles. <strong><code>Worker</code> is the easiest,</strong> and this page uses it until <a href="#annotations-step-activity-and-ctx">the other styles</a>:</p>
+<ul><li>one file, with a method for each step;</li><li>records in and out;</li><li>no annotation and no services file;</li><li><code>StepTest</code> to test a step as the worker runs it.</li></ul>
+<p>The other two styles are the SDK's annotations (<code>Step</code>, <code>@Activity</code>, <code>Ctx</code>) and <code>IActivity</code> classes. <code>superflowd worker --jar</code> runs any of them as a polling worker (<code>--poll</code>), or serves it over the step protocol (<code>--listen</code>). A <code>Worker</code> can also run as a process of its own. Every class, with its own description: <a href="../classes/sdk-java.html">The Java SDK's classes</a>.</p>
+<p>The SDK's packages are its own names. The namespace a worker serves is the one it is given (<code>Worker.of(&quot;com.acme.billing&quot;)</code>, or <code>namespace()</code>), and has nothing to do with them (<a href="../concepts.html#namespaces">Namespaces</a>).</p>
+<h2 id="install">Install <a class="anchor" href="#install">#</a></h2>
+<p>The SDK is not a download of its own. It comes with the server:</p>
+<ul><li><code>Worker</code>, <code>StepContext</code>, <code>Check</code> and <code>StepTest</code> are in <code>superflowd-sdk-&lt;version&gt;.jar</code>, with the <code>IActivity</code> style, under the MIT licence as every SDK.</li><li>A package has it in <code>lib/</code> and in <code>sdk/java/</code>. Compile a worker and its tests against <code>lib/*</code>, and add JUnit for the tests.</li></ul>
+<p>Where <code>lib/</code> is:</p>
+<div class="table"><table><thead><tr><th>Install</th><th>The server's jars</th></tr></thead><tbody><tr><td>Ubuntu</td><td><code>/usr/lib/superflowd/lib</code></td></tr><tr><td>macOS</td><td><code>$(brew --prefix superflowd)/libexec/lib</code></td></tr><tr><td>A tarball</td><td>its <code>lib/</code></td></tr></tbody></table></div>
+<p>The SDK's jars are also in <code>sdk/java/</code>.</p>
+<h3 id="start-from-the-starter-project">Start from the starter project <a class="anchor" href="#start-from-the-starter-project">#</a></h3>
+<p><code>examples/starter/java</code> is a worker to copy and make yours: one step (<code>com.acme.billing.quote</code>), its tests, a workflow to try it, a Gradle build and a <code>Containerfile</code>. It compiles against the superflowd you run, whose <code>lib/</code> holds the SDK. Gradle finds it at <code>/usr/lib/superflowd/lib</code>, or where <code>-PflowdLib=...</code> or <code>SUPERFLOWD_LIB</code> says. To copy it, test it, run it, and build its image:</p>
+<pre><code class="language-sh">cp -r /usr/share/superflowd/examples/starter/java ~/billing &amp;&amp; cd ~/billing
+gradle test                                   # its tests, with StepTest
+gradle run --args=&#x27;--server https://127.0.0.1:7443 --cert certs/billing-1.crt --key certs/billing-1.key --ca certs/ca.crt&#x27;
+gradle installDist &amp;&amp; podman build -t billing-worker .</code></pre>
+<p>Its <code>README.md</code> has the server's side: registering the worker, its certificate, and the workflow.</p>
+<h2 id="the-smallest-worker">The smallest worker <a class="anchor" href="#the-smallest-worker">#</a></h2>
+<p>The hello worker, with <code>Worker</code> (<code>examples/hello/java-worker/src/main/java/com/example/hello/Hello.java</code>):</p>
+<pre><code class="language-java">package com.example.hello;
+
+import com.example.flowd.sdk.Check;
+import com.example.flowd.sdk.StepContext;
+import com.example.flowd.sdk.Worker;
+
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * The hello worker written with {@link Worker}: the same two steps as every other form, com.example.hello.greet and
+ * .split, in one file, with no annotation and no services file.
+ *
+ *   javac --release 26 -cp &#x27;/usr/lib/superflowd/lib/*&#x27; -d build $(find src -name &#x27;*.java&#x27;)
+ *   jar --create --file hello-worker.jar --main-class com.example.hello.Hello -C build .
+ *   superflowd worker --jar hello-worker.jar --poll https://127.0.0.1:7443 --cert ... --key ... --ca ...
+ *
+ * or as a process of its own, with the settings in SUPERFLOWD_WORKER_* or as flags:
+ *
+ *   java -cp &quot;hello-worker.jar:/usr/lib/superflowd/lib/*&quot; com.example.hello.Hello --server https://127.0.0.1:7443 ...
+ */
+public final class Hello {
+
+    /** The rules on an input are code, said in your own words: a broken one fails the step as a wrong input. */
+    public record GreetIn(String name) {
+        public GreetIn {
+            Check.maxLength(name, 100, &quot;name is at most 100 characters&quot;);
+        }
+    }
+
+    public record Greeting(String greeting, String by) {
+    }
+
+    public record SplitIn(String text) {
+        public SplitIn {
+            Check.maxLength(text, 1000, &quot;text is at most 1000 characters&quot;);
+        }
+    }
+
+    public record Names(List&lt;String&gt; items) {
+    }
+
+    static Greeting greet(GreetIn in, StepContext step) {
+        step.progress(&quot;greeting &quot; + in.name());
+        return new Greeting(&quot;Hello, &quot; + in.name() + &quot;!&quot;, &quot;java&quot;);
+    }
+
+    static Names split(SplitIn in) {
+        return new Names(Arrays.stream(in.text().split(&quot;,&quot;)).map(String::strip).filter(s -&gt; !s.isEmpty()).toList());
+    }
+
+    /** The worker: what {@code superflowd worker --jar} runs, found through the jar&#x27;s Main-Class. */
+    public static Worker worker() {
+        return Worker.of(&quot;com.example.hello&quot;)
+                .step(&quot;greet&quot;, &quot;Says hello to someone&quot;, Hello::greet)
+                .step(&quot;split&quot;, &quot;Splits a comma-separated list of names&quot;, Hello::split);
+    }
+
+    public static void main(String[] args) {
+        worker().run(args);
+    }
+}
+</code></pre>
+<p>To build it against the server's own jars, with the class as the jar's <code>Main-Class</code>, give the worker a certificate, and run it polling:</p>
+<pre><code class="language-sh">javac --release 26 -cp &#x27;/usr/lib/superflowd/lib/*&#x27; -d build $(find src/main/java -name &#x27;*.java&#x27;)
+jar --create --file hello-worker.jar --main-class com.example.hello.Hello -C build .
+sudo superflowd worker-cert issue --worker hello-1 --pool default --out ./certs     # hello-1.key, hello-1.crt, ca.crt
+superflowd worker --jar hello-worker.jar --poll https://127.0.0.1:7443 \
+  --cert certs/hello-1.crt --key certs/hello-1.key --ca certs/ca.crt --slots cpu=4</code></pre>
+<p><code>superflowd worker --jar</code> finds the worker through the <code>Main-Class</code>'s <code>public static Worker worker()</code>.</p>
+<p>The class's own <code>main</code> runs the same worker as a process of its own. Its settings are flags, or the variables <code>SUPERFLOWD_WORKER_SERVER</code>, <code>_CERT</code>, <code>_KEY</code>, <code>_CA</code>, <code>_SLOTS</code>, <code>_MEMORY_MB</code>, <code>_WAIT</code> and <code>_GRACE</code> (<a href="#configuration">Configuration</a>):</p>
+<pre><code class="language-sh">java -cp &quot;hello-worker.jar:/usr/lib/superflowd/lib/*&quot; com.example.hello.Hello \
+  --server https://127.0.0.1:7443 --cert certs/hello-1.crt --key certs/hello-1.key --ca certs/ca.crt</code></pre>
+<p>It polls until it is stopped (<a href="#running-and-stopping">Running and stopping</a>). A setting that is missing or wrong ends it with status 2, saying which.</p>
+<p>The worker id (<code>hello-1</code>) must be in the server's registry (<code>queue.registry</code>, or <code>superflowd worker register</code>; see <a href="../configuration.html#the-registry">Configuration</a>).</p>
+<h2 id="inputs-and-outputs">Inputs and outputs <a class="anchor" href="#inputs-and-outputs">#</a></h2>
+<p>With <code>Worker</code>, each step is a method, and its input and output are records:</p>
+<div class="table"><table><thead><tr><th>You write</th><th>What it does</th></tr></thead><tbody><tr><td><code>Worker.of(&quot;com.acme.billing&quot;)</code></td><td>the namespace: a step's type is it, a dot, and the step's name</td></tr><tr><td><code>.step(&quot;charge&quot;, Billing::charge)</code></td><td>a step. Its input and output types are read from the method. A lambda names its parameter's type: <code>(ChargeIn in) -&gt; ...</code></td></tr><tr><td><code>.step(&quot;charge&quot;, &quot;Charges the card&quot;, ...)</code></td><td>the same, with a description for people</td></tr><tr><td><code>ChargeOut charge(ChargeIn in)</code>, or <code>charge(ChargeIn in, StepContext step)</code></td><td>the step's code. The <code>StepContext</code> parameter is there when you want it</td></tr><tr><td>a record for the input</td><td>the step's <code>config</code> from the workflow file. Its fields are the input's schema, which the worker checks before the method runs. An <code>Optional&lt;T&gt;</code> field is not required</td></tr><tr><td><code>Check.that(...)</code>, <code>Check.matches(...)</code>, <code>Check.maxLength(...)</code> in the record's constructor</td><td>rules on the input, in your words (<a href="#failing-and-retries">Failing and retries</a>)</td></tr><tr><td>a record or a <code>Map</code> for the output</td><td>the step's result, a JSON object. Later steps read it as <code>{{steps.charge.payment}}</code></td></tr></tbody></table></div>
+<ul><li><strong>Types</strong> in records: strings, numbers, booleans, enums, lists, maps, nested records, and <code>UUID</code>, <code>URI</code> and the <code>java.time</code> types, which travel as text (<code>2026-11-27</code>, <code>PT30S</code>).</li><li><strong>Numbers sent as text:</strong> a workflow's inputs are text, so a step's config often carries <code>&quot;4990&quot;</code>. Where the record has a number or a boolean, such a string is read as one when it is one. <code>&quot;often&quot;</code> for an <code>int</code> is refused, naming the field.</li><li><strong>Mistakes in a registration stop the worker at once, naming the step:</strong><ul><li>a name that is not lower case;</li><li>two steps with one name;</li><li>a lambda that does not say its parameter's type;</li><li>a type with no JSON form;</li><li>a result that is not an object.</li></ul></li><li><strong>One worker object runs on every slot at once</strong>, so what a step's object holds (a client, a pool) is shared. Build it in <code>main</code> and pass it in, as <code>new Billing(psp)::charge</code>.</li></ul>
+<h3 id="what-a-steps-stepcontext-gives-it">What a step's StepContext gives it <a class="anchor" href="#what-a-steps-stepcontext-gives-it">#</a></h3>
+<div class="table"><table><thead><tr><th>Call</th><th>What</th></tr></thead><tbody><tr><td><code>step.key()</code></td><td>the idempotency key: <code>&lt;run&gt;/&lt;step&gt;</code>, the same for every attempt. Under <code>forEach</code>, each item after the first adds <code>/&lt;item&gt;</code></td></tr><tr><td><code>step.key(&quot;refund&quot;)</code></td><td>a key for each call, when a step makes more than one</td></tr><tr><td><code>step.attempt()</code>, <code>step.item()</code></td><td>the attempt, from 1, and the <code>forEach</code> item, from 0</td></tr><tr><td><code>step.fencing()</code></td><td>the fencing token of the task's lease: higher for each new lease of the step's task (a new attempt, or a lost worker's task given to another), so that what the step keeps of its own can refuse an older lease's claim. 0 in serve mode</td></tr><tr><td><code>step.progress(&quot;...&quot;)</code></td><td>a line in the run's event log</td></tr><tr><td><code>step.cancelled()</code>, <code>step.checkCancelled()</code></td><td>whether the run was cancelled, and ending the step if it was</td></tr><tr><td><code>step.sleep(Duration)</code></td><td>waits, and ends the step within a fraction of a second of a cancel</td></tr><tr><td><code>step.execution()</code>, <code>step.workflow()</code>, <code>step.tenant()</code>, <code>step.requestedBy()</code></td><td>who and what the call is for</td></tr><tr><td><code>step.inbox(...)</code>, <code>step.send(...)</code> and the rest</td><td>the run's messages (<a href="#messages-the-control-plane">below</a>)</td></tr></tbody></table></div>
+<h2 id="failing-and-retries">Failing and retries <a class="anchor" href="#failing-and-retries">#</a></h2>
+<p>A step fails in one of these ways:</p>
+<div class="table"><table><thead><tr><th>You write</th><th>What happens</th></tr></thead><tbody><tr><td><code>throw new PermanentFailure(&quot;declined: ...&quot;)</code></td><td>the step fails at once, as kind <code>permanent</code>: for a failure another attempt would only repeat</td></tr><tr><td><code>throw new InvalidInput(&quot;no such product&quot;)</code></td><td>the step fails at once, as a wrong input it found while running</td></tr><tr><td>a broken <code>Check</code> rule in the input record</td><td>the step fails as kind <code>input</code>, and it is not tried again</td></tr><tr><td><code>throw</code> anything else</td><td>the attempt fails, and the server runs the step again: 3 attempts in all</td></tr></tbody></table></div>
+<p>In poll mode, the worker reports the result, or the error with its kind: <code>StepFailed</code>'s kind, <code>permanent</code> for a <code>PermanentFailure</code>, <code>input</code>, <code>refused</code>, <code>cancelled</code> or <code>failed</code>.</p>
+<ul><li><strong>Every throw is the step's failure,</strong> an <code>Error</code> too (too deep a recursion, a missing class). Its slot goes on.</li><li><strong>A result that is not JSON</strong> fails the step, and says so.</li><li><strong>Outcomes are sent again</strong> after a network error, a <code>429</code>, a <code>5xx</code> or an answer that is not the server's.</li></ul>
+<h2 id="cancellation">Cancellation <a class="anchor" href="#cancellation">#</a></h2>
+<p>A step checks for a cancel with <code>step.cancelled()</code>, or ends itself with <code>step.checkCancelled()</code> when the run was cancelled. <code>step.sleep(Duration)</code> waits, and ends the step within a fraction of a second of a cancel.</p>
+<p>In poll mode, a cancel in a heartbeat's answer makes <code>ctx.checkCancelled()</code> throw <code>Cancelled</code>. A <code>409</code> means the task lease was lost: the worker stops the step and reports nothing.</p>
+<h2 id="progress">Progress <a class="anchor" href="#progress">#</a></h2>
+<p><code>step.progress(&quot;...&quot;)</code> adds a line to the run's event log. In poll mode, the task's heartbeats carry its progress lines, within about a second of <code>ctx.progress</code>.</p>
+<h2 id="the-idempotency-key">The idempotency key <a class="anchor" href="#the-idempotency-key">#</a></h2>
+<p><code>step.key()</code> is the step's <a href="../concepts.html#idempotency">idempotency key</a>: <code>&lt;run&gt;/&lt;step&gt;</code>, the same for every attempt. Under <code>forEach</code>, each item after the first adds <code>/&lt;item&gt;</code>. Use it for anything the step must not do twice, and mark the step <code>&quot;idempotency&quot;: &quot;idempotent&quot;</code> in the workflow file.</p>
+<ul><li><code>step.key(&quot;refund&quot;)</code> gives a key for each call, when a step makes more than one.</li><li><code>step.attempt()</code> counts the attempts from 1, and <code>step.item()</code> is the <code>forEach</code> item, from 0.</li><li><code>step.fencing()</code> is the fencing token of the task's lease. It is higher for each new lease of the step's task (a new attempt, or a lost worker's task given to another). What the step keeps of its own can then refuse an older lease's claim. It is 0 in serve mode.</li></ul>
+<h2 id="running-and-stopping">Running and stopping <a class="anchor" href="#running-and-stopping">#</a></h2>
+<p><code>superflowd worker --jar STEPS.jar --poll URL</code> runs the jar as a polling worker, as in <a href="#the-smallest-worker">The smallest worker</a>. A <code>Worker</code>'s own <code>main</code> (<code>worker().run(args)</code>) does the same as a process of its own. Both poll until they are stopped.</p>
+<p><strong>Slots.</strong> <code>--slots cpu=4,gpu=1,sandbox=0</code> sets the slots by type, one platform thread each.</p>
+<ul><li>A claimed task goes to a free slot of its class: <code>gpu</code> when it needs a GPU, <code>sandbox</code> when it requires sandbox or VM isolation, else <code>cpu</code>. It never goes to a slot of another type.</li><li>The worker claims only what it can start at once, one task per free slot. It asks the server for no more than that, with <code>free_mem</code> (<code>--memory-mb</code> less what it holds) and <code>free_gpu</code>.</li><li>This matters because a step's <code>steps.timeout</code> runs from when its task was queued. A task held behind a long step would use that time up, while another worker might be free.</li><li>An answer can bring more of one type than asked for. A task of a type with no free slot is released at once.</li></ul>
+<p><strong>Heartbeats</strong> go every <code>lease / 3</code> for every task the worker holds, carrying its progress lines.</p>
+<p><strong>Shutdown.</strong> On SIGTERM, the worker:</p>
+<ol><li>polls no more;</li><li>releases every task it has not started at once, also while a poll is in flight, and again until it is taken;</li><li>gives running steps the grace period (30 s, from the signal) to finish, still heartbeating them;</li><li>then trips their cancellation.</li></ol>
+<p>A result that comes after that is reported all the same. A step that stops is reported as not finished. At the end, the worker prints how many tasks it ran and how many an idle slot stole.</p>
+<p><strong>The context calls.</strong> In poll mode, the context calls (<code>ctx.http()</code> and the rest) are not served by the server: make your own calls.</p>
+<p><strong>A poller of your own.</strong> Make one with <code>TaskPoller(handlers, node, new TaskPoller.Config(server, cert, key, ca, slots, memoryMb, longPoll, grace))</code>. Then call <code>run()</code>, which blocks, and <code>shutdown()</code> from a signal handler (<code>superflowd worker</code> installs one).</p>
+<h2 id="configuration">Configuration <a class="anchor" href="#configuration">#</a></h2>
+<p>A worker run by its own <code>main</code> reads flags first, then the variables <code>SUPERFLOWD_WORKER_*</code>:</p>
+<div class="table"><table><thead><tr><th>Flag</th><th>Variable</th><th>Default</th></tr></thead><tbody><tr><td><code>--server https://host:7443</code></td><td><code>SUPERFLOWD_WORKER_SERVER</code></td><td>required</td></tr><tr><td><code>--cert</code>, <code>--key</code>, <code>--ca</code></td><td><code>SUPERFLOWD_WORKER_CERT</code>, <code>SUPERFLOWD_WORKER_KEY</code>, <code>SUPERFLOWD_WORKER_CA</code></td><td>required</td></tr><tr><td><code>--slots cpu=4,gpu=0,sandbox=0</code></td><td><code>SUPERFLOWD_WORKER_SLOTS</code></td><td><code>cpu=4</code></td></tr><tr><td><code>--memory-mb</code></td><td><code>SUPERFLOWD_WORKER_MEMORY_MB</code></td><td><code>1024</code></td></tr><tr><td><code>--wait</code></td><td><code>SUPERFLOWD_WORKER_WAIT</code></td><td><code>25s</code></td></tr><tr><td><code>--grace</code></td><td><code>SUPERFLOWD_WORKER_GRACE</code></td><td><code>30s</code></td></tr></tbody></table></div>
+<p><code>superflowd worker --jar</code> takes <code>--poll URL</code>, <code>--cert</code>, <code>--key</code>, <code>--ca</code>, <code>--slots</code> and <code>--memory-mb</code>. What no option says is <code>superflowd.worker</code> in the settings file, or its variables <code>SUPERFLOWD_WORKER_*</code>. <code>superflowd worker</code> offers 4096 MB when nothing sets the memory. A poller of your own reads the variables with <code>TaskPoller.Config.fromEnvironment(&quot;SUPERFLOWD_WORKER_&quot;)</code> (<a href="../configuration.html#workers">Configuration</a>).</p>
+<h2 id="messages-the-control-plane">Messages (the control plane) <a class="anchor" href="#messages-the-control-plane">#</a></h2>
+<p>A step that a polling worker runs (<code>superflowd worker --jar ... --poll</code>) reaches its run's messages on <code>ctx</code> (<a href="../control-plane.html">Control plane</a>): what a parent run and its child runs say to each other, and what a step reports of its use.</p>
+<div class="table"><table><thead><tr><th>Call</th><th>What</th></tr></thead><tbody><tr><td><code>ctx.inbox(Duration wait)</code></td><td>the messages that arrived since the last call, oldest first. With none waiting, a long poll of up to <code>wait</code>. Empty when nothing came, or as soon as the run is cancelled</td></tr><tr><td><code>ctx.send(Send)</code></td><td><code>Send.signal(to, name, body)</code>, <code>Send.update(child, name, body)</code>, <code>Send.query(child, name, body)</code>, <code>Send.request(name, body)</code> or <code>Send.answer(query, body)</code>; <code>to</code> is a child's run id or <code>Send.PARENT</code>. <code>.key(k)</code> gives the idempotency key and <code>.replyBy(d)</code> says when an answer is due. Returns <code>Sent(seq, outcome, generation, reason)</code>; <code>refused()</code> means the server did not take it, and <code>reason()</code> says why</td></tr><tr><td><code>ctx.observed(generation)</code></td><td>reports that the step has acted on its run's spec up to <code>generation</code>: the updates it covers are answered <code>done</code></td></tr><tr><td><code>ctx.children()</code></td><td>this run's children's ids (none until one has started)</td></tr><tr><td><code>ctx.usage(inputTokens, outputTokens)</code>, <code>ctx.usage(inputTokens, outputTokens, cost, calls)</code></td><td>reports what the step just used, such as one model call. The amounts are added to the task's totals and the totals are sent, so a report sent twice counts once. Returns <code>Used</code>; <code>over()</code> means a budget above the run was passed and that run was cancelled</td></tr></tbody></table></div>
+<p>A message is a sealed <code>Message</code> (<code>Update</code>, <code>Query</code>, <code>Signal</code>, <code>Request</code>, <code>Answer</code>, <code>Exit</code>), so a step switches over it:</p>
+<pre><code class="language-java">for (Message m : ctx.inbox(Duration.ofSeconds(5))) {
+    switch (m) {
+        case Message.Update u -&gt; {                    // already checked against the child&#x27;s protocol
+            apply(u.name(), u.fields());
+            ctx.observed(u.generation());             // now the update is answered &quot;done&quot;
+        }
+        case Message.Query q when q.name().equals(&quot;status&quot;) -&gt; ctx.send(Send.answer(q, status()));
+        case Message.Exit x -&gt; ended = x.status();    // a child run ended
+        default -&gt; { }
+    }
+}</code></pre>
+<ul><li><code>body()</code> is the JSON as it came, <code>fields()</code> the body as a map, and <code>body(Telemetry.class)</code> reads it into a record.</li><li>With <code>Worker</code>, the same calls are on the step's <code>StepContext</code>. With <code>IActivity</code>, they are on <code>ActivityContext.current()</code>.</li><li>In serve mode there are no messages: the calls throw <code>ContextError</code>.</li><li>To test a step alone, give it a channel of your own (a <code>RunChannel</code>): <code>StepTest.of(worker).channel(fake)</code>, or <code>ScopedValue.where(RunChannel.CURRENT, fake).call(...)</code> around an annotated step's handler.</li></ul>
+<p><code>examples/messages/java</code> has five steps that use these calls: a gate that waits for a signal, a training job and its monitor, an agent and its coordinator. <code>scripts/test-messages.sh java</code> runs them on a real server.</p>
+<h2 id="serve-mode">Serve mode <a class="anchor" href="#serve-mode">#</a></h2>
+<p>The older serve mode is still there, for a worker the config lists with a <code>url</code>: <code>superflowd worker --jar hello-steps.jar --listen 127.0.0.1:7701</code>. The server pushes each step to the worker over the step protocol, which has no authentication (see <a href="../worker-protocol.html#serve-mode-the-step-protocol">Worker protocol</a>).</p>
+<p>In serve mode, <code>superflowd worker</code> runs each step on a virtual thread. One process serves any number of steps at once.</p>
+<h2 id="testing-steptest">Testing: StepTest <a class="anchor" href="#testing-steptest">#</a></h2>
+<p><code>StepTest</code> runs a step as a polling worker does. This test checks that a retry charges once, and that a decline is final:</p>
+<pre><code class="language-java">class BillingTest {
+    final FakePsp psp = new FakePsp();
+    final StepTest test = StepTest.of(Worker.of(&quot;com.acme.billing&quot;).step(&quot;charge&quot;, new Billing(psp)::charge));
+
+    @Test
+    void aRetryChargesOnce() {
+        psp.loseTheNextAnswer();
+        Outcome first = test.run(&quot;charge&quot;, new ChargeIn(&quot;o-1&quot;, 4990, &quot;tok_visa&quot;));
+        Outcome second = test.retry(first);                       // the same run, item and key; attempt 2
+        assertThat(second).isInstanceOf(Outcome.Completed.class);
+        assertThat(psp.charges()).hasSize(1);
+    }
+
+    @Test
+    void aDeclineIsFinal() {
+        assertThat(test.run(&quot;charge&quot;, new ChargeIn(&quot;o-2&quot;, 4990, &quot;tok_declined&quot;)))
+                .isInstanceOfSatisfying(Outcome.Failed.class, f -&gt; assertThat(f.retried()).isFalse());
+    }
+}</code></pre>
+<ul><li><strong>What it runs:</strong> the input is checked against its schema and the record's rules, the JSON goes both ways, and a failure has the kind the server would get.</li><li><strong>The calls:</strong><ul><li><code>run(step, input)</code>: the first attempt in a new run;</li><li><code>retry(outcome)</code>: the next attempt;</li><li><code>forEach(step, inputs)</code>: one call for each item;</li><li><code>cancelled(step, input)</code>: a run that was cancelled from the start.</li></ul></li></ul>
+<p>A <code>Map</code> as the input sends what a record's own constructor would refuse.</p>
+<ul><li><strong>The outcome:</strong> <code>Outcome</code> is <code>Completed</code> (<code>result()</code>, <code>result(Type.class)</code>) or <code>Failed</code> (<code>kind()</code>, <code>message()</code>, <code>retried()</code>). Both have <code>key()</code>, <code>attempt()</code>, <code>item()</code> and <code>progress()</code>.</li><li><strong>Messages:</strong> <code>channel(fake)</code> gives the steps a run's messages of your own (a <code>RunChannel</code>).</li></ul>
+<h2 id="resumable-steps-comexampleflowdsdkresume">Resumable steps: com.example.flowd.sdk.resume <a class="anchor" href="#resumable-steps-comexampleflowdsdkresume">#</a></h2>
+<p>A step that works through a long input in batches keeps its acknowledged offset in a ledger. It carries on from that offset on whichever worker takes the step up (<a href="../resumable-steps.html">Resumable steps</a>). The ledger is in PostgreSQL, best in the output's own database, so that each batch commits with its acknowledgement.</p>
+<pre><code class="language-java">Copied copy(CopyIn in, StepContext step) throws Exception {
+    try (Attempt a = Attempt.begin(db, step.key(), () -&gt; Begin.of(&quot;file:&quot; + in.path(), version(in.path()), Map.of(), 0),
+            Attempt.Options.of(step, Output.UPSERT))) {                    // write(c, b) upserts by the record&#x27;s id
+        if (a.done()) {
+            return Json.convert(a.result(), Copied.class);                 // an earlier claim finished it
+        }
+        a.expect(version(in.path()), in.path());                          // the same source, or a final failure
+        for (Batch b = read(in.path(), a.entry().floor()); b != null; b = read(in.path(), b.to())) {
+            a.commit(&quot;&quot;, b.from(), b.to(), null, Map.of(&quot;written&quot;, (long) b.size()), c -&gt; write(c, b));
+        }
+        Copied done = new Copied(a.entry().count(&quot;written&quot;));
+        a.finish(Json.map(done));
+        return done;
+    }
+}</code></pre>
+<div class="table"><table><thead><tr><th>Class</th><th>What</th></tr></thead><tbody><tr><td><code>Ledger</code></td><td>the table <code>resume_ledger</code>, one record per key: the bounds, the acknowledged offset of each partition and the ranges finished beyond it, a cursor, counts, the owner token, the claims, and the result once done. <code>Ledger.migrate(c)</code> makes it, as the role that owns the schema</td></tr><tr><td><code>Attempt</code></td><td>one claim: <code>begin</code> opens the record (the first claim makes it from a <code>Begin</code>) and claims it; <code>commit</code> writes a batch's output and its acknowledgement; <code>finish</code> marks it done with the result; <code>close</code> lets its lock go</td></tr><tr><td><code>Attempt.Options</code></td><td><code>Options.of(step, output)</code> (with the step's key and its lease's fencing token, <code>step.fencing()</code>), then <code>withHold</code>, <code>withRetryFor</code>, <code>withSink</code>, <code>withHooks</code>, <code>withFencing</code></td></tr><tr><td><code>Output</code></td><td>what the step's output is, which it must state: <code>UPSERT</code> (writing a batch again leaves the same rows; a sink of its own allowed) or <code>APPEND</code> (every write adds; only in the ledger's database, where each batch lands exactly once; a sink of its own, and a batch that repeats part of what was acknowledged, refused)</td></tr><tr><td><code>Connections</code></td><td>where the ledger is: <code>Connections.postgres(url, user, passwordFile, application, statementTimeout)</code></td></tr><tr><td><code>Acks</code>, <code>Begin</code>, <code>Entry</code></td><td>the acknowledgements of a partition (with the cursors of the ranges waiting above its offset), what a first claim fixes, a record as read</td></tr><tr><td><code>Stale</code></td><td>thrown at the acknowledgement of a claim that a later one took over: its batch is rolled back, and it stops</td></tr><tr><td><code>Hooks</code></td><td>where a test makes a claim die: before a commit, after one, or between a separate sink's output and its acknowledgement</td></tr></tbody></table></div>
+<p>What a claim does for the step:</p>
+<ul><li><strong>Exactly once, or at least once.</strong> With the output in the ledger's database, a batch and its acknowledgement are one transaction, and each batch lands once, an upsert or an append. A batch whose commit went through but whose answer was lost is written again by the retry, found acknowledged, and rolled back. With a sink of its own (<code>withSink</code>), the output commits first and the acknowledgement after, so only an <code>UPSERT</code> may have one. Before each batch goes there, the ledger is read, so a batch acknowledged already, or any batch of a claim taken over, is not written.</li><li><strong>Takeovers.</strong> A claim of the same run takes the record over at once, unless its lease is older than the owner's (a lower fencing token, <code>step.fencing()</code>). A worker that ran on after superflowd gave its task to another is refused. A claim of another run waits while the owner's session holds the record's lock, or while the owner acknowledged something within <code>retryFor</code> (a failover frees the lock while the owner connects again). In any case it waits at most <code>hold</code>.</li><li><strong>The cursor goes with the offset.</strong> A range acknowledged with a cursor (a page token, a hash of what was read) keeps it while it waits above the acknowledged offset. When the offset jumps to its end, the cursor is that range's.</li><li><strong>One owner.</strong> Each claim writes a fresh owner token, and an acknowledgement is accepted only from the owner. A claim of the same run takes the record over at once: superflowd ended the earlier one's lease.</li><li><strong>Another run waits.</strong> A key shared between runs (one per source, say) is claimed by one run at a time. The owner's session holds the record's advisory lock. A claim from another run waits until the work is done (it gets the result), or the owner's session is gone, or the owner has acknowledged nothing for <code>hold</code> (10 minutes). Then it takes over.</li><li><strong>Failures that pass are tried again inside the claim.</strong> A lost connection, a failover, a deadlock or a timeout is retried for <code>retryFor</code> (2 minutes). The claim connects again, checks it still owns the record, and writes the batch again. No attempt is used, since superflowd's attempts come 0.5 s and 1 s apart.</li><li><strong>Limits.</strong><ul><li><strong>In flight:</strong> at most 4,096 finished ranges may wait beyond an acknowledged offset.</li><li><strong>Connections:</strong> each claim holds one connection for as long as it runs, since its lock lives in that session. Connect to PostgreSQL itself, or through a pooler only in session mode.</li><li><strong>Cleanup:</strong> <code>Ledger.purge(age)</code> deletes records done longer ago than <code>age</code>.</li></ul></li></ul>
+<p>The example built on it, with its tests and a run killed in the middle: <a href="../examples/resumable-files.html">A resumable file import</a>.</p>
+<h2 id="annotations-step-activity-and-ctx">Annotations: Step, @Activity and Ctx <a class="anchor" href="#annotations-step-activity-and-ctx">#</a></h2>
+<p>The hello worker written with the SDK's annotations (<code>examples/hello/java/src/main/java/com/example/hello/HelloSteps.java</code>), as the tests run it:</p>
+<pre><code class="language-java">package com.example.hello;
+
+import com.example.platform.sdk.Activity;
+import com.example.platform.sdk.Ctx;
+import com.example.platform.sdk.Field;
+import com.example.platform.sdk.SdkHandlerSet;
+import com.example.platform.sdk.Step;
+
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * The hello worker in Java: the same two steps as the Python one, com.example.hello.greet and .split, written with the
+ * Java SDK and served by the server distribution&#x27;s own step host:
+ *
+ *   javac -cp &#x27;/usr/lib/superflowd/lib/*&#x27; -d build $(find src -name &#x27;*.java&#x27;) &amp;&amp; cp -r src/main/resources/* build/
+ *   jar cf hello-steps.jar -C build .
+ *   superflowd worker --jar hello-steps.jar --listen 127.0.0.1:7701
+ */
+public final class HelloSteps extends SdkHandlerSet {
+
+    @Override
+    protected String namespace() {
+        return &quot;com.example.hello&quot;;
+    }
+
+    @Override
+    protected List&lt;Step&lt;?, ?&gt;&gt; steps() {
+        return List.of(new Greet(), new Split());
+    }
+
+    @Activity(name = &quot;greet&quot;, description = &quot;Says hello to someone&quot;)
+    public static final class Greet implements Step&lt;Greet.In, Greet.Out&gt; {
+        public record In(@Field(maxLength = 100, description = &quot;who to greet&quot;) String name) {
+        }
+
+        public record Out(String greeting, String by) {
+        }
+
+        @Override
+        public Out run(In in, Ctx ctx) {
+            ctx.progress(&quot;greeting &quot; + in.name());
+            return new Out(&quot;Hello, &quot; + in.name() + &quot;!&quot;, &quot;java&quot;);
+        }
+    }
+
+    @Activity(name = &quot;split&quot;, description = &quot;Splits a comma-separated list of names&quot;)
+    public static final class Split implements Step&lt;Split.In, Split.Out&gt; {
+        public record In(@Field(maxLength = 1000) String text) {
+        }
+
+        public record Out(List&lt;String&gt; items) {
+        }
+
+        @Override
+        public Out run(In in, Ctx ctx) {
+            return new Out(Arrays.stream(in.text().split(&quot;,&quot;)).map(String::strip).filter(s -&gt; !s.isEmpty()).toList());
+        }
+    }
+}
+</code></pre>
+<p>It is registered for Java's <code>ServiceLoader</code> in <code>src/main/resources/META-INF/services/com.example.platform.runtime.HandlerSet</code>:</p>
+<pre><code class="language-text">com.example.hello.HelloSteps</code></pre>
+<p>To build it against the server's own jars, give the worker a certificate, and run it polling:</p>
+<pre><code class="language-sh">javac --release 26 -cp &#x27;/usr/lib/superflowd/lib/*&#x27; -d build $(find src/main/java -name &#x27;*.java&#x27;)
+cp -r src/main/resources/. build/
+jar cf hello-steps.jar -C build .
+sudo superflowd worker-cert issue --worker hello-1 --pool default --out ./certs     # hello-1.key, hello-1.crt, ca.crt
+superflowd worker --jar hello-steps.jar --poll https://127.0.0.1:7443 \
+  --cert certs/hello-1.crt --key certs/hello-1.key --ca certs/ca.crt --slots cpu=4 --memory-mb 4096</code></pre>
+<p>A prebuilt <code>hello-steps.jar</code> is in <code>examples/hello/java/</code>.</p>
+<p>How the steps are written:</p>
+<ul><li>One <code>SdkHandlerSet</code> per worker: its <code>namespace()</code> and its <code>steps()</code>. <code>superflowd worker</code> refuses a jar with none or several.</li><li>A step is <code>@Activity(name = &quot;charge&quot;) class Charge implements Step&lt;In, Out&gt;</code>, with records for <code>In</code> and <code>Out</code>. <code>@Field(maxLength = ..., description = ..., pattern = ...)</code> on record components becomes the input schema.</li><li><code>ctx.progress(...)</code> and <code>ctx.execution()</code> work as in every SDK. Throw to fail the attempt, and it is retried.</li><li><code>throw new StepFailed(&quot;permanent&quot;, ...)</code> fails the step at once, for a failure another attempt would only repeat (a declined card). <code>StepFailed(&quot;input&quot;, ...)</code> does the same for a wrong input.</li><li><code>ctx.key()</code> is the step's idempotency key: the same for every attempt, and different for each <code>forEach</code> item. <code>ctx.attempt()</code> counts the attempts from 1, and <code>ctx.item()</code> is the <code>forEach</code> item, from 0.</li><li><code>ctx.http()</code> and the other context calls are checked against the step's <code>@Needs</code>. In <code>superflowd worker</code> they run directly, with no delegation and no gateway.</li></ul>
+<h2 id="without-annotations-iactivity">Without annotations: IActivity <a class="anchor" href="#without-annotations-iactivity">#</a></h2>
+<p><code>IActivity</code> is the older way to write Java steps without annotations, in the same package as <code>Worker</code> (<code>com.example.flowd.sdk</code>). A <code>Worker</code> does the same with less: no class for each step, and no services file. Here a step is a plain interface with one method:</p>
+<pre><code class="language-java">public interface IActivity&lt;IN, OUT&gt; {
+    OUT execute(IN in) throws Exception;
+}</code></pre>
+<p>A worker is a class that names its steps in its constructor:</p>
+<pre><code class="language-java">public final class StoreActivities extends Activities {
+    public StoreActivities() {
+        super(&quot;com.example.store&quot;);                                   // the namespace
+        activity(&quot;cart&quot;, new Cart()).description(&quot;Reads the order&#x27;s items and prices them&quot;);
+        activity(&quot;quote&quot;, QuoteIn.class, QuoteOut.class, StoreActivities::quote);   // a lambda or a method says its types
+    }
+
+    public static final class Cart implements IActivity&lt;Cart.In, Cart.Out&gt; {
+        public record In(String order, String items) {
+            public In {                                               // the rules on the input, as code
+                if (!items.matches(&quot;[a-z]+:[0-9]{1,3}(,[a-z]+:[0-9]{1,3})*&quot;)) {
+                    throw new IllegalArgumentException(&quot;items is what was bought, as mug:2,tee:1, not &quot; + items);
+                }
+            }
+        }
+        public record Out(String order, List&lt;Line&gt; lines, long subtotalMinor) { }
+
+        public Out execute(In in) {
+            ActivityContext.current().progress(&quot;pricing &quot; + in.order());
+            ...
+        }
+    }
+}</code></pre>
+<div class="table"><table><thead><tr><th>With annotations</th><th>With none</th></tr></thead><tbody><tr><td><code>@Activity(name = &quot;cart&quot;, description = &quot;...&quot;)</code></td><td><code>activity(&quot;cart&quot;, new Cart()).description(&quot;...&quot;)</code> in the worker's constructor</td></tr><tr><td><code>Step&lt;In, Out&gt;</code>, <code>run(In in, Ctx ctx)</code></td><td><code>IActivity&lt;In, Out&gt;</code>, <code>execute(In in)</code></td></tr><tr><td><code>@Field(maxLength, pattern, minimum)</code></td><td>code in the input record's constructor: an <code>IllegalArgumentException</code> there refuses the input, with its message</td></tr><tr><td><code>ctx</code>, a parameter</td><td><code>ActivityContext.current()</code>: <code>execution()</code>, <code>activity()</code>, <code>key()</code>, <code>key(purpose)</code>, <code>attempt()</code>, <code>item()</code>, <code>workflow()</code>, <code>tenant()</code>, <code>requestedBy()</code>, <code>progress(...)</code>, <code>cancelled()</code>, <code>checkCancelled()</code></td></tr><tr><td><code>throw new StepFailed(&quot;input&quot;, ...)</code></td><td><code>throw new InvalidInput(...)</code></td></tr><tr><td><code>throw new StepFailed(&quot;permanent&quot;, ...)</code></td><td><code>throw new PermanentFailure(...)</code></td></tr><tr><td><code>extends SdkHandlerSet</code></td><td><code>extends Activities</code>, registered in the same <code>META-INF/services/com.example.platform.runtime.HandlerSet</code></td></tr></tbody></table></div>
+<ul><li><strong>The same worker to the server:</strong> the same step types and description. The input's shape (every field present, of its type) is checked before <code>execute</code> is called. <code>superflowd worker --jar</code> runs either kind, and a jar holds one.</li><li><strong><code>ActivityContext.current()</code></strong> is bound for the length of one <code>execute</code>, on the thread that runs it (a <code>ScopedValue</code>). Outside it there is none.</li><li><strong>The key:</strong> <code>key()</code> is <code>&lt;run&gt;/&lt;step&gt;</code> for every attempt. Under <code>forEach</code>, each item after the first adds its number: <code>&lt;run&gt;/&lt;step&gt;/1</code>, <code>&lt;run&gt;/&lt;step&gt;/2</code>, and so on. <code>key(&quot;refund&quot;)</code> adds a purpose, for a step that makes more than one call. A worker in serve mode isn't told the item, so under <code>forEach</code> it puts <code>{{index}}</code> into the step's config and keys with that.</li><li><strong>Final failures:</strong> <code>InvalidInput</code> and <code>PermanentFailure</code> (both a <code>StepFailure</code>) fail the step at once. Anything else thrown fails the attempt, and the step is run again.</li><li><strong>Given up:</strong> the description carries each input's fields and types but not its rules, which are code. And there is no <code>@Needs</code>.</li><li><strong>Where it is:</strong> <code>superflowd-sdk-&lt;version&gt;.jar</code>, with <code>Worker</code>, under the MIT licence. A step compiles against <code>lib/*</code> as above.</li></ul>
+<h2 id="a-whole-example">A whole example <a class="anchor" href="#a-whole-example">#</a></h2>
+<p><code>examples/store</code> is a shop's order with seven steps, written with each Java style for the same workflow file:</p>
+<ul><li><code>examples/store/java-worker</code>, with <code>Worker</code>: a method per step. <code>scripts/test-store.sh worker</code> runs the example's checks against it.</li><li><code>examples/store/java</code>, with the SDK's annotations. <code>scripts/test-store.sh</code> runs the checks against it.</li><li><code>examples/store/java-plain</code>, with <code>IActivity</code> classes and no <code>@</code> in it. <code>scripts/test-store-plain.sh</code> runs the same checks against it.</li></ul>
+<p>The example's page: <a href="../examples/store-order.html">A shop's order</a>.</p>
+<h2 id="licence">Licence <a class="anchor" href="#licence">#</a></h2>
+<p>Both jars of the Java SDK, <code>superflowd-sdk</code> and <code>platform-sdk</code>, are under the MIT licence: see <a href="../license.html">Licence</a>. The two jars they compile against, <code>platform-runtime</code> and <code>platform-tasks</code>, are parts of the server and are not under it.</p>
+<h2 id="see-also">See also <a class="anchor" href="#see-also">#</a></h2>
+<ul><li><a href="../workers.html">Add a worker</a>: a worker from its namespace to a run, with its certificate and registry entry.</li><li><a href="../configuration.html#workers">Configuration</a>: the worker's settings, in the settings file and as variables.</li><li><a href="../resumable-steps.html">Resumable steps</a>: when a step should carry on from where it stopped.</li><li><a href="../troubleshooting.html">Troubleshooting</a>: what a Java worker says when it does not start.</li><li>The other SDKs, with the same sections: <a href="python.html">Python</a>, <a href="go.html">Go</a>, <a href="rust.html">Rust</a>.</li></ul>
+<footer>superflowd 1.0.0-dev documentation.</footer></main></div></body></html>

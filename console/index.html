@@ -1,0 +1,2178 @@
+<!doctype html>
+<html lang="en" class="embed">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>superflowd Field Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="superflowd 1.0.0-dev (superflowd-v1): what it is, how it works, a simulated console, then install it, run a workflow, and write your own workflow and worker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: a docs site. A sticky top bar; a sticky left index of sections with a filter; one reading column with code
+   in framed blocks, tables and notes; a simulated console that breaks out to the column's full width.
+   Single dark theme by choice: every colour is set here and color-scheme is dark. */
+:root {
+  color-scheme: dark;
+  --bg: #10131b;
+  --surface: #171b26;
+  --raised: #1e2332;
+  --line: #2a3041;
+  --line-2: #394157;
+  --fg: #e6e9f1;        /* body text, 15:1 */
+  --fg-2: #c3c9d8;      /* secondary text, 11:1 */
+  --muted: #9aa2b8;     /* labels and captions, 7:1 */
+  --heading: #f7f8fc;
+  --accent: #8ea9ff;
+  --accent-ink: #0d1530;
+  --accent-soft: rgba(142, 169, 255, 0.13);
+  --code-bg: #0b0d13;
+  --code-fg: #dfe3ee;
+  --code-dim: #8189a0;
+  --ok: #66d49d;  --ok-soft: rgba(102, 212, 157, 0.12);
+  --warn: #f3ba64; --warn-soft: rgba(243, 186, 100, 0.11);
+  --bad: #f68d83;  --bad-soft: rgba(246, 141, 131, 0.12);
+  --violet: #bba9ff;
+  --cyan: #74cdef;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 72px); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.7 var(--font-body); -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgba(142, 169, 255, 0.45); }
+a:hover { text-decoration-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+b, strong { color: var(--heading); font-weight: 600; }
+code { font: 0.88em var(--font-mono); color: #d6defa; background: var(--raised); border: 1px solid var(--line); border-radius: 4px; padding: 0.04em 0.36em; overflow-wrap: anywhere; }
+
+/* ---- top bar ---- */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 8; background: rgba(16, 19, 27, 0.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.top-in { max-width: 1240px; margin: 0 auto; display: flex; align-items: center; gap: 14px; height: 58px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.brand { font: 700 19px var(--font-mono); letter-spacing: -0.02em; color: var(--heading); text-decoration: none; }
+.brand span { color: var(--accent); }
+.ver { font: 500 12px var(--font-mono); color: var(--fg-2); border: 1px solid var(--line-2); border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+.top nav { margin-left: auto; display: flex; gap: 4px; font-size: 14.5px; }
+.top nav a { color: var(--fg-2); text-decoration: none; padding: 5px 10px; border-radius: 6px; }
+.top nav a:hover { color: var(--heading); background: var(--surface); }
+
+/* ---- page grid ---- */
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 36px 90px; }
+.side { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 80px); align-self: start; max-height: calc(100vh - 100px); overflow: auto; font-size: 14.5px; padding-right: 6px; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.filter { width: 100%; font: 14px var(--font-body); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 7px; padding: 7px 10px; margin-bottom: 14px; }
+.filter::placeholder { color: var(--muted); }
+.side h4 { margin: 18px 0 6px; font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.side h4:first-of-type { margin-top: 0; }
+.side a { display: block; padding: 4px 12px; border-left: 2px solid var(--line); color: var(--fg-2); text-decoration: none; }
+.side a:hover { border-left-color: var(--muted); color: var(--heading); }
+.side a.on { border-left-color: var(--accent); color: var(--accent); font-weight: 600; }
+.side a.new::after { content: "v1"; font: 600 10px var(--font-mono); color: var(--ok); margin-left: 6px; vertical-align: 1px; }
+.toc-mobile { display: none; margin-bottom: 22px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.toc-mobile summary { cursor: pointer; padding: 10px 14px; font-weight: 600; color: var(--heading); }
+.toc-mobile div { padding: 0 14px 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; font-size: 14.5px; }
+.toc-mobile a { color: var(--fg-2); text-decoration: none; }
+
+main { min-width: 0; max-width: 880px; }
+section { scroll-margin-top: 80px; }
+h1 { font-size: 42px; line-height: 1.12; letter-spacing: -0.025em; margin: 0 0 14px; color: var(--heading); text-wrap: balance; }
+.lede { font-size: 19px; line-height: 1.6; color: var(--fg-2); margin: 0 0 26px; max-width: 64ch; }
+h2 { font-size: 28px; line-height: 1.2; letter-spacing: -0.015em; margin: 64px 0 14px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--heading); text-wrap: balance; scroll-margin-top: 80px; }
+h3 { font-size: 18.5px; margin: 32px 0 8px; color: var(--heading); scroll-margin-top: 80px; text-wrap: balance; }
+p, li { max-width: 70ch; }
+p { margin: 0 0 14px; }
+ul, ol { padding-left: 1.3em; margin: 0 0 16px; }
+li { margin: 5px 0; }
+li::marker { color: var(--muted); }
+.kicker { font: 600 12px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; display: block; }
+
+/* ---- blocks ---- */
+.code { margin: 14px 0 20px; border: 1px solid var(--line); border-radius: 9px; background: var(--code-bg); overflow: hidden; }
+.code-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px 4px 12px; background: var(--surface); border-bottom: 1px solid var(--line); min-height: 34px; }
+.code-bar .lang { font: 500 11.5px var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.copy { font: 500 12.5px var(--font-body); color: var(--fg-2); background: transparent; border: 1px solid var(--line-2); border-radius: 6px; padding: 2px 10px; cursor: pointer; }
+.copy:hover { color: var(--heading); border-color: var(--muted); }
+.copy.done { color: var(--ok); border-color: rgba(102, 212, 157, 0.5); }
+.code pre { margin: 0; overflow-x: auto; color: var(--code-fg); padding: 14px 16px; font: 13.5px/1.65 var(--font-mono); tab-size: 2; }
+pre .c { color: var(--code-dim); }
+pre .k { color: var(--cyan); }
+pre .s { color: #a9e2bf; }
+
+.table { overflow-x: auto; margin: 14px 0 22px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: 9px 13px; border-bottom: 1px solid var(--line); }
+th { background: var(--raised); font-weight: 600; font-size: 12.5px; letter-spacing: 0.04em; color: var(--muted); white-space: nowrap; }
+td { color: var(--fg-2); }
+td:first-child { color: var(--fg); }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+.note, .new, .info { border: 1px solid var(--line); border-left-width: 3px; border-radius: 7px; padding: 11px 15px; margin: 16px 0; font-size: 15px; color: var(--fg-2); }
+.note { border-left-color: var(--warn); background: var(--warn-soft); }
+.note > b:first-child { color: var(--warn); }
+.new { border-left-color: var(--ok); background: var(--ok-soft); }
+.new > b:first-child { color: var(--ok); }
+.info { border-left-color: var(--accent); background: var(--accent-soft); }
+.info > b:first-child { color: var(--accent); }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 22px 0 10px; }
+.fact { border: 1px solid var(--line); border-radius: 9px; padding: 13px 15px; background: var(--surface); }
+.fact b { display: block; font-size: 15px; margin-bottom: 2px; }
+.fact span { font-size: 14px; color: var(--fg-2); line-height: 1.5; display: block; }
+
+.arch { background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 18px; margin: 20px 0; overflow-x: auto; }
+.arch svg { display: block; width: 100%; min-width: 600px; height: auto; }
+.arch text { font-family: var(--font-body); fill: var(--fg); font-size: 13.5px; }
+.arch .t { font-weight: 600; fill: var(--heading); }
+.arch .sub { fill: var(--muted); font-size: 11.5px; }
+.arch .lbl { fill: var(--fg-2); font-size: 11.5px; font-family: var(--font-mono); }
+.arch .box { fill: var(--bg); stroke: var(--line-2); stroke-width: 1.5; }
+.arch .hot { fill: rgba(142, 169, 255, 0.10); stroke: var(--accent); stroke-width: 1.5; }
+.arch .db { fill: var(--bg); stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.arch .ln { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.arch .ah { fill: var(--muted); }
+
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-top: 18px; }
+.tabs button { font: 500 15px var(--font-body); color: var(--fg-2); background: none; border: 0; border-bottom: 2px solid transparent; padding: 9px 14px; cursor: pointer; margin-bottom: -1px; display: inline-flex; gap: 8px; align-items: center; }
+.tabs button:hover { color: var(--heading); }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.tabs .dot { width: 7px; height: 7px; border-radius: 50%; }
+.tabs .dot.ok { background: var(--ok); } .tabs .dot.wait { background: var(--warn); }
+.panel { padding-top: 10px; }
+
+.rules { list-style: none; counter-reset: rule; padding: 0; margin: 14px 0 24px; display: grid; gap: 8px; }
+.rules > li { counter-increment: rule; position: relative; max-width: none; margin: 0; padding: 12px 16px 13px 56px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.rules > li::before { content: counter(rule); position: absolute; left: 15px; top: 13px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); font: 600 13px/24px var(--font-mono); text-align: center; }
+.rules > li > b { display: block; color: var(--heading); margin-bottom: 2px; }
+.rules > li > span { display: block; color: var(--fg-2); max-width: 74ch; }
+
+footer { margin-top: 70px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
+
+/* ---- the console ---- */
+.app { margin: 22px 0 10px; border: 1px solid var(--line-2); border-radius: 13px; background: #0d1017; overflow: hidden; box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.8); font-size: 14px; line-height: 1.5; }
+.app-top { display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: var(--surface); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.app-top .lights { display: flex; gap: 6px; }
+.app-top .lights i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-2); }
+.app-top .name { font: 600 14px var(--font-mono); color: var(--heading); }
+.sim { font: 600 10.5px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--warn); border: 1px solid rgba(243, 186, 100, 0.45); border-radius: 999px; padding: 1px 8px; }
+.app-top .health { margin-left: auto; color: var(--fg-2); font-size: 13px; display: flex; gap: 12px; flex-wrap: wrap; }
+.app-top .health span { display: inline-flex; align-items: center; gap: 6px; }
+.app-top .health i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.app-top .health i.down { background: var(--bad); }
+.app-top .clock { font: 500 12.5px var(--font-mono); color: var(--cyan); font-variant-numeric: tabular-nums; }
+.app-body { display: grid; grid-template-columns: 150px minmax(0, 1fr); min-height: 560px; }
+.rail { border-right: 1px solid var(--line); padding: 10px 8px; display: grid; align-content: start; gap: 3px; background: #0f121a; }
+.rail button { font: 500 14px var(--font-body); text-align: left; color: var(--fg-2); background: none; border: 0; border-radius: 7px; padding: 8px 10px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.rail button:hover { background: var(--surface); color: var(--heading); }
+.rail button[aria-selected="true"] { background: var(--raised); color: var(--heading); }
+.rail .count { font: 600 11px var(--font-mono); color: var(--muted); background: var(--surface); border-radius: 999px; padding: 0 7px; min-width: 1.6em; text-align: center; }
+.rail .count.alert { color: var(--warn); background: var(--warn-soft); }
+.view { padding: 14px 16px 18px; min-width: 0; display: grid; gap: 14px; align-content: start; }
+.view h4 { margin: 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.startbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.field { display: grid; gap: 3px; min-width: 0; }
+.field label { font: 500 11.5px var(--font-mono); color: var(--muted); }
+.field input, .field select { font: 14px var(--font-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line-2); border-radius: 6px; padding: 6px 9px; min-width: 0; }
+.field input { width: 12rem; max-width: 100%; }
+.btn { font: 600 13.5px var(--font-body); border-radius: 7px; padding: 7px 13px; border: 1px solid transparent; background: var(--accent); color: var(--accent-ink); cursor: pointer; white-space: nowrap; }
+.btn:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; color: var(--fg); border-color: var(--line-2); }
+.btn.ghost:hover { background: var(--raised); }
+.btn.danger { background: var(--bad-soft); color: var(--bad); border-color: rgba(246, 141, 131, 0.45); }
+.btn.go { background: var(--ok-soft); color: var(--ok); border-color: rgba(102, 212, 157, 0.45); }
+.btn:disabled { opacity: 0.38; cursor: not-allowed; filter: none; }
+.msg { font-size: 13px; color: var(--fg-2); min-height: 1.2em; margin: -4px 0 0; }
+.msg.err { color: var(--bad); }
+.msg.ok { color: var(--ok); }
+.ctable { width: 100%; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.ctable table { font-size: 13.5px; }
+.ctable th { font-size: 11.5px; padding: 7px 11px; }
+.ctable td { padding: 7px 11px; color: var(--fg-2); }
+.ctable tbody tr[data-run] { cursor: pointer; }
+.ctable tbody tr[data-run]:hover td { background: var(--raised); }
+.ctable tbody tr.sel td { background: var(--accent-soft); }
+.ctable .empty td { color: var(--muted); font-style: italic; }
+.ctable .kid { color: var(--muted); margin: 0 5px 0 8px; }
+.ctable .kidno { color: var(--muted); }
+.mono { font-family: var(--font-mono); font-size: 12.5px; }
+.pill { display: inline-flex; align-items: center; gap: 5px; font: 600 11px var(--font-mono); letter-spacing: 0.03em; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.p-RUNNING { color: var(--cyan); background: rgba(116, 205, 239, 0.12); }
+.p-COMPLETED { color: var(--ok); background: var(--ok-soft); }
+.p-FAILED { color: var(--bad); background: var(--bad-soft); }
+.p-CANCELLED { color: var(--muted); background: var(--raised); }
+.p-WAITING { color: var(--warn); background: var(--warn-soft); }
+.detail { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.detail-head .rid { font: 600 13px var(--font-mono); color: var(--heading); }
+.detail-head .meta { color: var(--muted); font-size: 12.5px; }
+.detail-head .acts { margin-left: auto; display: flex; gap: 6px; }
+.dag { display: flex; gap: 10px; padding: 12px; overflow-x: auto; border-bottom: 1px solid var(--line); align-items: stretch; }
+.lvl { display: grid; gap: 6px; align-content: start; min-width: 9.5rem; }
+.lvl > span { font: 500 10.5px var(--font-mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.lvl-arrow { align-self: center; color: var(--line-2); font-size: 18px; }
+.chip { border: 1px solid var(--line-2); border-radius: 8px; padding: 6px 9px; background: var(--bg); display: grid; gap: 1px; }
+.chip b { font: 600 12.5px var(--font-mono); color: var(--fg); }
+.chip small { font-size: 11.5px; color: var(--muted); }
+.chip.running { border-color: rgba(116, 205, 239, 0.6); } .chip.running small { color: var(--cyan); }
+.chip.completed { border-color: rgba(102, 212, 157, 0.5); } .chip.completed small { color: var(--ok); }
+.chip.failed { border-color: rgba(246, 141, 131, 0.6); } .chip.failed small { color: var(--bad); }
+.chip.wait { border-color: rgba(243, 186, 100, 0.55); } .chip.wait small { color: var(--warn); }
+.evlog { list-style: none; margin: 0; padding: 6px 0; height: 270px; overflow-y: auto; background: var(--code-bg); font: 12.5px/1.55 var(--font-mono); scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.evlog li { display: grid; grid-template-columns: 2rem 3.6rem 2.6rem 10.5rem minmax(0, 1fr); gap: 8px; padding: 1px 12px; color: var(--fg-2); max-width: none; margin: 0; }
+.evlog .o, .evlog .tm { color: var(--code-dim); text-align: right; font-variant-numeric: tabular-nums; }
+.evlog .ep { color: var(--warn); }
+.evlog .ty { color: var(--fg); }
+.evlog .x { min-width: 0; overflow-wrap: anywhere; }
+.evlog .ty.req { color: var(--cyan); } .evlog .ty.done { color: var(--ok); } .evlog .ty.fail { color: var(--bad); }
+.evlog .ty.batch { color: var(--violet); } .evlog .ty.prog { color: var(--code-dim); } .evlog .ty.end { color: var(--heading); font-weight: 600; }
+.evlog li.note { grid-template-columns: 2rem minmax(0, 1fr); color: var(--warn); }
+.evlog li.note .o::before { content: "◆"; }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.card { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 12px 13px; display: grid; gap: 6px; align-content: start; }
+.card .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.card b { font: 600 14px var(--font-mono); color: var(--heading); }
+.card .sub { font-size: 12.5px; color: var(--muted); }
+.card .state { font-size: 13px; color: var(--fg-2); }
+.card.up { border-color: rgba(102, 212, 157, 0.35); }
+.card.down { border-color: rgba(246, 141, 131, 0.5); background: linear-gradient(180deg, var(--bad-soft), var(--surface)); }
+.card .count-down { color: var(--warn); font-family: var(--font-mono); font-size: 12.5px; }
+.gpus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.gpu { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 11px 13px; display: grid; gap: 7px; }
+.gpu .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gpu b { font: 600 13.5px var(--font-mono); color: var(--heading); }
+.gpu .what { font-size: 12.5px; color: var(--fg-2); min-height: 1.5em; }
+.gpu .bar { height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; }
+.gpu .bar i { display: block; height: 100%; border-radius: 3px; background: var(--violet); }
+.gpu .stats { display: flex; align-items: center; gap: 14px; font: 12px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.gpu .stats b { font: 600 13px var(--font-mono); color: var(--fg); }
+.gpu .stats svg { margin-left: auto; width: 96px; height: 24px; flex: none; }
+.gpu .stats polyline { fill: none; stroke: var(--violet); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.view h4 .sim { margin-left: 6px; letter-spacing: 0.08em; }
+.gpu.busy { border-color: rgba(187, 169, 255, 0.55); }
+.gpu.off { opacity: 0.62; }
+.toggle { font: 600 12px var(--font-body); border-radius: 999px; padding: 3px 10px; cursor: pointer; border: 1px solid var(--line-2); background: transparent; color: var(--fg-2); white-space: nowrap; }
+.toggle[aria-pressed="true"] { background: var(--ok-soft); color: var(--ok); border-color: rgba(102, 212, 157, 0.5); }
+.toggle.bug[aria-pressed="true"] { background: var(--bad-soft); color: var(--bad); border-color: rgba(246, 141, 131, 0.5); }
+.wfpick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.wfpick button { font: 500 12.5px var(--font-mono); color: var(--fg-2); background: var(--surface); border: 1px solid var(--line); border-radius: 7px; padding: 4px 10px; cursor: pointer; }
+.wfpick button:hover { color: var(--heading); border-color: var(--line-2); }
+.wfpick button[aria-pressed="true"] { color: var(--heading); background: var(--accent-soft); border-color: rgba(142, 169, 255, 0.6); }
+.wfpick .grp { font: 600 10.5px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 2px 0 10px; }
+.wfpick .grp:first-child { margin-left: 0; }
+.wffile { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--code-bg); min-width: 0; }
+.wfhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--surface); color: var(--fg-2); }
+.wfhead .acts { display: flex; align-items: center; gap: 6px; }
+.wffile pre { margin: 0; padding: 12px 14px; overflow-x: auto; font: 12.5px/1.6 var(--font-mono); color: var(--code-fg); white-space: pre; }
+.wffile .cm { color: var(--code-dim); }
+.wffile .jk { color: #c5d1ff; } .wffile .js { color: #a9e2c5; } .wffile .jn { color: var(--warn); }
+.same { border-top: 1px solid var(--line); background: var(--surface); padding: 10px 14px 12px; display: grid; gap: 6px; }
+.same .lab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.same .lab span { font: 600 11px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+.same pre { margin: 0; padding: 10px 12px; border-radius: 7px; background: var(--code-bg); border: 1px solid var(--line); color: var(--code-fg); font: 12.5px/1.6 var(--font-mono); overflow-x: auto; white-space: pre; }
+.tries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
+.tries li { border: 1px solid var(--line); border-radius: 9px; background: var(--surface); padding: 11px 13px; margin: 0; font-size: 14.5px; color: var(--fg-2); max-width: none; }
+.tries li b { display: block; margin-bottom: 2px; }
+
+@media (max-width: 1000px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .side { display: none; }
+  .toc-mobile { display: block; }
+  .top nav { display: none; }
+}
+@media (max-width: 700px) {
+  h1 { font-size: 32px; }
+  h2 { font-size: 24px; }
+  .app-body { grid-template-columns: minmax(0, 1fr); }
+  .rail { border-right: 0; border-bottom: 1px solid var(--line); display: flex; overflow-x: auto; }
+  .cards, .gpus, .tries { grid-template-columns: minmax(0, 1fr); }
+  .evlog li { grid-template-columns: 1.6rem 3.2rem minmax(0, 1fr); }
+  .evlog .ep, .evlog .ty { display: none; }
+  .evlog .x::before { content: attr(data-ty) " "; color: var(--fg); }
+}
+p.more { margin: 18px 0 0; font-size: 15px; color: var(--muted); }
+.fact b a { color: var(--heading); }
+</style>
+
+<header class="top"><div class="top-in">
+  <a class="brand" href="../" title="The site's home"><i style="font-style:normal;font-weight:500;color:var(--fg-2)">super</i>flow<span>d</span></a>
+  <span class="ver">1.0.0-dev · superflowd-v1</span>
+  <nav aria-label="Top">
+    <a href="#console">Console</a><a href="#install">Install</a><a href="#first-run">First run</a><a href="#workflows">Workflows</a><a href="#workers">Workers</a><a href="#security">Security</a><a href="#examples">Examples</a><a href="../docs/index.html">Docs</a>
+  </nav>
+</div></header>
+
+<div class="wrap">
+<aside class="side" aria-label="Contents">
+  <input class="filter" id="filter" type="search" placeholder="Filter sections" aria-label="Filter sections">
+  <div id="toc">
+    <h4>Understand</h4>
+    <a href="#overview">What it is</a>
+    <a href="#how">How it works</a>
+    <a href="#console">Try the console</a>
+    <h4>Do</h4>
+    <a href="#install">1. Install</a>
+    <a href="#first-run">2. Your first run</a>
+    <a href="#workflows">3. Write a workflow</a>
+    <a href="#workers">4. Write a worker</a>
+    <a href="#durability">5. When things fail</a>
+    <a href="#security">6. Secure it</a>
+    <h4>Go further</h4>
+    <a href="#examples">Examples</a>
+    <a href="#next">Where next</a>
+  </div>
+</aside>
+
+<main>
+<details class="toc-mobile"><summary>Contents</summary><div>
+  <a href="#overview">What it is</a><a href="#how">How it works</a><a href="#console">Try the console</a>
+  <a href="#install">1. Install</a><a href="#first-run">2. Your first run</a><a href="#workflows">3. Write a workflow</a>
+  <a href="#workers">4. Write a worker</a><a href="#durability">5. When things fail</a><a href="#security">6. Secure it</a>
+  <a href="#examples">Examples</a>
+  <a href="#next">Where next</a>
+</div></details>
+
+<section id="overview">
+  <span class="kicker">superflowd 1.0.0-dev</span>
+  <h1>Durable workflows from a JSON file</h1>
+  <p class="lede">You write a workflow as a JSON file of steps. superflowd runs it, and records each step in an append-only
+    event log in PostgreSQL before it acts on it. If a server dies in the middle of a run, nothing is lost: another
+    server picks the run up from the log. Your code runs in workers, which ask the server for the steps they are
+    allowed and able to run.</p>
+  <div class="facts">
+    <div class="fact"><b>Workflows are data</b><span>A JSON file of steps and what each waits for. You add one without deploying code.</span></div>
+    <div class="fact"><b>Workers ask for work</b><span>Your code, in Python, Java, Go or Rust. Workers open no port, and the server never calls them.</span></div>
+    <div class="fact"><b>Matched on capabilities</b><span>A step goes only to workers the server trusts to run it: GPU, isolation, memory, tenant.</span></div>
+    <div class="fact"><b>One dependency</b><span>PostgreSQL 14 or newer. No broker, no cache, no other service.</span></div>
+  </div>
+  <div class="info"><b>This guide is the short path for a new developer.</b> First, learn how superflowd works and try a
+    simulated cluster in your browser. Then install superflowd on Ubuntu, run a workflow, and write a workflow and a worker
+    of your own. Each part ends with links to the full detail in the <a href="../docs/index.html">documentation</a>,
+    and the <a href="../docs/glossary.html">glossary</a> defines every term.</div>
+  <div class="note"><b>Where to get it.</b> Every package is on the
+    <a href="https://github.com/revsnai/superflowd/releases">release on GitHub</a>: tarballs for Linux and macOS, amd64
+    and arm64, a <code>.deb</code> for Ubuntu, an installer, and their checksums.</div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p class="lede">superflowd has three parts. <b>Servers</b> decide what happens next. <b>Workers</b> do the work.
+    <b>PostgreSQL</b> remembers everything. Five rules explain the rest.</p>
+  <div class="arch" role="img" aria-label="superflowctl or your app calls the superflowd servers over HTTP. Servers keep the event log, leases, task queue and messages in PostgreSQL. Workers long-poll the servers' poll API over mutual TLS.">
+    <svg viewBox="0 0 760 246">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+      <rect class="box" x="10" y="88" width="166" height="66" rx="9"/>
+      <text class="t" x="93" y="116" text-anchor="middle">superflowctl / your app</text>
+      <text class="sub" x="93" y="136" text-anchor="middle">start · follow · cancel · retry</text>
+      <rect class="hot" x="262" y="62" width="216" height="118" rx="9"/>
+      <text class="t" x="370" y="92" text-anchor="middle">superflowd server × n</text>
+      <text class="sub" x="370" y="114" text-anchor="middle">runs levels, queues tasks</text>
+      <text class="sub" x="370" y="131" text-anchor="middle">holds leases, takes over runs</text>
+      <text class="sub" x="370" y="148" text-anchor="middle">deadlines · child runs · messages</text>
+      <text class="sub" x="370" y="165" text-anchor="middle">all equal; any can serve any call</text>
+      <rect class="box" x="578" y="14" width="172" height="84" rx="9"/>
+      <text class="t" x="664" y="44" text-anchor="middle">workers</text>
+      <text class="sub" x="664" y="63" text-anchor="middle">Python · Java · Go · Rust</text>
+      <text class="sub" x="664" y="80" text-anchor="middle">ask for work; open no port</text>
+      <rect class="db" x="578" y="146" width="172" height="86" rx="9"/>
+      <text class="t" x="664" y="174" text-anchor="middle">PostgreSQL</text>
+      <text class="sub" x="664" y="193" text-anchor="middle">event log · leases</text>
+      <text class="sub" x="664" y="210" text-anchor="middle">task queue · registry · messages</text>
+      <path class="ln" d="M176 121H260" marker-end="url(#ah)"/>
+      <text class="lbl" x="218" y="111" text-anchor="middle">HTTP + SSE</text>
+      <text class="lbl" x="218" y="140" text-anchor="middle">:7700</text>
+      <path class="ln" d="M576 60L480 92" marker-end="url(#ah)"/>
+      <text class="lbl" x="512" y="52" text-anchor="middle">poll · heartbeat</text>
+      <text class="lbl" x="512" y="66" text-anchor="middle">mTLS :7443</text>
+      <path class="ln" d="M478 150L576 184" marker-end="url(#ah)"/>
+      <text class="lbl" x="510" y="196" text-anchor="middle">append · claim</text>
+    </svg>
+  </div>
+
+  <h3 id="how-rules">The five rules</h3>
+  <ol class="rules">
+    <li><b>Write it down first.</b><span>Before a server does anything that matters, it writes an event to the run's
+      log in PostgreSQL, and waits until PostgreSQL confirms it. So no step ever runs without an event that says it was
+      asked for. Only progress lines are written a moment later, in batches.</span></li>
+    <li><b>The log is the run.</b><span>A run is its list of events, in order: it started, a step was asked for,
+      the step ended, the run ended. A server keeps nothing else that matters, so any server can read the list and
+      carry on.</span></li>
+    <li><b>One server drives a run at a time.</b><span>The server holds a <b>lease</b> on the run: a claim that runs
+      out unless it is renewed. If the server stops, the lease runs out and another server takes the run over, from
+      the step that was running. PostgreSQL refuses anything the old server writes after that.</span></li>
+    <li><b>Workers ask. The server decides.</b><span>A worker never picks its work, and the server never calls a
+      worker. The worker asks for work, and the server gives it only the steps it is trusted and able to
+      run.</span></li>
+    <li><b>Runs talk only through the server.</b><span>A parent run steers its child runs with messages. Every
+      message goes to the server, which checks it, numbers it and saves it before passing it on. Orders go down only:
+      a child can report and ask, but never command.</span></li>
+  </ol>
+
+  <h3 id="how-run">A run, from start to end</h3>
+  <ul>
+    <li>A workflow file lists <b>steps</b>. Each step names the steps it waits for (<code>dependsOn</code>).</li>
+    <li>The server runs the steps in <b>levels</b>. The steps of one level run at the same time. The next level starts
+      when all of them are done.</li>
+    <li>Each thing that happens is one <b>event</b> in the run's log: <code>execution_started</code>, then
+      <code>batch_started</code> for each level, <code>activity_requested</code> for each step, and
+      <code>activity_completed</code> or <code>activity_failed</code> when it ends. At last comes
+      <code>execution_completed</code>, <code>execution_failed</code> or <code>execution_cancelled</code>.</li>
+    <li>A step that fails is tried again: three attempts in all. A failure that another attempt would only repeat,
+      such as a wrong input or a declined card, ends the step at once. A run that failed can be retried in place,
+      keeping the results of the steps that completed.</li>
+  </ul>
+
+  <h3 id="how-polling">How a worker gets work</h3>
+  <ol>
+    <li><b>The server queues the step.</b> It records <code>activity_requested</code> first (rule 1). Then it puts a
+      <b>task</b> in the queue, a table in PostgreSQL, with the groups of workers (<b>pools</b>) that may run it.</li>
+    <li><b>A worker asks.</b> It calls any server (<code>POST /tasks/poll</code>), proves who it is with its
+      certificate, and says how much room it has. With no work to give, the server holds the call open (the SDKs ask
+      it to wait 25&nbsp;s) and answers the moment a task arrives.</li>
+    <li><b>The server chooses.</b> It looks the worker up in its <b>registry</b> by the certificate, not by anything the
+      worker says, and hands it only tasks it may run and has room for. Each task is held on a <b>lease</b>.</li>
+    <li><b>The worker heartbeats</b> every few seconds while it works. A heartbeat renews the lease and carries progress
+      lines up. Its answer brings news down, such as a cancel.</li>
+    <li><b>The worker reports</b> the result or the error. The server records it and moves the run on.</li>
+  </ol>
+  <p>A worker that stops heartbeating loses its task after 30&nbsp;s. <a href="#durability">When things fail</a> says
+    what happens then. Each hand-over of a task carries a number of its own, its <b>fencing token</b>, so a worker that
+    comes back late is not listened to.</p>
+  <p class="more">Go deeper: <a href="../docs/concepts.html">Concepts</a> ·
+    <a href="../docs/worker-protocol.html">Worker protocol</a> · <a href="../docs/control-plane.html">Child runs and
+    messages</a> · <a href="../docs/security.html">Security</a></p>
+</section>
+
+<section id="console">
+  <h2>Try the console</h2>
+  <p>A simulated cluster that runs in your browser, with superflowd's real rules and timings: two servers, workers with
+    and without GPUs, and runs from an online shop and its payments. Each thing you do shows the <code>superflowctl</code>
+    command and HTTP call that do the same on a real server. Start a run, then try the things listed under the
+    console.</p>
+
+  <div class="app" id="app">
+    <div class="app-top">
+      <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="name">superflowd console</span>
+      <span class="sim">simulated</span>
+      <span class="health" id="health"></span>
+      <span class="clock" id="clock">t = 0.0 s</span>
+    </div>
+    <div class="app-body">
+      <div class="rail" role="tablist" aria-label="Console views">
+        <button role="tab" id="vt-runs" aria-selected="true" aria-controls="v-runs" data-view="runs">Runs <span class="count" id="cnt-runs">0</span></button>
+        <button role="tab" id="vt-queue" aria-selected="false" aria-controls="v-queue" data-view="queue" tabindex="-1">Queue <span class="count" id="cnt-queue">0</span></button>
+        <button role="tab" id="vt-cluster" aria-selected="false" aria-controls="v-cluster" data-view="cluster" tabindex="-1">Cluster <span class="count" id="cnt-cluster">2</span></button>
+        <button role="tab" id="vt-nodes" hidden aria-selected="false" aria-controls="v-nodes" data-view="nodes" tabindex="-1">Nodes <span class="count" id="cnt-nodes">0</span></button>
+        <button role="tab" id="vt-wf" aria-selected="false" aria-controls="v-wf" data-view="wf" tabindex="-1">Workflows <span class="count" id="cnt-wf">0</span></button>
+      </div>
+      <div>
+        <div class="view" role="tabpanel" id="v-runs" aria-labelledby="vt-runs">
+          <form class="startbar" id="startForm" autocomplete="off">
+            <div class="field"><label for="wf">workflow</label>
+              <select id="wf">
+                <optgroup label="Hello">
+                  <option value="hello">hello</option>
+                  <option value="hello-many">hello-many</option>
+                </optgroup>
+                <optgroup label="An online shop">
+                  <option value="order-fulfilment" selected>order-fulfilment</option>
+                  <option value="returns-refund">returns-refund</option>
+                  <option value="order-batch">order-batch (fan-out)</option>
+                </optgroup>
+                <optgroup label="Payments">
+                  <option value="card-payment">card-payment</option>
+                  <option value="refund-payment">refund-payment</option>
+                  <option value="daily-settlement">daily-settlement</option>
+                </optgroup>
+                <optgroup label="Needs a GPU">
+                  <option value="product-images">product-images (1 GPU a step)</option>
+                  <option value="recommendations">recommendations (2 GPUs)</option>
+                  <option value="render">render (1 GPU)</option>
+                </optgroup>
+              </select></div>
+            <span id="inputs" style="display:contents"></span>
+            <button class="btn" type="submit">Start run</button>
+          </form>
+          <p class="msg" id="formMsg" role="status"></p>
+          <h4>Executions</h4>
+          <div class="ctable"><div class="table" style="margin:0;border:0;border-radius:0"><table>
+            <thead><tr><th>Execution</th><th>Workflow</th><th>Status</th><th>Server</th><th>Steps</th><th>Started</th></tr></thead>
+            <tbody id="runsBody"></tbody>
+          </table></div></div>
+          <div class="detail" id="detail"></div>
+        </div>
+
+        <div class="view" role="tabpanel" id="v-queue" aria-labelledby="vt-queue" hidden>
+          <p class="msg" id="qInfo"></p>
+          <h4>Pools</h4>
+          <div class="ctable"><div class="table" style="margin:0;border:0;border-radius:0"><table>
+            <thead><tr><th>Pool</th><th>Ready</th><th>Leased</th><th>Oldest ready</th></tr></thead>
+            <tbody id="poolsBody"></tbody>
+          </table></div></div>
+          <h4>Unmatched tasks</h4>
+          <div class="ctable"><div class="table" style="margin:0;border:0;border-radius:0"><table>
+            <thead><tr><th>Task</th><th>Step</th><th>Requires</th><th>Waiting</th></tr></thead>
+            <tbody id="unmatchedBody"></tbody>
+          </table></div></div>
+          <h4>Registry: the trusted workers</h4>
+          <div class="ctable"><div class="table" style="margin:0;border:0;border-radius:0"><table>
+            <thead><tr><th>Worker</th><th>Pool</th><th>Has</th><th>Serves</th><th>Busy</th><th>Enabled</th><th>Its steps</th></tr></thead>
+            <tbody id="regBody"></tbody>
+          </table></div></div>
+        </div>
+
+        <div class="view" role="tabpanel" id="v-cluster" aria-labelledby="vt-cluster" hidden>
+          <h4>Servers</h4>
+          <div class="cards" id="serverCards"></div>
+          <h4>Workers</h4>
+          <div class="cards" id="workerCards"></div>
+          <h4>GPUs <span class="sim">mock</span></h4>
+          <div class="gpus" id="gpuCards"></div>
+          <p class="msg">A GPU's load, memory and temperature here are mock values that follow the step holding it.
+            superflowd reads none of them: it knows from the registry how many GPUs a worker has, and hands the worker only
+            the steps that fit.</p>
+          <p class="msg">A stopped server's runs wait for its lease (10 s) to lapse; then the other server's scanner takes
+            them over once it owns their shards, here at 15 s. Completed steps don't run again; a worker's step is carried
+            on, its task adopted or its result taken; a step the stopped server ran itself is settled by its idempotency.</p>
+        </div>
+
+        <div class="view" role="tabpanel" id="v-nodes" aria-labelledby="vt-nodes" hidden>
+          <p class="msg">Each node of this simulated cluster in superflowd's own terms. A server is its config file. A worker
+            is an entry in the registry, a certificate and a process that polls. A GPU is a number on its worker.</p>
+          <div class="wfpick" id="nodePick" role="group" aria-label="Node"></div>
+          <div class="wffile">
+            <div class="wfhead"><span class="mono" id="nodePath"></span>
+              <span class="acts"><button class="copy" type="button" id="nodeCopy">Copy</button></span></div>
+            <pre id="nodeText" tabindex="0"></pre>
+          </div>
+        </div>
+
+        <div class="view" role="tabpanel" id="v-wf" aria-labelledby="vt-wf" hidden>
+          <p class="msg">The workflow file of each example, as it is written for a real server.
+            <code>superflowd check</code> accepts every one of them.</p>
+          <div class="wfpick" id="wfPick" role="group" aria-label="Workflow"></div>
+          <div class="wffile">
+            <div class="wfhead"><span class="mono" id="wfPath"></span>
+              <span class="acts"><button class="btn ghost" type="button" data-act="usewf">Start it in Runs</button><button class="copy" type="button" id="wfCopy">Copy</button></span></div>
+            <pre id="wfJson" tabindex="0"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="same">
+      <div class="lab"><span id="sameLabel">Same as, on a real server</span><button class="copy" type="button" id="sameCopy">Copy</button></div>
+      <pre id="sameAs"></pre>
+    </div>
+  </div>
+
+  <ul class="tries">
+    <li><b>Watch a takeover.</b> Start <code>hello-many</code> with pause 20. In Cluster, stop the server holding it,
+      then come back to Runs: the log stops, the lease lapses, and the other server carries on at a new epoch.</li>
+    <li><b>Charge a card once.</b> Start <code>card-payment</code>. The first <code>capture</code> times out at the
+      card network and is tried again under the same idempotency key, so the card is charged once. The log shows
+      both attempts.</li>
+    <li><b>See capability matching.</b> In Queue, disable <code>gpu-1</code>, then start
+      <code>product-images</code>: its two GPU steps are unmatched, because no enabled worker has a GPU. Enable it
+      again and each takes one of its two GPUs.</li>
+    <li><b>Queue for a GPU.</b> Start <code>recommendations</code> twice. Its <code>train</code> step needs both GPUs,
+      so the second run waits in the gpu pool until the first lets them go. Cluster shows each GPU: what holds it,
+      and its mock load, memory and temperature.</li>
+    <li><b>Fail, then retry in place.</b> In Queue, switch <code>shop-1</code>'s steps to "fail". Start
+      <code>returns-refund</code>: three attempts fail and the run fails. Switch them back, then Retry:
+      <code>receive</code> runs again in the same log.</li>
+    <li><b>Fan out, then cancel.</b> Start <code>order-batch</code>: one <code>order-fulfilment</code> child run
+      starts for each order, two at a time, and the parent waits for them all. Press Cancel on the parent while they
+      run: its children are cancelled first.</li>
+  </ul>
+</section>
+
+<section id="install">
+  <h2>1. Install</h2>
+  <p><b>You need</b> Ubuntu 22.04 or 24.04 on amd64, and <code>sudo</code>. PostgreSQL goes on the same machine. It
+    takes about five minutes. The package bundles its own Java runtime and comes from the
+    <a href="https://github.com/revsnai/superflowd/releases">release on GitHub</a>. On arm64 or macOS, the installer on
+    the <a href="../#install">front page</a> installs the tarball instead.</p>
+  <p>Install the package and PostgreSQL, create the database, and start the server:</p>
+  <div class="code"><div class="code-bar"><span class="lang">sh</span></div><pre>sudo apt-get update
+sudo apt-get install -y curl
+curl -fsSLO https://github.com/revsnai/superflowd/releases/download/v1.0.0-dev/superflowd_1.0.0-dev_amd64.deb
+sudo apt-get install -y ./superflowd_1.0.0-dev_amd64.deb postgresql python3-venv
+
+sudo /usr/lib/superflowd/bin/setup-postgres     <span class="c"># the role, the database, then superflowd migrate</span>
+sudo systemctl enable --now superflowd
+sudo superflowctl health --wait 60s</pre></div>
+  <p>The last command prints <code>UP</code> once the server is ready. <code>--wait 60s</code> keeps asking for up to a
+    minute, and the command fails if the server isn't ready by then.</p>
+  <p>The API now listens on <code>127.0.0.1:7700</code>, and workers poll <code>https://127.0.0.1:7443</code>. The
+    package put these in place:</p>
+  <div class="table"><table>
+    <thead><tr><th>Where</th><th>What</th></tr></thead>
+    <tbody>
+      <tr><td><code>/etc/superflowd/superflowd.yaml</code></td><td>the server's config</td></tr>
+      <tr><td><code>/etc/superflowd/admin.key</code></td><td>an operator API key, which <code>sudo superflowctl</code> uses</td></tr>
+      <tr><td><code>/etc/superflowd/tls</code></td><td>the server's own CA and certificate; the CA issues worker certificates</td></tr>
+      <tr><td><code>/usr/share/superflowd</code></td><td>the SDKs and the example workers</td></tr>
+      <tr><td><code>superflowd.service</code></td><td>the hardened systemd unit, run as the <code>superflowd</code> user</td></tr>
+    </tbody>
+  </table></div>
+  <p class="more">Elsewhere: <a href="../docs/install/macos.html">macOS</a> ·
+    <a href="../docs/install/kubernetes.html">Kubernetes</a> · <a href="../docs/install/containers.html">Docker or
+    Podman</a> · <a href="../docs/install/tarball.html">any Linux, from the tarball</a> · a PostgreSQL on another
+    machine: <a href="../docs/install/ubuntu.html">Ubuntu (.deb)</a></p>
+</section>
+
+<section id="first-run">
+  <h2>2. Your first run</h2>
+  <p>The package installs two sample workflows, <code>hello</code> and <code>hello-many</code>. Their steps run on a
+    worker, and the installed config already trusts two workers for them, <code>hello-1</code> and
+    <code>hello-2</code>. Give <code>hello-1</code> a certificate, start the Python hello worker as <code>hello-1</code>,
+    then run a workflow and follow it:</p>
+  <div class="code"><div class="code-bar"><span class="lang">sh</span></div><pre>sudo superflowd worker-cert issue --worker hello-1 --pool default --out ~/hello-certs
+sudo chown -R "$(id -u):$(id -g)" ~/hello-certs
+python3 -m venv ~/hello-venv
+~/hello-venv/bin/pip install --quiet /usr/share/superflowd/sdk/python/platform_sdk-*.whl
+SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=~/hello-certs/hello-1.crt SUPERFLOWD_WORKER_KEY=~/hello-certs/hello-1.key SUPERFLOWD_WORKER_CA=~/hello-certs/ca.crt \
+  nohup ~/hello-venv/bin/python /usr/share/superflowd/examples/hello/python/worker.py &gt; ~/hello-worker.log 2&gt;&amp;1 &amp;
+
+sudo superflowctl workflows
+sudo superflowctl start hello --input name=Ada --wait</pre></div>
+  <p>The worker reads four settings from its environment: the server's poll address
+    (<code>SUPERFLOWD_WORKER_SERVER</code>), its own certificate and key (<code>SUPERFLOWD_WORKER_CERT</code>,
+    <code>SUPERFLOWD_WORKER_KEY</code>), and the CA it trusts the server by (<code>SUPERFLOWD_WORKER_CA</code>).</p>
+  <p><code>--wait</code> follows the run's event log until it ends, one line per event (offset, time, type,
+    details). You should see:</p>
+  <div class="code"><div class="code-bar"><span class="lang">output</span></div><pre>started hello 42d576c8-d895-4731-9493-1099e68cdf4a
+   0 17:59:53.010  execution_started    started hello
+   1 17:59:53.014  batch_started        batch 0
+   2 17:59:53.017  activity_requested   greet  attempt 1
+   3 17:59:53.019  activity_progress    greet  queued for pool default
+   4 17:59:53.128  activity_progress    greet  greeting Ada
+   5 17:59:53.133  activity_completed   greet  completed {"by":"python","greeting":"Hello, Ada!","node":"web-1"}
+   6 17:59:53.138  batch_completed      batch 0 completed
+   ...
+  11 17:59:53.158  execution_completed  COMPLETED</pre></div>
+  <p>If the run stops after <code>queued for pool default</code>, no worker has taken the step yet. Look in
+    <code>~/hello-worker.log</code> for the worker's error.</p>
+  <h3 id="survive">See it survive a restart</h3>
+  <p>Start a longer run, restart the server while it runs, and follow the run to its end:</p>
+  <div class="code"><div class="code-bar"><span class="lang">sh</span></div><pre>id=$(sudo superflowctl start hello-many --input pause=20 --quiet)
+sleep 3
+sudo systemctl restart superflowd
+sudo superflowctl health --wait 60s
+sudo superflowctl events "$id" --follow --timeout 120s</pre></div>
+  <p>The restarted server finds the run's lease expired and takes the run over. Completed steps keep their results.
+    <code>pause</code> is <code>builtin.sleep</code>, a step the server runs itself, and it is declared idempotent, so
+    the server runs it again and carries on: the log shows <code>activity_requested pause attempt 2</code>. A worker's
+    step would have been carried on instead (<a href="#durability">When things fail</a>). The
+    <a href="#console">console</a> shows the same with two servers.</p>
+</section>
+
+<section id="workflows">
+  <h2>3. Write a workflow</h2>
+  <p>A workflow is a JSON file in a folder the config names (<code>workflows.dirs</code>). This is
+    <code>hello</code>:</p>
+  <div class="code"><div class="code-bar"><span class="lang">json</span></div><pre>{
+  <span class="k">"id"</span>: <span class="s">"hello"</span>,
+  <span class="k">"name"</span>: <span class="s">"Hello"</span>,
+  <span class="k">"description"</span>: <span class="s">"Greets someone on a worker, then has the server echo the greeting back"</span>,
+  <span class="k">"defaults"</span>: { "name": <span class="s">"world"</span> },
+  <span class="k">"inputs"</span>: { "name": { "type": "string", "maxLength": 100 } },
+  <span class="k">"activities"</span>: [
+    {
+      "id": <span class="s">"greet"</span>,
+      "type": <span class="s">"com.example.hello.greet"</span>,
+      "config": { "name": <span class="s">"{{input.name}}"</span> },
+      "idempotency": <span class="s">"idempotent"</span>
+    },
+    {
+      "id": <span class="s">"reply"</span>,
+      "type": <span class="s">"builtin.echo"</span>,
+      "dependsOn": ["greet"],
+      "config": { "message": <span class="s">"{{steps.greet.greeting}}"</span>, "by": <span class="s">"{{steps.greet.by}}"</span> }
+    }
+  ]
+}</pre></div>
+  <p><code>superflowctl start hello --input name=Ada</code> runs <code>greet</code> on a worker with
+    <code>{"name": "Ada"}</code>, then <code>reply</code> on the server with
+    <code>{"message": "Hello, Ada!", "by": "python"}</code>.</p>
+  <div class="table"><table>
+    <thead><tr><th>A step's <code>type</code></th><th>Who runs it</th></tr></thead>
+    <tbody>
+      <tr><td><code>&lt;namespace&gt;.&lt;name&gt;</code></td><td>a worker that serves the namespace. It receives the
+        rendered <code>config</code> as its input, and the object it answers with is the step's result</td></tr>
+      <tr><td><code>builtin.echo</code>, <code>builtin.sleep</code></td><td>the server itself: for trying things out,
+        and for tests</td></tr>
+      <tr><td><code>builtin.child</code></td><td>the server: it starts another workflow as a child run, and waits for
+        it</td></tr>
+    </tbody>
+  </table></div>
+  <p>Every string in a <code>config</code> is a <b>template</b>, filled in just before the step runs.
+    <code>{{input.name}}</code> is an input of the run, and <code>{{steps.greet.greeting}}</code> is a field of an
+    earlier step's result. A step may read only the steps it depends on. A path with no value fails the attempt, rather
+    than becoming an empty string.</p>
+  <p>The server reads every workflow file when it starts, and refuses to start if one is wrong: an unknown key, a type
+    nobody serves, or a dependency on a step that doesn't exist. It names the file and the reason. To check your files
+    without starting the server, run <code>superflowd check</code>. A changed file takes effect when the server
+    restarts.</p>
+
+  <h3 id="idempotency">One decision for every step: may it run twice?</h3>
+  <p>If a step's worker dies, or a step runs past its time limit, superflowd can't know whether its side effect happened. The
+    step tells it what to do:</p>
+  <div class="table"><table>
+    <thead><tr><th><code>"idempotency"</code></th><th>Means</th><th>When its outcome is unknown</th></tr></thead>
+    <tbody>
+      <tr><td><code>"idempotent"</code></td><td>running it again is safe</td><td>it is tried again</td></tr>
+      <tr><td><code>"none"</code>, the default</td><td>it must not run twice</td><td>the run fails, saying "outcome
+        unknown", so that you can check and then retry it</td></tr>
+    </tbody>
+  </table></div>
+  <p>To make a step idempotent, give whatever it calls a key that is the same on every attempt: the run's id and the
+    step's id. <a href="#workers">Write a worker</a> shows where to find them.</p>
+
+  <h3 id="requires">Where a step runs: <code>requires</code></h3>
+  <p>A step can say what it needs. Only workers whose registry entry meets it are offered its tasks:</p>
+  <div class="code"><div class="code-bar"><span class="lang">json</span></div><pre>{"id": "render", "type": "com.example.art.draw", "config": {"scene": "{{input.scene}}"},
+ "requires": {"os": "linux", "isolation": "sandbox", "memory_mb": 8192, "gpu": 1}}</pre></div>
+  <p>A step that no registered worker can run waits in the queue, listed as <b>unmatched</b> by
+    <code>superflowd queue</code>.</p>
+
+  <h3 id="more-in-a-file">More in a workflow file</h3>
+  <div class="table"><table>
+    <thead><tr><th>To</th><th>Use</th><th>Read</th></tr></thead>
+    <tbody>
+      <tr><td>cap how long a step or a run may take</td><td><code>timeoutSeconds</code> on a step,
+        <code>timeoutMinutes</code> at the top</td><td><a href="../docs/concepts.html#deadlines">Deadlines</a></td></tr>
+      <tr><td>run a step once for each item of a list</td><td><code>forEach</code></td><td><a href="../docs/concepts.html#foreach">forEach</a></td></tr>
+      <tr><td>start another workflow and wait for it, or one for each item of a list</td><td><code>builtin.child</code></td><td><a href="../docs/control-plane.html">Child runs and messages</a></td></tr>
+      <tr><td>steer a child run while it runs, and hear from it</td><td>messages, and the child's <code>protocol</code></td><td><a href="../docs/control-plane.html">Child runs and messages</a></td></tr>
+      <tr><td>cap what a run and its children may spend on model calls</td><td><code>budget</code></td><td><a href="../docs/control-plane.html#8-usage-and-budgets">Usage and budgets</a></td></tr>
+      <tr><td>see every field the server reads</td><td></td><td><a href="../docs/workflows.html">Workflow files</a></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="workers">
+  <h2>4. Write a worker</h2>
+  <p>A worker is a process with your code and an SDK, on any machine that can reach the server. The SDK asks for work,
+    sends the heartbeats and reports the results. You write the steps. This is the hello worker in each of the four
+    SDKs: one step, <code>greet</code>, and the call that starts asking for work. The code is from
+    <code>examples/hello</code>.</p>
+  <div class="tabs" role="tablist" aria-label="The hello worker in each SDK" id="workerTabs">
+    <button role="tab" id="wk-py" aria-selected="true" aria-controls="wkp-py">Python</button>
+    <button role="tab" id="wk-java" aria-selected="false" aria-controls="wkp-java" tabindex="-1">Java</button>
+    <button role="tab" id="wk-go" aria-selected="false" aria-controls="wkp-go" tabindex="-1">Go</button>
+    <button role="tab" id="wk-rust" aria-selected="false" aria-controls="wkp-rust" tabindex="-1">Rust</button>
+  </div>
+  <div class="panel" role="tabpanel" id="wkp-py" aria-labelledby="wk-py">
+    <div class="code"><div class="code-bar"><span class="lang">python</span></div><pre>from pydantic import BaseModel, Field
+
+from platform_sdk import Ctx, PlatformApp, poller_options
+
+app = PlatformApp(namespace="com.example.hello")
+
+class GreetIn(BaseModel):
+    name: str = Field(max_length=100, description="who to greet")
+
+class GreetOut(BaseModel):
+    greeting: str
+    by: str
+
+@app.activity("greet", description="Says hello to someone")
+async def greet(inp: GreetIn, ctx: Ctx) -&gt; GreetOut:
+    ctx.progress(f"greeting {inp.name}")
+    return GreetOut(greeting=f"Hello, {inp.name}!", by="python")
+
+# ...
+
+app.run_poller(**poller_options("SUPERFLOWD_WORKER_"))</pre></div>
+    <div class="code"><div class="code-bar"><span class="lang">sh</span></div><pre>python3 -m venv venv
+venv/bin/pip install /usr/share/superflowd/sdk/python/platform_sdk-*.whl
+SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=hello-1.crt SUPERFLOWD_WORKER_KEY=hello-1.key \
+    SUPERFLOWD_WORKER_CA=ca.crt venv/bin/python worker.py</pre></div>
+    <ul>
+      <li><b>Input and output</b> are Pydantic models, checked before and after the step.</li>
+      <li><b>To fail the attempt,</b> raise any exception: its message is recorded, and the step is run again.
+        <code>Cancelled</code> ends it as cancelled.</li>
+      <li><b>CPU-bound work</b> is a plain <code>def</code> registered with <code>process=True</code>. It runs in a
+        worker process, and a cancel reaches it through a shared flag.</li>
+    </ul>
+  </div>
+  <div class="panel" role="tabpanel" id="wkp-java" aria-labelledby="wk-java" hidden>
+    <div class="code"><div class="code-bar"><span class="lang">java</span></div><pre>import com.example.platform.sdk.Activity;
+import com.example.platform.sdk.Ctx;
+import com.example.platform.sdk.Field;
+import com.example.platform.sdk.SdkHandlerSet;
+import com.example.platform.sdk.Step;
+
+import java.util.Arrays;
+import java.util.List;
+
+public final class HelloSteps extends SdkHandlerSet {
+
+    @Override
+    protected String namespace() {
+        return "com.example.hello";
+    }
+
+    @Override
+    protected List&lt;Step&lt;?, ?&gt;&gt; steps() {
+        return List.of(new Greet(), new Split());
+    }
+
+    @Activity(name = "greet", description = "Says hello to someone")
+    public static final class Greet implements Step&lt;Greet.In, Greet.Out&gt; {
+        public record In(@Field(maxLength = 100, description = "who to greet") String name) {
+        }
+
+        public record Out(String greeting, String by) {
+        }
+
+        @Override
+        public Out run(In in, Ctx ctx) {
+            ctx.progress("greeting " + in.name());
+            return new Out("Hello, " + in.name() + "!", "java");
+        }
+    }
+
+    // ...
+}</pre></div>
+    <div class="code"><div class="code-bar"><span class="lang">sh</span></div><pre>javac --release 26 -cp '/usr/lib/superflowd/lib/*' -d build $(find src/main/java -name '*.java')
+cp -r src/main/resources/. build/ &amp;&amp; jar cf hello-steps.jar -C build .
+superflowd worker --jar hello-steps.jar --poll https://127.0.0.1:7443 --slots cpu=2 \
+    --cert hello-1.crt --key hello-1.key --ca ca.crt</pre></div>
+    <ul>
+      <li><b>Input and output</b> are records. <code>@Field</code> puts rules on the input, checked before
+        <code>run</code> is called.</li>
+      <li><b>To fail the attempt,</b> throw anything. <code>ctx.checkCancelled()</code> ends the step once its run is
+        cancelled.</li>
+      <li><b>The jar is run by the server's own command,</b> <code>superflowd worker --jar</code>, which finds the class
+        through <code>META-INF/services</code>. A whole Java worker with its workflow, and the same steps written
+        with no annotation, are under <a href="../docs/examples/store-order.html">A shop's order</a>.</li>
+    </ul>
+  </div>
+  <div class="panel" role="tabpanel" id="wkp-go" aria-labelledby="wk-go" hidden>
+    <div class="code"><div class="code-bar"><span class="lang">go</span></div><pre>type GreetIn struct {
+	Name string `json:"name" maxLength:"100" description:"who to greet"`
+}
+
+type GreetOut struct {
+	Greeting string `json:"greeting"`
+	By       string `json:"by"`
+}
+
+// ...
+
+app := sdk.NewApp("com.example.hello")
+sdk.Register(app, sdk.Activity[GreetIn, GreetOut]{
+	Name: "greet", Description: "Says hello to someone",
+	Run: func(ctx *sdk.Ctx, in GreetIn) (GreetOut, error) {
+		ctx.Progress("greeting " + in.Name)
+		return GreetOut{Greeting: "Hello, " + in.Name + "!", By: "go"}, nil
+	},
+})
+
+// ...
+
+ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+defer stop() // SIGTERM or Ctrl-C: give back what has not started
+cfg, err := sdk.PollerConfigFromEnv("SUPERFLOWD_WORKER_")
+if err != nil {
+	log.Fatal(err)
+}
+if err := app.RunPoller(ctx, cfg); err != nil {
+	log.Fatal(err)
+}</pre></div>
+    <div class="code"><div class="code-bar"><span class="lang">sh</span></div><pre>go build -o hello-worker .
+SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=hello-1.crt SUPERFLOWD_WORKER_KEY=hello-1.key \
+    SUPERFLOWD_WORKER_CA=ca.crt ./hello-worker</pre></div>
+    <ul>
+      <li><b>Input and output</b> are structs with <code>json</code> tags. A tag such as
+        <code>maxLength:"100"</code> puts a rule on a field.</li>
+      <li><b>To fail the attempt,</b> return an error.</li>
+      <li><b>The SDK is the module <code>example.com/platform/sdk</code>,</b> standard library only. It is not
+        published: unpack <code>sdk/go/platform-sdk-go-1.0.0-dev.tar.gz</code> from a package and point your
+        module at it with a <code>replace</code>.</li>
+    </ul>
+  </div>
+  <div class="panel" role="tabpanel" id="wkp-rust" aria-labelledby="wk-rust" hidden>
+    <div class="code"><div class="code-bar"><span class="lang">rust</span></div><pre>use platform_sdk::{App, Ctx, PollerConfig, Shutdown, StepError};
+use serde::{Deserialize, Serialize};
+
+#[derive(Deserialize)]
+struct GreetIn {
+    name: String,
+}
+
+#[derive(Serialize)]
+struct GreetOut {
+    greeting: String,
+    by: &amp;'static str,
+}
+
+// ...
+
+let mut app = App::new("com.example.hello");
+app.step("greet", "Says hello to someone", |i: GreetIn, ctx: &amp;Ctx| -&gt; Result&lt;GreetOut, StepError&gt; {
+    ctx.progress(format!("greeting {}", i.name));
+    Ok(GreetOut { greeting: format!("Hello, {}!", i.name), by: "rust" })
+});
+
+// ...
+
+let mut config = PollerConfig::from_env("SUPERFLOWD_WORKER_").unwrap_or_else(|e| {
+    eprintln!("hello worker (rust): {e}");
+    std::process::exit(2)
+});
+config.shutdown = Shutdown::on_signals(); // SIGTERM or Ctrl-C: give back what has not started
+if let Err(e) = app.run_poller(config) {
+    eprintln!("hello worker (rust): {e}");
+    std::process::exit(1);
+}</pre></div>
+    <div class="code"><div class="code-bar"><span class="lang">sh</span></div><pre>SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=hello-1.crt SUPERFLOWD_WORKER_KEY=hello-1.key \
+    SUPERFLOWD_WORKER_CA=ca.crt cargo run --release</pre></div>
+    <ul>
+      <li><b>Input and output</b> are Serde types: <code>Deserialize</code> in, <code>Serialize</code> out.</li>
+      <li><b>To fail the attempt,</b> return <code>Err</code> with a <code>StepError</code>.</li>
+      <li><b>The SDK is the crate <code>platform-sdk</code>:</b> standard-library threads, no async runtime. It is
+        not on crates.io: use <code>sdk/rust/platform-sdk-0.1.0.crate</code> from a package as a path
+        dependency.</li>
+    </ul>
+  </div>
+  <h3 id="your-worker">Run a worker of your own</h3>
+  <p>Each worker serves a <b>namespace</b>, here <code>com.example.hello</code>. A step's type is the namespace and the
+    step's name: <code>com.example.hello.greet</code>. <code>com.example</code> is reserved for the examples. For your
+    own workers, use your domain backwards and what the worker does, such as <code>com.acme.billing</code>.</p>
+  <p>First, trust the worker in the server's <b>registry</b>, with its namespace. This command does it, and adds the
+    namespace to <code>superflowd.yaml</code> when it isn't there. Restart the server afterwards.</p>
+  <div class="code"><div class="code-bar"><span class="lang">sh</span></div><pre>sudo superflowd worker register --worker billing-1 --pool billing --namespace com.acme.billing --tenant '*'</pre></div>
+  <p>The packages' <code>superflowd.yaml</code> does the same for the hello workers, in two lists:</p>
+  <div class="code"><div class="code-bar"><span class="lang">yaml</span></div><pre>superflowd:
+  steps:
+    namespaces:
+      - {name: hello, namespace: com.example.hello}
+  queue:
+    registry:
+      - {worker: hello-1, pool: default, namespaces: [com.example.hello], tenants: ["*"]}</pre></div>
+  <p>Then give the worker a certificate (<code>superflowd worker-cert issue --worker billing-1 --pool billing</code>), start
+    it with that certificate as in <a href="#first-run">your first run</a>, and use its steps in a workflow:
+    <code>"type": "com.acme.billing.charge"</code>. <a href="../docs/workers.html">Add a worker</a> walks through it
+    end to end.</p>
+  <ul>
+    <li><b>A worker's identity is its certificate.</b> <code>superflowd worker-cert issue --worker hello-1</code> makes one
+      from the server's CA. The registry says what that worker may run, and the worker can't change it.</li>
+    <li><b>The key for "once".</b> The run's id plus the step's id is the same on every attempt
+      (<code>ctx.execution</code> and <code>ctx.activity</code> in Python, and <code>ctx.item</code> under
+      <code>forEach</code>). Use it as the key of anything the step must not do twice, and mark the step
+      <code>"idempotency": "idempotent"</code>.</li>
+    <li><b>Stopping.</b> On SIGTERM or SIGINT, the worker stops asking for work, gives back every task it hasn't
+      started, and lets running steps finish within their grace (30&nbsp;s).</li>
+  </ul>
+  <p class="more">Go deeper: <a href="../docs/workers.html">Add a worker</a> · the SDKs, <a href="../docs/sdk/python.html">Python</a> ·
+    <a href="../docs/sdk/java.html">Java</a> · <a href="../docs/sdk/go.html">Go</a> ·
+    <a href="../docs/sdk/rust.html">Rust</a>; <a href="../docs/worker-protocol.html">a worker with no SDK</a>;
+    <a href="../docs/concepts.html#namespaces">namespaces</a>;
+    <a href="../docs/configuration.html#the-registry">the registry</a> and
+    <a href="../docs/configuration.html#certificates">certificates</a></p>
+</section>
+
+<section id="durability">
+  <h2>5. When things fail</h2>
+  <div class="table"><table>
+    <thead><tr><th>What happens</th><th>What superflowd does</th></tr></thead>
+    <tbody>
+      <tr><td>A step fails</td><td>It is tried again: 3 attempts in all, 0.5&nbsp;s then 1&nbsp;s apart. If the last
+        fails, no further level starts and the run fails.</td></tr>
+      <tr><td>A step fails for good</td><td>A wrong input, or a failure the step calls permanent (Java
+        <code>PermanentFailure</code>, Python <code>PermanentFailure</code>, Go <code>sdk.Permanent</code>, Rust
+        <code>StepError::permanent</code>), is not tried again: the run fails at once.</td></tr>
+      <tr><td>A step runs past its limit</td><td>The attempt fails as timed out. An idempotent step is tried again. A
+        <code>none</code> step's outcome is unknown, and the run fails.</td></tr>
+      <tr><td>A worker dies holding a task</td><td>After 30&nbsp;s without a heartbeat, its task is lost. An idempotent
+        step is tried again, on another worker if one is asking for work. A <code>none</code> step's outcome is
+        unknown, and the run fails.</td></tr>
+      <tr><td>A server dies mid-run</td><td>Another server takes the run over, usually within 15 to 25&nbsp;s, and
+        completed steps don't run again. A worker's step is <b>carried on</b>, whatever it declares: its task is
+        adopted and waited for, or the result it reported is taken, so it runs once. (If its worker was lost too, the
+        row above applies.) A step the server ran itself is run again if it is idempotent. Otherwise its outcome is
+        unknown. Either way, the log shows a new attempt, and its progress line says what was carried on.</td></tr>
+      <tr><td>No worker may run a step</td><td>The task waits, listed as unmatched by <code>superflowd queue</code>, until a
+        worker that qualifies is registered or the step's limit runs out.</td></tr>
+      <tr><td>A run failed</td><td><code>superflowctl retry &lt;id&gt;</code> runs it again in place: completed steps keep
+        their results, and failed ones get a fresh set of attempts, in the same log.</td></tr>
+      <tr><td>You want it to stop</td><td><code>superflowctl cancel &lt;id&gt;</code>. Built-ins stop at once, a queued task
+        is withdrawn, and a worker hears of it on its next heartbeat.</td></tr>
+    </tbody>
+  </table></div>
+  <p>superflowd never guesses an outcome for you. When it can't know, the run fails and says "outcome unknown". Check what
+    the step did, then retry the run.</p>
+  <p>To see what these rows mean for one of your workflows before it goes live, give it a
+    <a href="../docs/chaos.html">chaos dry run</a>. <code>superflowd chaos &lt;workflow&gt;</code> runs the workflow on two
+    servers of its own, with stand-ins for your workers. It injects one fault at a time (a step that throws, a slow
+    step, a worker or a server that stops), and reports what each fault did and what to change in the file.</p>
+  <p class="more">Go deeper: <a href="../docs/concepts.html#leases-and-recovery">Leases and recovery</a> ·
+    <a href="../docs/concepts.html#idempotency">Idempotency</a> ·
+    <a href="../docs/troubleshooting.html">Troubleshooting</a></p>
+</section>
+
+<section id="security">
+  <h2>6. Secure it</h2>
+  <p>As installed, superflowd is locked down for one machine:</p>
+  <ul>
+    <li>The server listens on <code>127.0.0.1</code> only.</li>
+    <li>Every API call except health and metrics needs a key.</li>
+    <li>A worker gets work only with a certificate from the server's own CA and an entry in the registry.</li>
+    <li>The <code>.deb</code>'s service runs as its own user, in a locked-down systemd unit.</li>
+  </ul>
+  <p>Before other machines can reach it, go through this list:</p>
+  <div class="table"><table>
+    <thead><tr><th>What</th><th>Do</th><th>How</th></tr></thead>
+    <tbody>
+      <tr><td>API keys</td><td>One key per app or person, with no more than it needs</td><td><code>superflowd key create
+        --name shop-app --tenant shop</code> makes a key that sees only that tenant's runs. Keep <code>--operator</code>
+        keys for the people and tools that run the server. <code>superflowd key revoke shop-app</code> stops a key within
+        30&nbsp;s, with no restart. The server stores only each key's hash, so keep the keys themselves in a secret
+        store.</td></tr>
+      <tr><td>The HTTP API</td><td>TLS in front of it before it leaves <code>127.0.0.1</code></td><td>A reverse proxy, an
+        ingress or a mesh, then <code>server.http.host: 0.0.0.0</code>. With <code>auth.publicMetrics: false</code>,
+        metrics need a key too.</td></tr>
+      <tr><td>Workers</td><td>One certificate each, and a narrow registry entry</td><td><code>superflowd worker-cert issue
+        --worker billing-1 --pool billing</code> writes the worker's key readable by its owner only. Keep it that way
+        on the worker's machine. Register each worker for its own tenants and namespaces rather than <code>"*"</code>
+        (<code>--tenant billing --namespace com.acme.billing</code>). <code>superflowd worker disable billing-1</code> cuts
+        a worker off at once. Use polling workers, because they present a certificate. A serve-mode worker (one with a
+        <code>url</code>) belongs on <code>127.0.0.1</code>.</td></tr>
+      <tr><td>Untrusted code</td><td>Ask for isolation in the workflow</td><td>Give a step that runs code you didn't write
+        <code>"requires": {"isolation": "sandbox"}</code>. Then only a pool whose every enabled worker isolates at least
+        that strongly may claim it. Register a worker with <code>--isolation sandbox</code> only when it really
+        does.</td></tr>
+      <tr><td>The CA</td><td>Guard <code>ca.key</code></td><td>It signs every worker's certificate. Back it up apart from
+        the rest. The running server needs only <code>ca.crt</code>, <code>server.crt</code> and <code>server.key</code>,
+        so <code>ca.key</code> can live where you issue certificates (<code>superflowd worker-cert issue --ca-dir
+        DIR</code>).</td></tr>
+      <tr><td>PostgreSQL</td><td>TLS, a password file, and only the servers let in</td><td><code>sslmode=verify-full</code>
+        in <code>database.url</code>, the password in <code>database.passwordFile</code>, and a network rule that lets
+        only the servers reach it (in Kubernetes, <code>kubernetes.networkPolicy.enabled: true</code>). PostgreSQL 16 or
+        newer keeps the queue's database roles fully apart.</td></tr>
+      <tr><td>Inputs</td><td>Declare them, and keep secrets out</td><td>A workflow's declared <code>inputs</code> are
+        checked (type, length, pattern, allowed values), and anything else in a start is dropped. Inputs and results are
+        recorded in the log, so pass the name of a secret and let the worker read it from its own store.</td></tr>
+      <tr><td>Watching</td><td>Alert when the auditor disagrees</td><td>The auditor checks claims again: every GPU and
+        sandbox claim, and a share of the rest. A disagreement pauses that pool's claims, and <code>GET /queue</code>
+        lists the pool under <code>paused</code>. Alert on the auditor's <code>disagreed</code> count.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Take new releases as they come. The release notes say what each one fixes.</p>
+  <p class="more">Go deeper: <a href="../docs/security.html">Security</a> (who proves what, and the three layers a
+    claim passes) · <a href="../docs/security.html#hardening-checklist">Hardening checklist</a> ·
+    <a href="../docs/configuration.html#api-keys">API keys</a> ·
+    <a href="../docs/configuration.html#certificates">Certificates</a> ·
+    <a href="../docs/verification.html#at-run-time">The auditor</a> ·
+    <a href="../docs/release-notes.html">Release notes</a></p>
+</section>
+
+<section id="examples">
+  <h2>Examples</h2>
+  <p>Four larger workflows, each built from the pieces above, with their workers in Python, Java, Go and Rust:</p>
+  <div class="facts">
+    <div class="fact"><b><a href="../docs/examples/store-order.html">A shop's order</a></b><span>Start here. Every step
+      is written out, in four languages, and runs as it stands: an order is reserved, charged once, shipped.</span></div>
+    <div class="fact"><b><a href="../docs/examples/ci-pipeline.html">A CI pipeline</a></b><span>Builds for three
+      platforms in parallel, each on a matching pool, then waits for a person's approval before it deploys.</span></div>
+    <div class="fact"><b><a href="../docs/examples/llm-training.html">Distributed training</a></b><span>A training job on
+      two 8-GPU nodes, run as a child workflow that a monitor steers while it trains.</span></div>
+    <div class="fact"><b><a href="../docs/examples/agent-swarm.html">An agent swarm</a></b><span>Ten model-driven agents,
+      one child run each, sharing findings through a coordinator, under one budget.</span></div>
+  </div>
+</section>
+
+<section id="next">
+  <h2>Where next</h2>
+  <div class="table"><table>
+    <thead><tr><th>To</th><th>Read</th></tr></thead>
+    <tbody>
+      <tr><td>understand the model: the log, leases, deadlines, retries, idempotency</td><td><a href="../docs/concepts.html">Concepts</a></td></tr>
+      <tr><td>look up a term</td><td><a href="../docs/glossary.html">Glossary</a></td></tr>
+      <tr><td>write workflow files, with every field</td><td><a href="../docs/workflows.html">Workflow files</a></td></tr>
+      <tr><td>start child runs and steer them with messages</td><td><a href="../docs/control-plane.html">Child runs and messages</a></td></tr>
+      <tr><td>add a worker of your own, end to end</td><td><a href="../docs/workers.html">Add a worker</a></td></tr>
+      <tr><td>write workers in your language</td><td>the SDKs: <a href="../docs/sdk/python.html">Python</a>, <a href="../docs/sdk/java.html">Java</a>, <a href="../docs/sdk/go.html">Go</a>, <a href="../docs/sdk/rust.html">Rust</a>. In another language: the <a href="../docs/worker-protocol.html">worker protocol</a></td></tr>
+      <tr><td>decide which workers may run what, and secure them</td><td><a href="../docs/security.html">Security</a>, <a href="../docs/configuration.html#the-registry">the registry</a>, <a href="../docs/verification.html">Verified claims</a></td></tr>
+      <tr><td>check a workflow against failures before it goes live</td><td><a href="../docs/chaos.html">Chaos dry run</a></td></tr>
+      <tr><td>configure the server</td><td><a href="../docs/configuration.html">Configuration</a>, <a href="../docs/settings.html">Settings</a></td></tr>
+      <tr><td>drive it from scripts and programs</td><td><a href="../docs/cli.html">CLI</a>, <a href="../docs/api.html">HTTP API</a></td></tr>
+      <tr><td>run it in production: scaling, backups, upgrades, monitoring</td><td><a href="../docs/operations.html">Operations</a>, <a href="../docs/troubleshooting.html">Troubleshooting</a></td></tr>
+      <tr><td>choose between it and Temporal</td><td><a href="../docs/temporal.html">Compared with Temporal</a></td></tr>
+      <tr><td>find your way around the Java code</td><td>every class, with its class comment: <a href="../docs/classes/server.html">the server</a>, <a href="../docs/classes/queue.html">the task queue</a>, <a href="../docs/classes/superflowd-sdk.html">the superflowd SDK</a>, <a href="../docs/classes/sdk-java.html">the Java SDK</a></td></tr>
+      <tr><td>build the packages, or rename the product</td><td><a href="../docs/building.html">Building and renaming</a></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>superflowd 1.0.0-dev (superflowd-v1) · a working name · the full reference is the
+  <a href="../docs/index.html">documentation</a></footer>
+</main>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ================= page: tabs, index, filter, copy =================
+  function tabset(buttons, onShow) {
+    const show = (b) => {
+      buttons.forEach((t) => {
+        const on = t === b;
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+        $(t.getAttribute("aria-controls")).hidden = !on;
+      });
+      if (onShow) onShow(b);
+    };
+    buttons.forEach((t, i) => {
+      t.addEventListener("click", () => show(t));
+      t.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" && e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+        const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : buttons.length - 1;
+        const n = buttons[(i + step) % buttons.length];
+        show(n); n.focus(); e.preventDefault();
+      });
+    });
+    return show;
+  }
+  tabset([...document.querySelectorAll("#workerTabs [role=tab]")]);
+
+
+  // the index follows the section being read
+  const tocLinks = [...document.querySelectorAll("#toc a")];
+  const targets = tocLinks.map((a) => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+  if ("IntersectionObserver" in window) {
+    const visible = new Set();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => e.isIntersecting ? visible.add(e.target.id) : visible.delete(e.target.id));
+      const cur = targets.find((t) => visible.has(t.id));
+      if (cur) tocLinks.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + cur.id));
+    }, { rootMargin: "-80px 0px -70% 0px" });
+    targets.forEach((t) => io.observe(t));
+  }
+  $("filter").addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll("#toc a").forEach((a) => { a.hidden = q !== "" && !a.textContent.toLowerCase().includes(q); });
+    document.querySelectorAll("#toc h4").forEach((h) => {
+      let n = h.nextElementSibling, any = false;
+      while (n && n.tagName === "A") { if (!n.hidden) any = true; n = n.nextElementSibling; }
+      h.hidden = !any;
+    });
+  });
+
+  function copier(button, getText) {
+    button.addEventListener("click", () => {
+      const done = (m) => { button.textContent = m; button.classList.add("done"); setTimeout(() => { button.textContent = "Copy"; button.classList.remove("done"); }, 1500); };
+      const fallback = (node) => { const r = document.createRange(); r.selectNodeContents(node); const s = getSelection(); s.removeAllRanges(); s.addRange(r); done("Selected"); };
+      const [text, node] = getText();
+      try { navigator.clipboard.writeText(text).then(() => done("Copied"), () => fallback(node)); } catch (e) { fallback(node); }
+    });
+  }
+  document.querySelectorAll(".code").forEach((box) => {
+    const pre = box.querySelector("pre"), bar = box.querySelector(".code-bar");
+    if (!pre || !bar) return;
+    const b = document.createElement("button");
+    b.className = "copy"; b.type = "button"; b.textContent = "Copy";
+    bar.appendChild(b);
+    copier(b, () => [pre.innerText, pre]);
+  });
+
+  // ================= the console: a simulation of superflowd's rules =================
+  const TICK = 0.25, LEASE_TTL = 10, TAKEOVER = 15, ACTIVITY_TIMEOUT = 60, BASE = "http://127.0.0.1:7700";
+  const names = (inp) => String(inp.names || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const list = (v) => String(v || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const GPU1 = { accelerator: "nvidia", gpu: 1, memory_mb: 8192 };
+  const GPU_GB = 24;                                              // each simulated GPU's memory
+  const loss = (epoch) => (0.92 * Math.pow(0.6, epoch)).toFixed(2);   // a mock training loss, falling by the epoch
+  const WFS = {
+    hello: {
+      inputs: [{ key: "name", def: "Ada", max: 100 }],
+      levels: [["greet"], ["reply"]],
+      steps: {
+        greet: { type: "com.example.hello.greet", on: "worker", idem: true, dur: () => 0.8,
+          progress: (i) => [`greeting ${i.name}`], result: (i) => ({ greeting: `Hello, ${i.name}!`, by: "python" }) },
+        reply: { type: "builtin.echo", on: "server", idem: false, dur: () => 0.3,
+          result: (i, r) => ({ message: r.greet.greeting, by: r.greet.by }) },
+      },
+    },
+    "hello-many": {
+      inputs: [{ key: "names", def: "Ada,Grace,Edsger", max: 1000 }, { key: "pause", def: "4", choices: ["1", "4", "8", "20"] }],
+      levels: [["split", "pause"], ["greet-each"]],
+      steps: {
+        split: { type: "com.example.hello.split", on: "worker", idem: true, dur: () => 0.4, result: (i) => ({ items: names(i) }) },
+        pause: { type: "builtin.sleep", on: "server", idem: true, sleep: true, dur: (i) => Number(i.pause), result: (i) => ({ slept: Number(i.pause) }) },
+        "greet-each": { type: "com.example.hello.greet", on: "worker", idem: true, dur: (i) => 0.6 * Math.max(1, names(i).length),
+          progress: (i) => names(i).map((n, k, a) => `${k + 1}/${a.length} greeting ${n}`), result: (i) => ({ count: names(i).length }) },
+      },
+    },
+    render: {
+      inputs: [{ key: "scene", def: "harbour at dusk", max: 200 }],
+      levels: [["draw"]],
+      steps: {
+        draw: { type: "com.example.art.draw", on: "worker", idem: true, dur: () => 3, requires: { accelerator: "nvidia", gpu: 1, memory_mb: 8192 }, gpuLoad: [88, 11],
+          progress: () => ["rendering 25%", "rendering 50%", "rendering 75%", "rendering 100%"], result: () => ({ image: "scene.png" }) },
+      },
+    },
+    "order-fulfilment": {
+      inputs: [{ key: "order", def: "SO-10482", max: 40 }, { key: "items", def: "kurta,set,saree", max: 200 }],
+      levels: [["validate"], ["reserve-stock", "charge-card"], ["pack"], ["ship", "notify"]],
+      steps: {
+        validate: { type: "com.example.shop.validate", on: "worker", idem: true, dur: () => 0.5,
+          progress: (i) => [`order ${i.order}: ${list(i.items).length} lines`], result: (i) => ({ order: i.order, lines: list(i.items).length }) },
+        "reserve-stock": { type: "com.example.shop.reserve", on: "worker", idem: true, dur: (i) => 0.4 * Math.max(1, list(i.items).length),
+          progress: (i) => list(i.items).map((n, k, a) => `${k + 1}/${a.length} reserved ${n}`), result: (i) => ({ reserved: list(i.items).length }) },
+        "charge-card": { type: "com.example.shop.charge", on: "worker", idem: true, dur: () => 1,
+          progress: () => ["charge authorised"], result: (i) => ({ payment: "captured", key: `${i.order}/charge-card` }) },
+        pack: { type: "com.example.shop.pack", on: "worker", idem: true, dur: () => 1.2,
+          progress: () => ["picked", "packed, label printed"], result: () => ({ parcels: 1 }) },
+        ship: { type: "com.example.shop.ship", on: "worker", idem: true, dur: () => 0.8,
+          progress: () => ["courier booked"], result: (i) => ({ tracking: "TRK-" + (i.order.replace(/\D/g, "") || "0") }) },
+        notify: { type: "builtin.echo", on: "server", idem: false, dur: () => 0.3,
+          result: (i, r) => ({ message: `Order ${i.order} is on its way`, lines: r.validate.lines }) },
+      },
+    },
+    "returns-refund": {
+      inputs: [{ key: "order", def: "SO-10482", max: 40 }, { key: "reason", def: "wrong size", choices: ["wrong size", "damaged", "changed mind"] }],
+      levels: [["receive"], ["inspect"], ["refund", "restock"], ["notify"]],
+      steps: {
+        receive: { type: "com.example.shop.receive", on: "worker", idem: true, dur: () => 0.5,
+          progress: (i) => [`return of ${i.order} received`], result: (i) => ({ rma: "RMA-" + (i.order.replace(/\D/g, "") || "0") }) },
+        inspect: { type: "com.example.shop.inspect", on: "worker", idem: true, dur: () => 1,
+          progress: (i) => ["parcel opened", `reason given: ${i.reason}`], result: (i) => ({ resaleable: i.reason !== "damaged" }) },
+        refund: { type: "com.example.shop.refund", on: "worker", idem: true, dur: () => 0.9,
+          progress: () => ["refund issued"], result: (i) => ({ refund: "issued", key: `${i.order}/refund` }) },
+        restock: { type: "com.example.shop.restock", on: "worker", idem: true, dur: () => 0.6,
+          result: (i, r) => ({ restocked: r.inspect.resaleable }) },
+        notify: { type: "builtin.echo", on: "server", idem: false, dur: () => 0.3,
+          result: (i, r) => ({ message: `Refund for ${i.order} issued`, restocked: r.restock.restocked }) },
+      },
+    },
+    "product-images": {
+      inputs: [{ key: "sku", def: "KURTA-2041", max: 40 }, { key: "photos", def: "4", choices: ["2", "4", "8"] }],
+      levels: [["fetch-photos"], ["cut-out", "caption"], ["publish"]],
+      steps: {
+        "fetch-photos": { type: "com.example.shop.photos", on: "worker", idem: true, dur: () => 0.6,
+          progress: (i) => [`${i.photos} photos of ${i.sku}`], result: (i) => ({ photos: Number(i.photos) }) },
+        "cut-out": { type: "com.example.vision.cutout", on: "worker", idem: true, requires: GPU1, gpuLoad: [78, 6.2], dur: (i) => 0.7 * Number(i.photos),
+          progress: (i) => Array.from({ length: Number(i.photos) }, (_, k) => `${k + 1}/${i.photos} background removed`), result: (i) => ({ images: Number(i.photos) }) },
+        caption: { type: "com.example.vision.caption", on: "worker", idem: true, requires: GPU1, gpuLoad: [64, 9.4], dur: () => 2.4,
+          progress: () => ["reading the photos", "caption written"], result: (i) => ({ captions: 1, sku: i.sku }) },
+        publish: { type: "com.example.shop.publish", on: "worker", idem: true, dur: () => 0.5,
+          result: (i, r) => ({ listing: i.sku, images: r["cut-out"].images }) },
+      },
+    },
+    recommendations: {
+      inputs: [{ key: "category", def: "kurta", max: 40 }, { key: "epochs", def: "3", choices: ["2", "3", "5"] }],
+      levels: [["export-orders"], ["train"], ["evaluate"], ["publish"]],
+      steps: {
+        "export-orders": { type: "com.example.shop.export", on: "worker", idem: true, dur: () => 0.6,
+          progress: (i) => [`orders of ${i.category} exported`], result: (i) => ({ category: i.category }) },
+        train: { type: "com.example.ml.train", on: "worker", idem: true, requires: { accelerator: "nvidia", gpu: 2, memory_mb: 16384 }, gpuLoad: [97, 18.6], dur: (i) => 2 * Number(i.epochs),
+          progress: (i) => Array.from({ length: Number(i.epochs) }, (_, k) => `epoch ${k + 1}/${i.epochs} · loss ${loss(k + 1)}`),
+          result: (i) => ({ epochs: Number(i.epochs), loss: Number(loss(Number(i.epochs))) }) },
+        evaluate: { type: "com.example.ml.evaluate", on: "worker", idem: true, requires: GPU1, gpuLoad: [71, 7.3], dur: () => 1.5,
+          progress: () => ["scoring held-out orders"], result: () => ({ accepted: true }) },
+        publish: { type: "builtin.echo", on: "server", idem: false, dur: () => 0.3,
+          result: (i, r) => ({ message: `recommendations for ${i.category} are live`, epochs: r.train.epochs }) },
+      },
+    },
+    "order-batch": {
+      inputs: [{ key: "orders", def: "SO-10482,SO-10483,SO-10484", max: 200 }],
+      levels: [["list-orders"], ["fulfil-each"], ["summary"]],
+      steps: {
+        "list-orders": { type: "com.example.shop.batch", on: "worker", idem: true, dur: () => 0.5,
+          progress: (i) => [`${list(i.orders).length} orders to fulfil`], result: (i) => ({ orders: list(i.orders).map((o) => ({ order: o, items: "kurta,set" })) }) },
+        "fulfil-each": { type: "builtin.child", on: "child", idem: true, child: "order-fulfilment", onChildFailure: "continue",
+          children: (i, r) => r["list-orders"].orders, maxParallel: () => 2 },
+        summary: { type: "builtin.echo", on: "server", idem: false, dur: () => 0.3,
+          result: (i, r) => ({ message: `${r["fulfil-each"].completed} of ${r["fulfil-each"].count} orders are on their way` }) },
+      },
+    },
+    "card-payment": {
+      inputs: [{ key: "order", def: "SO-10482", max: 40 }, { key: "amount", def: "1499", max: 12 }],
+      levels: [["risk-check"], ["authorise"], ["capture"], ["ledger", "receipt"]],
+      steps: {
+        "risk-check": { type: "com.example.pay.risk", on: "worker", idem: true, dur: () => 0.5,
+          progress: () => ["rules checked"], result: (i) => ({ order: i.order, risk: "low" }) },
+        authorise: { type: "com.example.pay.authorise", on: "worker", idem: true, dur: () => 0.8,
+          progress: (i) => [`hold of INR ${i.amount} placed`], result: (i) => ({ authorised: `INR ${i.amount}`, key: `${i.order}/authorise` }) },
+        capture: { type: "com.example.pay.capture", on: "worker", idem: true, dur: () => 1, failFirst: 1,
+          failWith: "GatewayTimeout: the card network did not answer in time",
+          progress: () => ["captured, under the same idempotency key"], result: (i) => ({ captured: `INR ${i.amount}`, key: `${i.order}/capture` }) },
+        ledger: { type: "com.example.pay.ledger", on: "worker", idem: true, dur: () => 0.4, result: () => ({ entries: 2 }) },
+        receipt: { type: "builtin.echo", on: "server", idem: false, dur: () => 0.3,
+          result: (i, r) => ({ message: `Paid ${r.capture.captured} for ${i.order}` }) },
+      },
+    },
+    "refund-payment": {
+      inputs: [{ key: "order", def: "SO-10482", max: 40 }, { key: "amount", def: "499", max: 12 }],
+      levels: [["find-payment"], ["refund"], ["ledger", "notify"]],
+      steps: {
+        "find-payment": { type: "com.example.pay.lookup", on: "worker", idem: true, dur: () => 0.4,
+          progress: (i) => [`payment for ${i.order} found`], result: (i) => ({ payment: "PAY-" + (i.order.replace(/\D/g, "") || "0") }) },
+        refund: { type: "com.example.pay.refund", on: "worker", idem: true, dur: () => 0.9,
+          progress: () => ["refund sent to the card"], result: (i) => ({ refunded: `INR ${i.amount}`, key: `${i.order}/refund` }) },
+        ledger: { type: "com.example.pay.ledger", on: "worker", idem: true, dur: () => 0.4, result: () => ({ entries: 2 }) },
+        notify: { type: "builtin.echo", on: "server", idem: false, dur: () => 0.3,
+          result: (i, r) => ({ message: `Refunded ${r.refund.refunded} for ${i.order}` }) },
+      },
+    },
+    "daily-settlement": {
+      inputs: [{ key: "seller", def: "acme-textiles", max: 40 }, { key: "payments", def: "120", choices: ["40", "120", "400"] }],
+      levels: [["collect"], ["fees", "chargebacks"], ["payout"], ["reconcile", "statement"]],
+      steps: {
+        collect: { type: "com.example.pay.collect", on: "worker", idem: true, dur: (i) => 0.4 + Number(i.payments) / 400,
+          progress: (i) => [`${i.payments} captured payments of ${i.seller}`], result: (i) => ({ payments: Number(i.payments) }) },
+        fees: { type: "com.example.pay.fees", on: "worker", idem: true, dur: () => 0.6, result: () => ({ fees: "deducted" }) },
+        chargebacks: { type: "com.example.pay.chargebacks", on: "worker", idem: true, dur: () => 0.5, result: () => ({ chargebacks: 0 }) },
+        payout: { type: "com.example.pay.payout", on: "worker", idem: true, dur: () => 1.2,
+          progress: () => ["bank transfer sent"], result: (i) => ({ payout: "sent", key: `${i.seller}/payout` }) },
+        reconcile: { type: "com.example.pay.reconcile", on: "worker", idem: true, dur: () => 0.7,
+          progress: () => ["the bank's statement matches the ledger"], result: (i) => ({ matched: Number(i.payments) }) },
+        statement: { type: "builtin.echo", on: "server", idem: false, dur: () => 0.3,
+          result: (i, r) => ({ message: `Settlement for ${i.seller}: ${r.collect.payments} payments paid out` }) },
+      },
+    },
+  };
+  const reqText = (r) => r ? `accelerator=${r.accelerator} gpu=${r.gpu} memory_mb=${r.memory_mb}` : "";
+
+  // The workflow file of each example, as it would be written for a real server (superflowd check accepts each of them).
+  const FILES = {
+    hello: {
+      id: "hello", name: "Hello", description: "Greets someone on a worker, then has the server echo the greeting back",
+      defaults: { name: "world" },
+      inputs: { name: { type: "string", maxLength: 100 } },
+      activities: [
+        { id: "greet", type: "com.example.hello.greet", description: "Builds the greeting (on the hello worker)",
+          config: { name: "{{input.name}}" }, idempotency: "idempotent" },
+        { id: "reply", type: "builtin.echo", description: "Echoes the greeting (on the server)", dependsOn: ["greet"],
+          config: { message: "{{steps.greet.greeting}}", by: "{{steps.greet.by}}" } },
+      ],
+    },
+    "hello-many": {
+      id: "hello-many", name: "Hello, many", description: "Greets every name in a comma-separated list, one forEach item at a time, after a short pause",
+      defaults: { names: "Ada,Grace,Edsger", pause: "2" },
+      inputs: { names: { type: "string", maxLength: 1000 }, pause: { type: "number" } },
+      activities: [
+        { id: "split", type: "com.example.hello.split", config: { text: "{{input.names}}" }, idempotency: "idempotent" },
+        { id: "pause", type: "builtin.sleep", config: { seconds: "{{input.pause}}" }, idempotency: "idempotent" },
+        { id: "greet-each", type: "com.example.hello.greet", dependsOn: ["split", "pause"], forEach: "{{steps.split.items}}",
+          config: { name: "{{item}}" }, idempotency: "idempotent" },
+      ],
+    },
+    "order-fulfilment": {
+      id: "order-fulfilment", name: "Order fulfilment",
+      description: "Fulfils one order: stock is reserved while the card is charged, then the parcel is packed and shipped and the customer told",
+      inputs: { order: { type: "string", maxLength: 40 }, items: { type: "string", maxLength: 200 } },
+      activities: [
+        { id: "validate", type: "com.example.shop.validate", config: { order: "{{input.order}}", items: "{{input.items}}" }, idempotency: "idempotent" },
+        { id: "reserve-stock", type: "com.example.shop.reserve", dependsOn: ["validate"],
+          config: { order: "{{steps.validate.order}}", items: "{{input.items}}" }, idempotency: "idempotent" },
+        { id: "charge-card", type: "com.example.shop.charge", dependsOn: ["validate"],
+          config: { order: "{{steps.validate.order}}", key: "{{input.order}}/charge-card" }, idempotency: "idempotent" },
+        { id: "pack", type: "com.example.shop.pack", dependsOn: ["reserve-stock", "charge-card"],
+          config: { order: "{{input.order}}", reserved: "{{steps.reserve-stock.reserved}}", payment: "{{steps.charge-card.payment}}" }, idempotency: "idempotent" },
+        { id: "ship", type: "com.example.shop.ship", dependsOn: ["pack"],
+          config: { order: "{{input.order}}", parcels: "{{steps.pack.parcels}}" }, idempotency: "idempotent" },
+        { id: "notify", type: "builtin.echo", dependsOn: ["pack", "validate"],
+          config: { message: "Order {{input.order}} is on its way", lines: "{{steps.validate.lines}}" } },
+      ],
+    },
+    "returns-refund": {
+      id: "returns-refund", name: "Return and refund",
+      description: "Takes a return in: the parcel is received and inspected, then the refund is issued while the item is put back in stock",
+      inputs: { order: { type: "string", maxLength: 40 }, reason: { type: "string", maxLength: 40 } },
+      activities: [
+        { id: "receive", type: "com.example.shop.receive", config: { order: "{{input.order}}" }, idempotency: "idempotent" },
+        { id: "inspect", type: "com.example.shop.inspect", dependsOn: ["receive"],
+          config: { rma: "{{steps.receive.rma}}", reason: "{{input.reason}}" }, idempotency: "idempotent" },
+        { id: "refund", type: "com.example.shop.refund", dependsOn: ["inspect"],
+          config: { order: "{{input.order}}", key: "{{input.order}}/refund" }, idempotency: "idempotent" },
+        { id: "restock", type: "com.example.shop.restock", dependsOn: ["inspect"],
+          config: { order: "{{input.order}}", resaleable: "{{steps.inspect.resaleable}}" }, idempotency: "idempotent" },
+        { id: "notify", type: "builtin.echo", dependsOn: ["refund", "restock"],
+          config: { message: "Refund for {{input.order}} issued", restocked: "{{steps.restock.restocked}}" } },
+      ],
+    },
+    "order-batch": {
+      id: "order-batch", name: "Order batch",
+      description: "Fulfils a batch of orders: one order-fulfilment child run for each, two at a time",
+      starts: ["order-fulfilment"],
+      inputs: { orders: { type: "string", maxLength: 200 } },
+      activities: [
+        { id: "list-orders", type: "com.example.shop.batch", config: { orders: "{{input.orders}}" }, idempotency: "idempotent" },
+        { id: "fulfil-each", type: "builtin.child", dependsOn: ["list-orders"], timeoutSeconds: 600,
+          config: { workflow: "order-fulfilment", children: "{{steps.list-orders.orders}}", maxParallel: 2, onChildFailure: "continue" } },
+        { id: "summary", type: "builtin.echo", dependsOn: ["fulfil-each"],
+          config: { message: "{{steps.fulfil-each.completed}} of {{steps.fulfil-each.count}} orders are on their way" } },
+      ],
+    },
+    "card-payment": {
+      id: "card-payment", name: "Card payment",
+      description: "Takes a card payment: a risk check, an authorisation, the capture, then the ledger entry and the receipt",
+      inputs: { order: { type: "string", maxLength: 40 }, amount: { type: "number" } },
+      activities: [
+        { id: "risk-check", type: "com.example.pay.risk", config: { order: "{{input.order}}", amount: "{{input.amount}}" }, idempotency: "idempotent" },
+        { id: "authorise", type: "com.example.pay.authorise", dependsOn: ["risk-check"],
+          config: { order: "{{steps.risk-check.order}}", amount: "{{input.amount}}", key: "{{input.order}}/authorise" }, idempotency: "idempotent" },
+        { id: "capture", type: "com.example.pay.capture", dependsOn: ["authorise"],
+          config: { authorised: "{{steps.authorise.authorised}}", key: "{{input.order}}/capture" }, idempotency: "idempotent" },
+        { id: "ledger", type: "com.example.pay.ledger", dependsOn: ["capture"],
+          config: { order: "{{input.order}}", captured: "{{steps.capture.captured}}" }, idempotency: "idempotent" },
+        { id: "receipt", type: "builtin.echo", dependsOn: ["capture"],
+          config: { message: "Paid {{steps.capture.captured}} for {{input.order}}" } },
+      ],
+    },
+    "refund-payment": {
+      id: "refund-payment", name: "Refund a payment",
+      description: "Refunds a payment to the card it came from, then records it in the ledger and tells the customer",
+      inputs: { order: { type: "string", maxLength: 40 }, amount: { type: "number" } },
+      activities: [
+        { id: "find-payment", type: "com.example.pay.lookup", config: { order: "{{input.order}}" }, idempotency: "idempotent" },
+        { id: "refund", type: "com.example.pay.refund", dependsOn: ["find-payment"],
+          config: { payment: "{{steps.find-payment.payment}}", amount: "{{input.amount}}", key: "{{input.order}}/refund" }, idempotency: "idempotent" },
+        { id: "ledger", type: "com.example.pay.ledger", dependsOn: ["refund"],
+          config: { order: "{{input.order}}", refunded: "{{steps.refund.refunded}}" }, idempotency: "idempotent" },
+        { id: "notify", type: "builtin.echo", dependsOn: ["refund"],
+          config: { message: "Refunded {{steps.refund.refunded}} for {{input.order}}" } },
+      ],
+    },
+    "daily-settlement": {
+      id: "daily-settlement", name: "Daily settlement",
+      description: "Pays a seller the day's captured payments: fees and chargebacks are worked out together, then the payout is sent and reconciled",
+      inputs: { seller: { type: "string", maxLength: 40 }, payments: { type: "number" } },
+      activities: [
+        { id: "collect", type: "com.example.pay.collect", config: { seller: "{{input.seller}}", payments: "{{input.payments}}" }, idempotency: "idempotent" },
+        { id: "fees", type: "com.example.pay.fees", dependsOn: ["collect"], config: { payments: "{{steps.collect.payments}}" }, idempotency: "idempotent" },
+        { id: "chargebacks", type: "com.example.pay.chargebacks", dependsOn: ["collect"], config: { payments: "{{steps.collect.payments}}" }, idempotency: "idempotent" },
+        { id: "payout", type: "com.example.pay.payout", dependsOn: ["fees", "chargebacks"],
+          config: { seller: "{{input.seller}}", fees: "{{steps.fees.fees}}", chargebacks: "{{steps.chargebacks.chargebacks}}", key: "{{input.seller}}/payout" },
+          idempotency: "idempotent" },
+        { id: "reconcile", type: "com.example.pay.reconcile", dependsOn: ["payout"],
+          config: { seller: "{{input.seller}}", payout: "{{steps.payout.payout}}" }, idempotency: "idempotent" },
+        { id: "statement", type: "builtin.echo", dependsOn: ["payout", "collect"],
+          config: { message: "Settlement for {{input.seller}}: {{steps.collect.payments}} payments paid out" } },
+      ],
+    },
+    "product-images": {
+      id: "product-images", name: "Product images",
+      description: "Prepares a product's photos for its listing: backgrounds are removed and a caption written on a GPU each, then the listing is published",
+      inputs: { sku: { type: "string", maxLength: 40 }, photos: { type: "number" } },
+      activities: [
+        { id: "fetch-photos", type: "com.example.shop.photos", config: { sku: "{{input.sku}}", photos: "{{input.photos}}" }, idempotency: "idempotent" },
+        { id: "cut-out", type: "com.example.vision.cutout", dependsOn: ["fetch-photos"], config: { sku: "{{input.sku}}", photos: "{{steps.fetch-photos.photos}}" },
+          idempotency: "idempotent", requires: { accelerator: "nvidia", gpu: 1, memory_mb: 8192 } },
+        { id: "caption", type: "com.example.vision.caption", dependsOn: ["fetch-photos"], config: { sku: "{{input.sku}}", photos: "{{steps.fetch-photos.photos}}" },
+          idempotency: "idempotent", requires: { accelerator: "nvidia", gpu: 1, memory_mb: 8192 } },
+        { id: "publish", type: "com.example.shop.publish", dependsOn: ["cut-out", "caption"],
+          config: { sku: "{{input.sku}}", images: "{{steps.cut-out.images}}", captions: "{{steps.caption.captions}}" }, idempotency: "idempotent" },
+      ],
+    },
+    recommendations: {
+      id: "recommendations", name: "Recommendations",
+      description: "Retrains a category's recommendations from its orders on two GPUs, checks the model on one, and publishes it",
+      inputs: { category: { type: "string", maxLength: 40 }, epochs: { type: "number" } },
+      activities: [
+        { id: "export-orders", type: "com.example.shop.export", config: { category: "{{input.category}}" }, idempotency: "idempotent" },
+        { id: "train", type: "com.example.ml.train", dependsOn: ["export-orders"], config: { category: "{{steps.export-orders.category}}", epochs: "{{input.epochs}}" },
+          idempotency: "idempotent", requires: { accelerator: "nvidia", gpu: 2, memory_mb: 16384 } },
+        { id: "evaluate", type: "com.example.ml.evaluate", dependsOn: ["train"], config: { category: "{{input.category}}", epochs: "{{steps.train.epochs}}" },
+          idempotency: "idempotent", requires: { accelerator: "nvidia", gpu: 1, memory_mb: 8192 } },
+        { id: "publish", type: "builtin.echo", dependsOn: ["evaluate", "train"],
+          config: { message: "recommendations for {{input.category}} are live", epochs: "{{steps.train.epochs}}" } },
+      ],
+    },
+    render: {
+      id: "render", name: "Render", description: "Draws a scene on a worker that has a GPU",
+      inputs: { scene: { type: "string", maxLength: 200 } },
+      activities: [
+        { id: "draw", type: "com.example.art.draw", config: { scene: "{{input.scene}}" }, idempotency: "idempotent",
+          requires: { accelerator: "nvidia", gpu: 1, memory_mb: 8192 } },
+      ],
+    },
+  };
+  const WF_GROUPS = [["Hello", ["hello", "hello-many"]], ["An online shop", ["order-fulfilment", "returns-refund", "order-batch"]],
+    ["Payments", ["card-payment", "refund-payment", "daily-settlement"]], ["Needs a GPU", ["product-images", "recommendations", "render"]]];
+  // JSON as a person would lay it out: what fits on a line stays on it
+  const inline = (v) => Array.isArray(v) ? "[" + v.map(inline).join(", ") + "]"
+    : v && typeof v === "object" ? (Object.keys(v).length ? "{ " + Object.entries(v).map(([k, x]) => JSON.stringify(k) + ": " + inline(x)).join(", ") + " }" : "{}")
+    : JSON.stringify(v);
+  function pretty(v, pad) {
+    if (v === null || typeof v !== "object" || (pad + inline(v)).length <= 100) return inline(v);
+    const next = pad + "  ";
+    return Array.isArray(v)
+      ? "[\n" + v.map((x) => next + pretty(x, next)).join(",\n") + "\n" + pad + "]"
+      : "{\n" + Object.entries(v).map(([k, x]) => next + JSON.stringify(k) + ": " + pretty(x, next)).join(",\n") + "\n" + pad + "}";
+  }
+  function tint(text) {
+    let out = "", last = 0;
+    const re = /"(?:[^"\\]|\\.)*"(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?/g;
+    for (let m; (m = re.exec(text));) {
+      const s = m[0];
+      out += esc(text.slice(last, m.index));
+      out += s[0] !== '"' ? `<span class="jn">${s}</span>`
+        : m[1] ? `<span class="jk">${esc(s.slice(0, s.length - m[1].length))}</span>${m[1]}` : `<span class="js">${esc(s)}</span>`;
+      last = m.index + s.length;
+    }
+    return out + esc(text.slice(last));
+  }
+  // The nodes in superflowd's own terms. Every line comes from the simulation's state, so the two cannot drift.
+  const nodeGroups = () => [
+    ["Servers", Object.keys(S.servers).map((k) => ["server:" + k, "server " + k])],
+    ["Workers", Object.keys(S.workers).map((id) => ["worker:" + id, id])],
+    ["GPUs", Object.entries(S.workers).flatMap(([id, w]) => [...Array(w.gpus).keys()].map((g) => [`gpu:${id}:${g}`, `${id} · GPU ${g}`]))]];
+  function registryEntry(id, pad) {
+    const w = S.workers[id];
+    const head = `{worker: ${id}, pool: ${w.pool}, namespaces: [${w.ns.join(", ")}], tenants: ["*"]`;
+    const tail = `${w.accel === "none" ? "" : `accelerator: ${w.accel}, gpus: ${w.gpus}, `}slots: ${w.slots}, memoryMb: ${w.memoryMb}}`;
+    return (pad + head + tail).length <= 122 ? `${pad}- ${head}, ${tail}` : `${pad}- ${head},\n${pad}   ${tail}`;
+  }
+  function serverYaml(k) {
+    const s = S.servers[k], others = Object.keys(S.servers).filter((o) => o !== k).map((o) => "Server " + o).join(", ");
+    const spaces = [...new Set(Object.values(S.workers).flatMap((w) => w.ns))];
+    return [
+      `# /etc/superflowd/superflowd.yaml on ${s.node} (server ${k}). ${others}'s file differs in one line: nodeId.`,
+      `superflowd:`,
+      `  server:`,
+      `    nodeId: ${s.node}                                    # this server's name in leases and logs`,
+      `    http: {host: 0.0.0.0, port: 7700}`,
+      `  database:`,
+      `    url: jdbc:postgresql://db.internal:5432/superflowd      # one database for every server: the log, the leases, the queue`,
+      `    passwordFile: db-password`,
+      `  workflows: {dirs: [workflows]}                       # the files of the Workflows tab`,
+      `  steps:`,
+      `    timeout: ${ACTIVITY_TIMEOUT}s`,
+      `    namespaces:                                        # the namespaces whose steps polling workers run`,
+      ...spaces.map((n) => `      - {name: ${n.split(".").pop()}, namespace: ${n}}`),
+      `  runs:`,
+      `    lease: ${LEASE_TTL}s                                       # how soon another server takes over this one's runs`,
+      `  queue:`,
+      `    lease: 30s                                         # how long a claimed task stays a worker's without a heartbeat`,
+      `    api: {host: 0.0.0.0, port: 7443}                   # the poll API: HTTPS, with a client certificate for each worker`,
+      `    registry:                                          # the workers this server trusts, and what each one is`,
+      ...Object.keys(S.workers).map((id) => registryEntry(id, "      ")),
+    ].join("\n");
+  }
+  function workerText(id) {
+    const w = S.workers[id], gpu = w.gpus > 0;
+    return [
+      `# 1. What the server is told about ${id}: its entry under queue.registry in superflowd.yaml`,
+      registryEntry(id, ""),
+      ``,
+      `#    or the same by command, on a running server. Now: ${w.enabled ? "enabled" : `disabled, so it claims nothing (superflowd worker enable ${id})`}.`,
+      `superflowd worker register --worker ${id} --pool ${w.pool} --tenant '*' \\`,
+      `  ${w.ns.map((n) => `--namespace ${n}`).join(" ")} \\`,
+      `  ${gpu ? `--accelerator ${w.accel} --gpus ${w.gpus} ` : ""}--memory-mb ${w.memoryMb} --slots ${w.slots}`,
+      ``,
+      `# 2. Its identity: a key and a certificate signed by the server's own CA. The server knows it by nothing else.`,
+      `superflowd worker-cert issue --worker ${id} --pool ${w.pool} --out certs`,
+      ``,
+      `# 3. The worker itself (Python SDK). It opens no port: it polls for as much as it has room for.`,
+      `app = PlatformApp(namespace="${w.ns[0]}")${w.ns.length > 1 ? `          # one app for each of its ${w.ns.length} namespaces` : ""}`,
+      `app.run_poller("https://superflowd.internal:7443", "certs/${id}.crt", "certs/${id}.key", "certs/ca.crt",`,
+      `               slots=parse_slots("${gpu ? `gpu=${w.gpus}` : `cpu=${w.slots}`}"), memory_mb=${w.memoryMb})`,
+    ].join("\n");
+  }
+  function gpuText(id, g) {
+    const w = S.workers[id], held = leasedTo(id).find((x) => (x.gpus || []).includes(g));
+    return [
+      `# In superflowd a GPU is not a node of its own. GPU ${g} is one of ${id}'s ${w.gpus}: the registry says how many it has.`,
+      registryEntry(id, ""),
+      ``,
+      `# A step asks for GPUs in its workflow file. The server gives ${id} such a step only while that many are free.`,
+      `"requires": { "accelerator": "${w.accel}", "gpu": 1, "memory_mb": 8192 }`,
+      ``,
+      `# The worker counts its free GPUs each time it polls: its gpu slots, less what the steps it holds require.`,
+      `slots=parse_slots("gpu=${w.gpus}")`,
+      ``,
+      `# Which of its GPUs a step runs on is the worker's own choice: superflowd counts GPUs and does not name them.`,
+      `# Now: GPU ${g} is ${held ? `held by ${held.step} of ${held.wf} (${short(held.run)})` : "free"}.`,
+    ].join("\n");
+  }
+  const shade = (text) => text.split("\n").map((line) => {
+    const at = line.trimStart().startsWith("#") ? line.length - line.trimStart().length : line.indexOf("  # ") < 0 ? -1 : line.indexOf("  # ") + 2;
+    return at < 0 ? esc(line) : esc(line.slice(0, at)) + `<span class="cm">${esc(line.slice(at))}</span>`;
+  }).join("\n");
+
+  // Each file against the simulation of its workflow: "ok", or what differs.
+  function filesAgree() {
+    const bad = [];
+    for (const [id, W] of Object.entries(WFS)) {
+      const F = FILES[id];
+      if (!F) { bad.push(`${id}: no file`); continue; }
+      const acts = Object.fromEntries(F.activities.map((a) => [a.id, a]));
+      const level = (a) => 1 + Math.max(-1, ...(a.dependsOn || []).map((d) => level(acts[d])));
+      W.levels.forEach((lvl, k) => lvl.forEach((s) => {
+        const a = acts[s], d = W.steps[s];
+        if (!a) { bad.push(`${id}.${s}: not in the file`); return; }
+        if (a.type !== d.type) bad.push(`${id}.${s}: type`);
+        if (level(a) !== k) bad.push(`${id}.${s}: level ${level(a)} in the file, ${k} in the simulation`);
+        if (JSON.stringify(a.requires || null) !== JSON.stringify(d.requires || null)) bad.push(`${id}.${s}: requires`);
+        if (d.on !== "child" && (a.idempotency === "idempotent") !== !!d.idem) bad.push(`${id}.${s}: idempotency`);
+      }));
+      if (F.activities.length !== Object.keys(W.steps).length) bad.push(`${id}: ${F.activities.length} steps in the file`);
+      if (Object.keys(F.inputs || {}).join() !== W.inputs.map((i) => i.key).join()) bad.push(`${id}: inputs`);
+    }
+    for (const id of Object.keys(FILES)) if (!WFS[id]) bad.push(`${id}: a file with no simulation`);
+    return bad.join("; ") || "ok";
+  }
+
+  let S;
+  function fresh() {
+    return {
+      t: 0, runs: [], tasks: [], policyEpoch: 3, rr: 0, gpu: {},
+      servers: { A: { node: "superflowd-a", up: true, downAt: null }, B: { node: "superflowd-b", up: true, downAt: null } },
+      workers: {
+        "hello-1": { pool: "default", ns: ["com.example.hello"], accel: "none", gpus: 0, memoryMb: 4096, slots: 4, enabled: true, bug: false },
+        "shop-1": { pool: "shop", ns: ["com.example.shop"], accel: "none", gpus: 0, memoryMb: 8192, slots: 4, enabled: true, bug: false },
+        "pay-1": { pool: "payments", ns: ["com.example.pay"], accel: "none", gpus: 0, memoryMb: 4096, slots: 4, enabled: true, bug: false },
+        "gpu-1": { pool: "gpu", ns: ["com.example.art", "com.example.vision", "com.example.ml"], accel: "nvidia", gpus: 2, memoryMb: 32768, slots: 2, enabled: true, bug: false },
+      },
+    };
+  }
+  const uuid = () => "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); });
+  const upServers = () => Object.keys(S.servers).filter((k) => S.servers[k].up);
+  const stepDef = (run, id) => WFS[run.wf].steps[id];
+  const fmt = (o) => JSON.stringify(o).replace(/"slept":(\d+)(?=[,}])/, '"slept":$1.0');
+
+  function ev(run, type, text) { run.events.push({ off: run.offset++, t: S.t - run.t0, epoch: run.epoch, type, text }); run.changed = true; }
+  function note(run, text) { run.events.push({ note: true, t: S.t - run.t0, text }); run.changed = true; }
+  function results(run) { const r = {}; for (const [k, v] of Object.entries(run.st)) if (v.status === "completed") r[k] = v.result; return r; }
+
+  function qualifies(w, task) {
+    const d = WFS[task.wf].steps[task.step];
+    if (!w.ns.some((n) => d.type.startsWith(n + "."))) return false;
+    const r = d.requires;
+    if (r && (w.accel !== r.accelerator || w.gpus < r.gpu || w.memoryMb < r.memory_mb)) return false;
+    return true;
+  }
+  function eligiblePools(task) {
+    const pools = {};
+    for (const [id, w] of Object.entries(S.workers)) (pools[w.pool] = pools[w.pool] || []).push(w);
+    return Object.keys(pools).filter((p) => { const en = pools[p].filter((w) => w.enabled); return en.length > 0 && en.every((w) => qualifies(w, task)); });
+  }
+
+  function startRun(wf, input) {
+    const ups = upServers();
+    if (!ups.length) return { error: "connection refused: no server is up at " + BASE };
+    const holder = ups[S.rr++ % ups.length];
+    const run = { id: uuid(), wf, input, status: "RUNNING", holder, epoch: 0, events: [], offset: 0, level: 0, levelStarted: false,
+      started: false, st: {}, t0: S.t, cancelReq: false, lapsedNoted: false, changed: true };
+    S.runs.unshift(run);
+    return { run };
+  }
+
+  function enqueue(run, step, attempt) {
+    const task = { id: uuid(), run: run.id, wf: run.wf, step, attempt, state: "ready", worker: null, since: S.t, startedAt: null, progress: [], sent: 0, ok: true };
+    S.tasks.push(task);
+    return task.id;
+  }
+
+  const leasedTo = (wid) => S.tasks.filter((t) => t.state === "leased" && t.worker === wid);
+  function freeGpus(wid) {
+    const taken = new Set(leasedTo(wid).flatMap((t) => t.gpus || []));
+    return [...Array(S.workers[wid].gpus).keys()].filter((g) => !taken.has(g));
+  }
+  // Mock behaviour: a GPU's load, memory and temperature move toward what the step holding it asks of it, with a
+  // little noise, and fall back when it is free. superflowd has no such figures; a real worker's own exporter would.
+  function gpuTick() {
+    for (const [id, w] of Object.entries(S.workers)) {
+      if (!w.gpus) continue;
+      const devices = S.gpu[id] = S.gpu[id] || Array.from({ length: w.gpus }, () => ({ util: 0, mem: 0.3, temp: 34, hist: [] }));
+      devices.forEach((g, k) => {
+        const t = leasedTo(id).find((x) => (x.gpus || []).includes(k));
+        const [load, mem] = t ? WFS[t.wf].steps[t.step].gpuLoad || [80, 8] : [0, 0.3];
+        const noise = t ? (Math.random() - 0.5) * 6 : Math.random() * 1.5;
+        g.util += (Math.max(0, Math.min(100, load + noise)) - g.util) * 0.45;
+        g.mem += (mem - g.mem) * 0.35;
+        g.temp += (34 + g.util * 0.42 - g.temp) * 0.06;
+        g.hist.push(g.util);
+        if (g.hist.length > 48) g.hist.shift();
+      });
+    }
+  }
+  function workerTick() {
+    const anyUp = upServers().length > 0;
+    for (const [wid, w] of Object.entries(S.workers)) {
+      const mine = S.tasks.filter((t) => t.state === "leased" && t.worker === wid);
+      for (const t of mine) {
+        const run = S.runs.find((r) => r.id === t.run), d = WFS[t.wf].steps[t.step];
+        const dur = d.dur(run.input), el = S.t - t.startedAt, lines = d.progress ? d.progress(run.input) : [];
+        const flaky = !!d.failFirst && t.attempt <= d.failFirst;
+        if ((w.bug || flaky) && el >= Math.min(0.3, dur)) { t.state = "done"; t.ok = false; t.error = w.bug ? null : d.failWith; continue; }
+        const due = Math.min(lines.length, Math.floor((el / dur) * lines.length + 1e-9));
+        while (t.sent < due) t.progress.push(lines[t.sent++]);
+        if (el >= dur) { while (t.sent < lines.length) t.progress.push(lines[t.sent++]); t.state = "done"; t.ok = true; }
+      }
+      if (!anyUp || !w.enabled) continue;
+      let busy = S.tasks.filter((t) => t.state === "leased" && t.worker === wid).length;
+      const ready = S.tasks.filter((t) => t.state === "ready").sort((a, b) => a.since - b.since);
+      for (const t of ready) {
+        if (busy >= w.slots) break;
+        if (!eligiblePools(t).includes(w.pool) || !qualifies(w, t)) continue;
+        const need = (WFS[t.wf].steps[t.step].requires || {}).gpu || 0, free = freeGpus(wid);
+        if (need > free.length) continue;                       // its GPUs are taken: the task waits in the pool
+        t.gpus = free.slice(0, need);
+        t.state = "leased"; t.worker = wid; t.startedAt = S.t; busy++;
+      }
+    }
+  }
+
+  function settleInFlight(run, server) {
+    for (const id of WFS[run.wf].levels[run.level] || []) {
+      const st = run.st[id];
+      if (!st || st.status !== "running") continue;
+      const d = stepDef(run, id);
+      if (d.on === "worker") { note(run, `${id}: its task is still leased to a worker, so server ${server} adopts it rather than run it again`); continue; }
+      if (d.on === "child") { note(run, `${id}: its child runs go on under their own leases; server ${server} finds each again and waits on it`); continue; }
+      if (d.idem) { st.status = "pending"; note(run, `${id}: requested with no outcome, and idempotent, so it runs again`); }
+      else {
+        st.status = "failed";
+        ev(run, "activity_failed", `${id}  attempt ${st.attempt}: outcome unknown (its server stopped mid-step; the step is not idempotent)  willRetry=false`);
+        ev(run, "execution_failed", `${id}: outcome unknown`);
+        run.status = "FAILED"; run.endedAt = S.t;
+      }
+    }
+  }
+
+  function takeoverCheck(run) {
+    const srv = S.servers[run.holder], down = S.t - srv.downAt;
+    if (!run.lapsedNoted && down >= LEASE_TTL) { run.lapsedNoted = true; note(run, `the lease (epoch ${run.epoch}) lapsed: server ${run.holder} stopped renewing it`); }
+    if (down < TAKEOVER) return;
+    const ups = upServers();
+    if (!ups.length) return;
+    const from = run.holder;
+    run.holder = ups[0]; run.epoch += 1; run.lapsedNoted = false;
+    note(run, `server ${run.holder}'s scanner took the run over from ${from} at epoch ${run.epoch} and folded its ${run.offset} events`);
+    settleInFlight(run, run.holder);
+  }
+
+  function advance(run) {
+    const W = WFS[run.wf];
+    if (run.cancelReq) {
+      const kids = S.runs.filter((k) => k.parent === run.id && k.status === "RUNNING");
+      if (!run.cancelNoted) {
+        run.cancelNoted = true;
+        ev(run, "cancel_requested", `requestedBy=${run.cancelBy || "console"}`);
+        for (const k of kids) { k.cancelReq = true; k.cancelBy = "parent"; }
+      }
+      if (kids.length) return;                                    // its child runs are cancelled first
+      for (const t of S.tasks) if (t.run === run.id && (t.state === "ready" || t.state === "leased")) t.state = "withdrawn";
+      ev(run, "execution_cancelled", "cancelled");
+      run.status = "CANCELLED"; run.endedAt = S.t; run.cancelReq = false; run.cancelNoted = false;
+      return;
+    }
+    if (!run.started) { run.started = true; ev(run, "execution_started", `started ${run.wf} ${fmt(run.input)}`); return; }
+    if (run.level >= W.levels.length) { ev(run, "execution_completed", "COMPLETED"); run.status = "COMPLETED"; run.endedAt = S.t; return; }
+    const lvl = W.levels[run.level];
+    if (!run.levelStarted) { run.levelStarted = true; ev(run, "batch_started", `batch ${run.level}`); return; }
+    for (const id of lvl) {
+      const st = run.st[id] = run.st[id] || { status: "pending", attempt: 0 };
+      const d = W.steps[id];
+      if (st.status === "pending" || (st.status === "wait" && S.t >= st.retryAt)) {
+        st.attempt += 1; st.status = "running"; st.at = S.t; st.prog = 0;
+        ev(run, "activity_requested", `${id}  attempt ${st.attempt}`);
+        if (d.on === "child") {
+          st.items = d.children(run.input, results(run)); st.kids = []; st.ended = 0; st.next = 0;
+          ev(run, "activity_progress", `${id}  ${st.items.length} children of ${d.child}, at most ${d.maxParallel(run.input)} at a time (${d.onChildFailure})`);
+          continue;
+        }
+        st.task = d.on === "worker" ? enqueue(run, id, st.attempt) : null;
+        continue;
+      }
+      if (st.status !== "running") continue;
+      if (d.on === "child") { fanOut(run, id, st, d); continue; }
+      const el = S.t - st.at;
+      if (d.on === "server") {
+        const dur = d.dur(run.input);
+        if (d.sleep) while (st.prog < Math.min(Math.floor(el), Math.floor(dur) - 1)) { st.prog++; ev(run, "activity_progress", `${id}  sleeping, ${Math.round(dur - st.prog)} s left`); }
+        if (el >= dur) complete(run, id, d.result(run.input, results(run)));
+      } else {
+        const task = S.tasks.find((t) => t.id === st.task);
+        while (task.progress.length) ev(run, "activity_progress", `${id}  ${task.progress.shift()}`);
+        if (task.state === "done") {
+          if (task.ok) complete(run, id, d.result(run.input, results(run)));
+          else fail(run, id, st, task.error || `RuntimeError: ${id} failed (the worker's steps are set to fail)`);
+        } else if (el >= ACTIVITY_TIMEOUT) {
+          task.state = "withdrawn";
+          fail(run, id, st, `timed out after ${ACTIVITY_TIMEOUT} s (steps.timeout)`);
+        }
+      }
+      if (run.status !== "RUNNING") return;
+    }
+    if (lvl.every((id) => run.st[id] && run.st[id].status === "completed")) {
+      ev(run, "batch_completed", `batch ${run.level} completed`); run.level += 1; run.levelStarted = false;
+    }
+  }
+  // builtin.child with a list: a child run for each element, at most maxParallel open; the step ends when all have.
+  function fanOut(run, id, st, d) {
+    const kids = st.kids.map((k) => S.runs.find((r) => r.id === k));
+    for (const k of kids) {
+      if (k.status === "RUNNING" || k.counted) continue;
+      k.counted = true; st.ended += 1;
+      ev(run, "activity_progress", `${id}  child ${k.id} (item ${k.item}) ${k.status.toLowerCase()}: ${st.ended} of ${st.items.length} ended`);
+    }
+    const open = kids.filter((k) => k.status === "RUNNING").length;
+    if (st.next < st.items.length && open < d.maxParallel(run.input) && upServers().length) {
+      const kid = startRun(d.child, st.items[st.next]).run;
+      kid.parent = run.id; kid.parentStep = id; kid.item = st.next++;
+      st.kids.push(kid.id);
+      ev(run, "activity_progress", `${id}  started child ${kid.id} (${d.child})`);
+      return;
+    }
+    if (st.ended === st.items.length) {
+      const done = kids.filter((k) => k.status === "COMPLETED").length;
+      complete(run, id, { count: st.items.length, completed: done, failed: st.items.length - done });
+    }
+  }
+  function complete(run, id, result) { const st = run.st[id]; st.status = "completed"; st.result = result; ev(run, "activity_completed", `${id}  completed ${fmt(result)}`); }
+  function fail(run, id, st, error) {
+    const willRetry = st.attempt < 3;
+    ev(run, "activity_failed", `${id}  attempt ${st.attempt}: ${error}  willRetry=${willRetry}`);
+    if (willRetry) { st.status = "wait"; st.retryAt = S.t + (st.attempt === 1 ? 0.5 : 1); }
+    else { st.status = "failed"; ev(run, "execution_failed", `${id} failed after 3 attempts`); run.status = "FAILED"; run.endedAt = S.t; }
+  }
+
+  function tick() {
+    S.t += TICK;
+    workerTick();
+    gpuTick();
+    for (const run of S.runs) {
+      if (run.status !== "RUNNING") continue;
+      if (S.servers[run.holder].up) advance(run); else takeoverCheck(run);
+    }
+  }
+
+  // ---------- actions ----------
+  let selected = null, view = "runs", same = { label: "", text: "" };
+  function setSame(label, text) { same = { label, text }; $("sameLabel").textContent = label; $("sameAs").textContent = text; }
+  const auth = '-H "Authorization: Bearer $SUPERFLOWD_API_KEY"';
+  function showRunCommands(run) {
+    setSame("Follow this run, on a real server",
+      `superflowctl events ${run.id} --follow\ncurl -N ${auth} "${BASE}/executions/${run.id}/events?after=-1"\nsuperflowctl get ${run.id}        # the execution view` +
+      (run.parent || Object.values(WFS[run.wf].steps).some((d) => d.on === "child")
+        ? `\nsuperflowctl children ${run.parent || run.id}   # ${run.parent ? "its parent's" : "its"} child runs\nsuperflowctl lineage ${run.id}    # the whole tree of runs it is in` : ""));
+  }
+
+  function readInputs() {
+    const wf = $("wf").value, out = {};
+    for (const i of WFS[wf].inputs) out[i.key] = $("in-" + i.key).value;
+    return { wf, input: out };
+  }
+  function renderInputs() {
+    const wf = $("wf").value;
+    $("inputs").innerHTML = WFS[wf].inputs.map((i) => i.choices
+      ? `<div class="field"><label for="in-${i.key}">${i.key}</label><select id="in-${i.key}">${i.choices.map((c) => `<option${c === i.def ? " selected" : ""}>${c}</option>`).join("")}</select></div>`
+      : `<div class="field"><label for="in-${i.key}">${i.key}</label><input id="in-${i.key}" value="${esc(i.def)}"></div>`).join("");
+  }
+  $("wf").addEventListener("change", renderInputs);
+  let nodeShown = "server:A";
+  const nodeCommands = () => setSame("Same as, on a real server",
+    `superflowd check                        # reads the config and every workflow, and says what it understood\nsuperflowd worker list                  # the registry, and its policy epoch\nsuperflowctl info                       # the server, its version, the workers`);
+  let wfShown = $("wf").value;
+  $("wf").addEventListener("change", () => { wfShown = $("wf").value; });
+  const wfCommands = () => setSame("Same as, on a real server",
+    `superflowd check                        # reads every workflow file as the server will, and says what is wrong\nsuperflowctl workflows                  # the workflows the server has loaded\nsuperflowctl start ${wfShown} --wait`);
+  $("startForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const { wf, input } = readInputs();
+    const argv = Object.entries(input).map(([k, v]) => ` --input ${k}=${/[\s"'$]/.test(v) ? "'" + v.replace(/'/g, "'\\''") + "'" : v}`).join("");
+    const body = JSON.stringify({ configuration: input });
+    setSame("Same as, on a real server", `superflowctl start ${wf}${argv} --wait\ncurl -s ${auth} -H 'content-type: application/json' \\\n  -d '${body.replace(/'/g, "'\\''")}' ${BASE}/workflows/${wf}/executions`);
+    for (const i of WFS[wf].inputs) {
+      if (i.max && input[i.key].length > i.max) { msg(`400 {"status": 400, "error": "${i.key} is at most ${i.max} characters", "input": "${i.key}"}`, "err"); return; }
+    }
+    const r = startRun(wf, input);
+    if (r.error) { msg(r.error, "err"); return; }
+    msg(`202 · started ${wf} ${r.run.id} on server ${r.run.holder}`, "ok");
+    selected = r.run.id; render(true);
+  });
+  function msg(text, kind) { const m = $("formMsg"); m.textContent = text; m.className = "msg" + (kind ? " " + kind : ""); }
+
+  $("app").addEventListener("click", (e) => {
+    const row = e.target.closest("tr[data-run]");
+    if (row) { selected = row.dataset.run; const run = S.runs.find((r) => r.id === selected); if (run) showRunCommands(run); render(true); return; }
+    const node = e.target.closest("[data-node]");
+    if (node) { nodeShown = node.dataset.node; nodeCommands(); render(true); return; }
+    const pick = e.target.closest("[data-wf]");
+    if (pick) { wfShown = pick.dataset.wf; wfCommands(); render(true); return; }
+    const b = e.target.closest("[data-act]");
+    if (!b) return;
+    const act = b.dataset.act, arg = b.dataset.arg;
+    const run = S.runs.find((r) => r.id === selected);
+    if (act === "cancel" && run) {
+      setSame("Same as, on a real server", `superflowctl cancel ${run.id}\ncurl -s -X POST ${auth} ${BASE}/executions/${run.id}/cancel`);
+      if (run.status === "RUNNING") { run.cancelReq = true; detailMsg("202 · the cancel is recorded; it lands at the run's next safe point", "ok"); }
+    }
+    if (act === "retry" && run) {
+      setSame("Same as, on a real server", `superflowctl retry ${run.id} --wait\ncurl -s -X POST ${auth} ${BASE}/executions/${run.id}/retry`);
+      if (run.status !== "FAILED") { detailMsg(`409 · only a failed run can be retried (this one is ${run.status.toLowerCase()})`, "err"); }
+      else if (S.tasks.some((t) => t.run === run.id && t.state === "leased")) { detailMsg("409 · a worker still holds a task of this run; try again once it has stopped", "err"); }
+      else {
+        const ups = upServers();
+        if (!ups.length) { detailMsg("connection refused: no server is up", "err"); }
+        else {
+          run.status = "RUNNING"; run.holder = ups[0]; run.endedAt = null;
+          ev(run, "execution_retried", "requestedBy=console");
+          for (const st of Object.values(run.st)) if (st.status === "failed") { st.status = "pending"; st.attempt = 0; }
+          detailMsg("202 · retried in place: completed steps keep their results", "ok");
+        }
+      }
+    }
+    if (act === "usewf") { $("wf").value = wfShown; renderInputs(); $("vt-runs").click(); return; }
+    if (act === "enable") {
+      const w = S.workers[arg]; w.enabled = !w.enabled; S.policyEpoch += 1;
+      setSame("Same as, on a real server", `superflowd worker ${w.enabled ? "enable" : "disable"} ${arg}     # the policy epoch becomes ${S.policyEpoch}\nsuperflowd worker list\nsuperflowd queue`);
+    }
+    if (act === "bug") {
+      const w = S.workers[arg]; w.bug = !w.bug;
+      setSame("Simulation only", `# ${arg}'s steps now ${w.bug ? "raise an exception, as a bug in your step code would" : "succeed again"}.\n# The server retries each failed attempt (3 in all), then fails the run; fix the code, then:\nsuperflowctl retry <execution>`);
+    }
+    if (act === "server") {
+      const s = S.servers[arg];
+      if (s.up) { s.up = false; s.downAt = S.t; setSame("Same as, on a real server", `sudo systemctl stop superflowd          # on ${s.node}\nkubectl delete pod <the server's pod>   # on Kubernetes`); }
+      else {
+        s.up = true;
+        for (const run of S.runs) if (run.status === "RUNNING" && run.holder === arg && S.t - s.downAt >= LEASE_TTL) {
+          run.epoch += 1; run.lapsedNoted = false; note(run, `server ${arg} started again and took the run back at epoch ${run.epoch}`); settleInFlight(run, arg);
+        }
+        s.downAt = null;
+        setSame("Same as, on a real server", `sudo systemctl start superflowd         # on ${s.node}\nsuperflowctl health --wait 60s`);
+      }
+    }
+    render(true);
+  });
+  $("app").addEventListener("keydown", (e) => {
+    const row = e.target.closest && e.target.closest("tr[data-run]");
+    if (row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); row.click(); }
+  });
+  let dMsg = { text: "", kind: "", run: null };
+  function detailMsg(text, kind) { dMsg = { text, kind, run: selected }; }
+
+  const views = [...document.querySelectorAll(".rail [role=tab]:not([hidden])")];   // a hidden tab is not offered
+  tabset(views, (b) => {
+    view = b.dataset.view;
+    if (view === "queue") setSame("Same as, on a real server", `superflowd queue\nsuperflowd worker list\ncurl -s ${auth} ${BASE}/queue`);
+    if (view === "cluster") setSame("Same as, on a real server", `superflowctl info                 # the server, its version, the workers\nsuperflowctl health --wait 60s\ncurl -s ${BASE}/actuator/prometheus | grep outbox_shards_owned`);
+    if (view === "runs") { const run = S.runs.find((r) => r.id === selected); if (run) showRunCommands(run); }
+    if (view === "wf") wfCommands();
+    if (view === "nodes") nodeCommands();
+    render(true);
+  });
+
+  // ---------- rendering ----------
+  const sigs = {};
+  function put(id, sig, html) { if (sigs[id] === sig) return false; sigs[id] = sig; $(id).innerHTML = html; return true; }
+  const KIND = { activity_requested: "req", activity_completed: "done", activity_failed: "fail", batch_started: "batch", batch_completed: "batch",
+    activity_progress: "prog", execution_started: "end", execution_completed: "end", execution_failed: "fail", execution_cancelled: "end",
+    cancel_requested: "fail", execution_retried: "req" };
+  const short = (id) => id.slice(0, 8);
+  function runWaiting(run) {
+    return run.status === "RUNNING" && S.tasks.some((t) => t.run === run.id && t.state === "ready" && eligiblePools(t).length === 0);
+  }
+
+  function render(force) {
+    $("clock").textContent = `t = ${S.t.toFixed(1)} s`;
+    const ups = upServers();
+    const gpuAll = Object.values(S.workers).reduce((n, w) => n + w.gpus, 0);
+    const gpuBusy = S.tasks.filter((t) => t.state === "leased").reduce((n, t) => n + (t.gpus ? t.gpus.length : 0), 0);
+    put("health", ups.join() + Object.values(S.workers).map((w) => w.enabled).join() + gpuBusy,
+      Object.keys(S.servers).map((k) => `<span><i class="${S.servers[k].up ? "" : "down"}"></i>server ${k}</span>`).join("") +
+      `<span>${Object.values(S.workers).filter((w) => w.enabled).length} of ${Object.keys(S.workers).length} workers enabled</span>` +
+      `<span>${gpuBusy} of ${gpuAll} GPUs busy</span>`);
+    $("cnt-runs").textContent = S.runs.filter((r) => r.status === "RUNNING").length;
+    const unmatched = S.tasks.filter((t) => t.state === "ready" && eligiblePools(t).length === 0);
+    const qc = $("cnt-queue"); qc.textContent = S.tasks.filter((t) => t.state === "ready" || t.state === "leased").length; qc.classList.toggle("alert", unmatched.length > 0);
+    const cc = $("cnt-cluster"); cc.textContent = ups.length; cc.classList.toggle("alert", ups.length < 2);
+
+    if (view === "runs") renderRuns();
+    if (view === "queue") renderQueue(unmatched);
+    if (view === "cluster") renderCluster();
+    if (view === "wf") renderWorkflows();
+    if (view === "nodes") renderNodes();
+  }
+
+  function renderNodes() {
+    put("nodePick", nodeShown, nodeGroups().map(([name, nodes]) => `<span class="grp">${name}</span>` +
+      nodes.map(([key, label]) => `<button type="button" data-node="${key}" aria-pressed="${key === nodeShown}">${label}</button>`).join("")).join(""));
+    const [kind, id, g] = nodeShown.split(":");
+    const text = kind === "server" ? serverYaml(id) : kind === "worker" ? workerText(id) : gpuText(id, Number(g));
+    $("nodePath").textContent = kind === "server" ? `/etc/superflowd/superflowd.yaml on ${S.servers[id].node}`
+      : kind === "worker" ? `${id}: its registry entry, its certificate, its process` : `GPU ${g} of ${id}`;
+    put("nodeText", text, shade(text));
+  }
+
+  function renderWorkflows() {
+    put("wfPick", wfShown, WF_GROUPS.map(([name, ids]) => `<span class="grp">${name}</span>` +
+      ids.map((id) => `<button type="button" data-wf="${id}" aria-pressed="${id === wfShown}">${id}</button>`).join("")).join(""));
+    if (put("wfJson", wfShown, tint(pretty(FILES[wfShown], "")))) $("wfPath").textContent = `/etc/superflowd/workflows/${wfShown}.json`;
+  }
+
+  function renderRuns() {
+    const rows = S.runs.filter((r) => !r.parent).flatMap((r) => [r, ...S.runs.filter((k) => k.parent === r.id).sort((x, y) => x.item - y.item)]).map((r) => {
+      const W = WFS[r.wf], total = Object.keys(W.steps).length, done = Object.values(r.st).filter((s) => s.status === "completed").length;
+      const status = runWaiting(r) ? "WAITING" : r.status;
+      return { r, total, done, status };
+    });
+    put("runsBody", (selected || "") + rows.map((x) => x.r.id + x.status + x.r.holder + x.done).join("|"),
+      rows.length ? rows.map(({ r, total, done, status }) => `<tr data-run="${r.id}" class="${r.id === selected ? "sel" : ""}" tabindex="0">
+        <td class="mono">${short(r.id)}</td><td>${r.parent ? `<span class="kid" title="a child run">↳</span>${r.wf} <span class="mono kidno">[${r.item}]</span>` : r.wf}</td><td><span class="pill p-${status}">${status === "WAITING" ? "WAITING · unmatched" : status}</span></td>
+        <td>${r.status === "RUNNING" ? (S.servers[r.holder].up ? "server " + r.holder : `<span style="color:var(--bad)">server ${r.holder} (stopped)</span>`) : "–"}</td>
+        <td class="mono">${done}/${total}</td><td class="mono">t+${r.t0.toFixed(1)} s</td></tr>`).join("")
+        : `<tr class="empty"><td colspan="6">No executions yet. Start one above.</td></tr>`);
+
+    const run = S.runs.find((r) => r.id === selected);
+    if (!run) { put("detail", "none", `<div class="detail-head"><span class="meta">Select an execution to see its steps and its event log.</span></div>`); return; }
+    const W = WFS[run.wf];
+    const headSig = [run.id, run.status, run.holder, run.epoch, S.servers[run.holder].up, runWaiting(run), dMsg.run === run.id ? dMsg.text : ""].join("|");
+    const head = `<div class="detail-head"><span class="rid">${run.id}</span>
+        <span class="pill p-${runWaiting(run) ? "WAITING" : run.status}">${runWaiting(run) ? "WAITING" : run.status}</span>
+        <span class="meta">${run.wf} · lease epoch ${run.epoch}${run.status === "RUNNING" ? " · held by server " + run.holder : ""}${run.parent ? ` · child of ${short(run.parent)} (${run.parentStep}[${run.item}])` : ""}</span>
+        <span class="acts"><button class="btn ghost" type="button" data-act="cancel" ${run.status === "RUNNING" ? "" : "disabled"}>Cancel</button>
+        <button class="btn ghost" type="button" data-act="retry" ${run.status === "FAILED" ? "" : "disabled"}>Retry</button></span></div>
+        ${dMsg.run === run.id && dMsg.text ? `<p class="msg ${dMsg.kind}" style="margin:8px 12px 0">${esc(dMsg.text)}</p>` : ""}`;
+    const dag = `<div class="dag">${W.levels.map((lvl, k) => `${k ? '<span class="lvl-arrow" aria-hidden="true">→</span>' : ""}<div class="lvl"><span>level ${k}</span>${lvl.map((id) => {
+        const st = run.st[id], d = W.steps[id];
+        const cls = !st ? "" : st.status;
+        const where = d.on === "server" ? "server" : d.on === "child" ? `one ${d.child} run for each` : "worker";
+        const what = !st ? "pending" : st.status === "running" ? (d.on === "child" ? `${st.ended} of ${st.items.length} children ended` : `running · attempt ${st.attempt}`) : st.status === "wait" ? `retrying after attempt ${st.attempt}` :
+          st.status === "completed" ? `completed${st.attempt > 1 ? " · attempt " + st.attempt : ""}` : st.status === "failed" ? `failed · attempt ${st.attempt}` : "pending";
+        const gpu = d.requires ? ` · ${d.requires.gpu} GPU${d.requires.gpu > 1 ? "s" : ""}` : "";
+        return `<div class="chip ${cls}"><b>${id}</b><small>${what}</small><small>${d.type} · ${where}${gpu}</small></div>`;
+      }).join("")}</div>`).join("")}</div>`;
+    const sig = headSig + "#" + run.events.length;
+    if (sigs.detail !== sig) {
+      const old = $("detail").querySelector(".evlog");
+      const atBottom = !old || old.scrollTop + old.clientHeight >= old.scrollHeight - 12;
+      const keep = old ? old.scrollTop : 0;
+      sigs.detail = sig;
+      $("detail").innerHTML = head + dag + `<ol class="evlog" aria-label="Event log">${run.events.map((e) => e.note
+        ? `<li class="note"><span class="o"></span><span class="x">${esc(e.text)}</span></li>`
+        : `<li><span class="o">${e.off}</span><span class="tm">+${e.t.toFixed(1)}s</span><span class="ep">ep ${e.epoch}</span><span class="ty ${KIND[e.type] || ""}">${e.type}</span><span class="x" data-ty="${e.type}">${esc(e.text)}</span></li>`).join("")}</ol>`;
+      const log = $("detail").querySelector(".evlog");
+      log.scrollTop = atBottom ? log.scrollHeight : keep;
+    }
+  }
+
+  function renderQueue(unmatched) {
+    $("qInfo").innerHTML = `Policy epoch <b>${S.policyEpoch}</b>. A ready task waits for a pool whose every enabled worker may run it, and a GPU step for free GPUs there; an attempt waits at most ${ACTIVITY_TIMEOUT} s (<code>steps.timeout</code>) before it fails as timed out.`;
+    const pools = {};
+    for (const w of Object.values(S.workers)) pools[w.pool] = { ready: 0, leased: 0, oldest: null };
+    pools["(none: unmatched)"] = { ready: 0, leased: 0, oldest: null };
+    for (const t of S.tasks) {
+      if (t.state === "leased") { pools[S.workers[t.worker].pool].leased++; continue; }
+      if (t.state !== "ready") continue;
+      const ps = eligiblePools(t), p = pools[ps[0] || "(none: unmatched)"];
+      p.ready++; const age = S.t - t.since; p.oldest = Math.max(p.oldest || 0, age);
+    }
+    $("poolsBody").innerHTML = Object.entries(pools).map(([p, v]) => `<tr><td class="mono">${p}</td><td class="mono">${v.ready}</td><td class="mono">${v.leased}</td><td class="mono">${v.oldest === null ? "–" : v.oldest.toFixed(1) + " s"}</td></tr>`).join("");
+    $("unmatchedBody").innerHTML = unmatched.length ? unmatched.map((t) => `<tr><td class="mono">${short(t.id)}</td><td>${t.step} <span class="mono" style="color:var(--muted)">(${short(t.run)})</span></td><td class="mono">${reqText(WFS[t.wf].steps[t.step].requires) || "–"}</td><td class="mono">${(S.t - t.since).toFixed(0)} s</td></tr>`).join("")
+      : `<tr class="empty"><td colspan="4">None: every ready task has a pool that may run it.</td></tr>`;
+    put("regBody", JSON.stringify(Object.values(S.workers).map((w) => [w.enabled, w.bug])) + S.tasks.filter((t) => t.state === "leased").map((t) => t.worker).join(),
+      Object.entries(S.workers).map(([id, w]) => {
+        const busy = S.tasks.filter((t) => t.state === "leased" && t.worker === id).length;
+        return `<tr><td class="mono">${id}</td><td class="mono">${w.pool}</td><td>${w.accel === "none" ? "cpu" : w.accel + " × " + w.gpus}, ${w.memoryMb} MB</td><td class="mono">${w.ns.join(", ")}</td>
+          <td class="mono">${busy}/${w.slots}${w.gpus ? ` · ${w.gpus - freeGpus(id).length}/${w.gpus} GPUs` : ""}</td>
+          <td><button class="toggle" type="button" data-act="enable" data-arg="${id}" aria-pressed="${w.enabled}">${w.enabled ? "enabled" : "disabled"}</button></td>
+          <td><button class="toggle bug" type="button" data-act="bug" data-arg="${id}" aria-pressed="${w.bug}">${w.bug ? "fail" : "succeed"}</button></td></tr>`;
+      }).join(""));
+  }
+
+  function renderCluster() {
+    const ups = upServers();
+    const shardsOf = (k) => {
+      const s = S.servers[k];
+      if (!s.up) return 0;
+      const others = Object.keys(S.servers).filter((o) => o !== k);
+      const othersHolding = others.filter((o) => S.servers[o].up || S.t - S.servers[o].downAt < TAKEOVER).length;
+      return othersHolding ? 128 : 256;
+    };
+    const sig = Object.keys(S.servers).map((k) => [S.servers[k].up, shardsOf(k), S.runs.filter((r) => r.status === "RUNNING" && r.holder === k).length]).join("|");
+    put("serverCards", sig, Object.entries(S.servers).map(([k, s]) => {
+      const held = S.runs.filter((r) => r.status === "RUNNING" && r.holder === k).length;
+      return `<div class="card ${s.up ? "up" : "down"}"><div class="row"><b>server ${k}</b>
+        <button class="btn ${s.up ? "danger" : "go"}" type="button" data-act="server" data-arg="${k}">${s.up ? "Stop" : "Start"}</button></div>
+        <span class="sub">node ${s.node} · API :7700 · poll API :7443</span>
+        <span class="state">${s.up ? "up" : "stopped"} · drives ${held} running execution${held === 1 ? "" : "s"} · owns ${shardsOf(k)} of 256 shards</span>
+        <span class="count-down" id="cd-${k}"></span></div>`;
+    }).join(""));
+    for (const [k, s] of Object.entries(S.servers)) {
+      const el = $("cd-" + k); if (!el) continue;
+      if (s.up) { el.textContent = ""; continue; }
+      const down = S.t - s.downAt, held = S.runs.filter((r) => r.status === "RUNNING" && r.holder === k).length;
+      el.textContent = !held ? "nothing left to take over" : down < LEASE_TTL ? `its leases lapse in ${(LEASE_TTL - down).toFixed(1)} s` : ups.length ? `taken over in ${Math.max(0, TAKEOVER - down).toFixed(1)} s` : "no server is up to take over";
+    }
+    put("workerCards", JSON.stringify(Object.values(S.workers).map((w) => w.enabled)) + S.tasks.filter((t) => t.state === "leased").map((t) => t.worker + t.step).join(),
+      Object.entries(S.workers).map(([id, w]) => {
+        const running = S.tasks.filter((t) => t.state === "leased" && t.worker === id).map((t) => t.step);
+        return `<div class="card"><div class="row"><b>${id}</b><span class="pill ${w.enabled ? "p-COMPLETED" : "p-CANCELLED"}">${w.enabled ? "enabled" : "disabled"}</span></div>
+          <span class="sub">pool ${w.pool} · ${w.accel === "none" ? "cpu" : w.accel + ", " + w.gpus + " GPU" + (w.gpus === 1 ? "" : "s")} · ${w.slots} slot${w.slots === 1 ? "" : "s"}</span>
+          <span class="state">${!w.enabled ? "claims nothing while disabled" : running.length ? "running " + running.join(", ") : "long-polling, nothing to claim"}</span></div>`;
+      }).join(""));
+
+    // each GPU of each worker that has any: idle, or held by a step for as long as the step runs; its mock figures
+    $("gpuCards").innerHTML = Object.entries(S.workers).filter(([, w]) => w.gpus).flatMap(([id, w]) => (S.gpu[id] || []).map((g, k) => {
+      const t = leasedTo(id).find((x) => (x.gpus || []).includes(k));
+      const line = g.hist.map((v, n) => `${n * 2},${(23 - v * 0.22).toFixed(1)}`).join(" ");
+      const stats = `<div class="stats"><span><b>${Math.round(g.util)}%</b> load</span><span><b>${g.mem.toFixed(1)}</b> of ${GPU_GB} GB</span><span><b>${Math.round(g.temp)}</b> °C</span>
+          <svg viewBox="0 0 96 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="${line}"/></svg></div>`;
+      if (!t) {
+        return `<div class="gpu ${w.enabled ? "" : "off"}"><div class="row"><b>${id} · GPU ${k}</b><span class="pill p-CANCELLED">${w.enabled ? "idle" : "off"}</span></div>
+          <span class="what">${w.enabled ? "free: the next GPU step in its pool takes it" : "its worker is disabled, so it claims nothing"}</span><div class="bar"><i style="width:0"></i></div>${stats}</div>`;
+      }
+      const run = S.runs.find((r) => r.id === t.run), d = WFS[t.wf].steps[t.step];
+      const pct = Math.min(100, Math.round(100 * (S.t - t.startedAt) / d.dur(run.input)));
+      return `<div class="gpu busy"><div class="row"><b>${id} · GPU ${k}</b><span class="pill p-RUNNING">busy</span></div>
+        <span class="what">${t.step} of ${t.wf} <span class="mono">(${short(t.run)})</span> · ${pct}% of the step</span><div class="bar"><i style="width:${pct}%"></i></div>${stats}</div>`;
+    })).join("");
+  }
+
+  // ---------- boot: a realistic working state, then live ----------
+  S = fresh();
+  renderInputs();
+  const a = startRun("hello", { name: "Ada" }).run;
+  for (let k = 0; k < 16; k++) tick();
+  startRun("order-batch", { orders: "SO-10482,SO-10483,SO-10484" });
+  for (let k = 0; k < 84; k++) tick();
+  startRun("card-payment", { order: "SO-10482", amount: "1499" });
+  for (let k = 0; k < 40; k++) tick();
+  startRun("product-images", { sku: "KURTA-2041", photos: "4" });
+  for (let k = 0; k < 30; k++) tick();
+  const c = startRun("recommendations", { category: "kurta", epochs: "5" }).run;
+  for (let k = 0; k < 14; k++) tick();
+  selected = c.id;
+  showRunCommands(c);
+  render(true);
+  copier($("sameCopy"), () => [$("sameAs").textContent, $("sameAs")]);
+  copier($("wfCopy"), () => [$("wfJson").textContent, $("wfJson")]);
+  copier($("nodeCopy"), () => [$("nodeText").textContent, $("nodeText")]);
+  $("cnt-nodes").textContent = Object.keys(S.servers).length + Object.keys(S.workers).length;
+  $("cnt-wf").textContent = Object.keys(FILES).length;
+  $("app").dataset.files = filesAgree();
+  setInterval(() => { if (document.hidden) return; tick(); render(false); }, TICK * 1000);
+})();
+</script>
+
+<style>
+html.embed, html.embed body { background: transparent !important; }
+html.embed body::before, html.embed .top, html.embed .side, html.embed .toc-mobile, html.embed footer,
+html.embed main > section:not(#console), html.embed #console > h2, html.embed #console > p,
+html.embed #console > .tries { display: none !important; }
+html.embed .wrap { display: block; max-width: none; padding: 0; }
+html.embed main { max-width: none; }
+html.embed #console { margin: 0; padding: 0 0 4px; border: 0; }
+html.embed .app { margin: 0; }
+</style>
+</html>

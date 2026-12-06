@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>superflowd: multi-step work that finishes, even when a server doesn't</title>
+<meta name="description" content="superflowd runs your business processes step by step (orders, payments, data imports, reports, AI agents) and records every step before it happens. When a server fails halfway, another carries on from the last recorded step. It needs only PostgreSQL.">
+<link rel="icon" href="favicon.svg?v=d0aeb3301a" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@1,400;1,500&display=swap">
+<link rel="stylesheet" href="site.css?v=4131763fc1">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="top" id="top">
+  <div class="wrap top-in">
+    <a class="brand" href="./" aria-label="superflowd home"><i>super</i>flow<span>d</span></a>
+    <span class="ver">1.0.0-dev</span>
+    <nav class="links" aria-label="Sections">
+      <a href="#why">Why superflowd</a>
+      <a href="#how">How it works</a>
+      <a href="#uses">Use cases</a>
+      <a href="#agents">AI agents</a>
+      <a href="#muncher">File Muncher</a>
+      <a href="#security">Security</a>
+      <a href="docs/index.html">Docs</a>
+    </nav>
+    <a class="btn btn-primary btn-sm top-cta" href="#console">Try it live</a>
+    <details class="menu">
+      <summary aria-label="Menu"><span></span><span></span><span></span></summary>
+      <nav aria-label="All sections">
+        <a href="#problem">The problem</a>
+        <a href="#why">Why superflowd</a>
+        <a href="#how">How it works</a>
+        <a href="#uses">Use cases</a>
+        <a href="#console">Try it live</a>
+        <a href="#durable">Never lose work</a>
+        <a href="#agents">AI agents</a>
+        <a href="#muncher">File Muncher</a>
+        <a href="#security">Security and proof</a>
+        <a href="#operate">Running it</a>
+        <a href="#compare">How it compares</a>
+        <a href="#install">Get started</a>
+        <a href="guide/">User guide</a>
+        <a href="docs/index.html">Docs</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ============================== hero ============================== -->
+<section class="hero">
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <p class="eyebrow">Workflow engine · runs on PostgreSQL</p>
+      <h1>Multi-step work that finishes, <em>even when a server doesn't.</em></h1>
+      <p class="lede">Orders, payments, data imports, nightly reports, AI agents: superflowd runs each one step by step,
+        and records every step before it happens. If a machine fails halfway, another picks up from the last recorded
+        step. Nothing is lost, and nothing is quietly done twice.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#console">Try it live</a>
+        <a class="btn btn-ghost" href="#how">See how it works <span aria-hidden="true">→</span></a>
+      </div>
+      <p class="fine try-it"><b>Try the live panel:</b> it is a simulated nightly report. Press
+        <span class="kbd">Crash</span> to stop the server running it, or click a running region to cancel it, and
+        watch the record carry on.</p>
+    </div>
+
+    <div class="demo" id="demo" aria-label="A simulated run that never ends: the round it goes, the child runs it starts, its event log, and the two servers that can hold it">
+      <div class="demo-bar">
+        <span class="demo-title"><span class="dot run" id="demo-dot"></span><span id="demo-name">nightly-report</span> <span class="demo-id" id="demo-id">7c41d9e2</span></span>
+        <span class="tag">simulated</span>
+      </div>
+      <div class="servers">
+        <div class="server" id="srv-a"><b>superflowd-a</b><span id="srv-a-state">standing by</span></div>
+        <div class="server holds" id="srv-b"><b>superflowd-b</b><span id="srv-b-state">running the report</span></div>
+      </div>
+      <div class="round">
+        <div class="loop">
+          <span class="night" title="The run goes round: after wait it starts the next night, in the same log"><span class="again" id="demo-again">↻</span> night <b id="demo-night">13</b></span>
+          <ol class="chain" id="demo-chain" aria-label="The steps of one night, in order">
+            <li class="done" data-step="fetch">fetch</li>
+            <li class="done" data-step="regions">regions</li>
+            <li data-step="publish">publish</li>
+            <li data-step="wait">wait</li>
+          </ol>
+        </div>
+        <div class="kids" id="demo-kids" role="group" aria-label="The child runs that the regions step starts, one for each region">
+          <button class="kid done" type="button" data-region="eu" title="eu: completed" disabled>eu</button>
+          <button class="kid done" type="button" data-region="us" title="us: completed" disabled>us</button>
+          <button class="kid cancelled" type="button" data-region="apac" title="apac: cancelled (deadline passed)" disabled>apac</button>
+          <button class="kid done" type="button" data-region="latam" title="latam: completed" disabled>latam</button>
+          <span class="kids-hint" id="demo-hint" hidden>click a running region to cancel it</span>
+        </div>
+      </div>
+      <ol class="log" id="demo-log" aria-live="off">
+        <li><span class="o">318</span><span class="t">02:00:03</span><span class="e">activity_requested</span><span class="d">regions  attempt 1</span></li>
+        <li><span class="o">319</span><span class="t">02:00:03</span><span class="e">activity_progress</span><span class="d">4 child runs, 2 at a time</span></li>
+        <li><span class="o">320</span><span class="t">02:00:04</span><span class="e">activity_progress</span><span class="d">child eu started</span></li>
+        <li><span class="o">321</span><span class="t">02:00:04</span><span class="e">activity_progress</span><span class="d">child us started</span></li>
+        <li><span class="o">322</span><span class="t">02:00:05</span><span class="e">activity_progress</span><span class="d">child eu completed · 1 of 4</span></li>
+        <li><span class="o">323</span><span class="t">02:00:05</span><span class="e">activity_progress</span><span class="d">child apac started</span></li>
+        <li><span class="o">324</span><span class="t">02:00:06</span><span class="e">activity_progress</span><span class="d">child us completed · 2 of 4</span></li>
+        <li><span class="o">325</span><span class="t">02:00:06</span><span class="e">activity_progress</span><span class="d">child latam started</span></li>
+        <li><span class="o">326</span><span class="t">02:00:08</span><span class="e">activity_progress</span><span class="d">child latam completed · 3 of 4</span></li>
+        <li><span class="o">327</span><span class="t">02:00:09</span><span class="e">activity_progress</span><span class="d cut">child apac cancelled · 4 of 4</span></li>
+        <li><span class="o">328</span><span class="t">02:00:09</span><span class="e ok">activity_completed</span><span class="d">regions  joined: 3 of 4 done</span></li>
+      </ol>
+      <div class="demo-foot">
+        <span class="pg"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="3.6" rx="5.5" ry="2.1"/><path d="M2.5 3.6v8.8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1V3.6M2.5 8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1"/></svg><span><span class="pg-name">PostgreSQL · </span><b id="demo-count">329</b> entries on record</span></span>
+        <button class="btn btn-danger btn-sm" id="demo-kill" type="button">Crash superflowd-b</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <dl class="facts">
+      <div><dt>300 of 300</dt><dd>runs finished on another server after the one running all of them was switched off mid-run.</dd></div>
+      <div><dt>10 of 10</dt><dd>AI agents finished their work after one of the machines running them was killed.</dd></div>
+      <div><dt>1</dt><dd>database is all it needs: PostgreSQL, which most teams already run. No other services.</dd></div>
+      <div><dt>4</dt><dd>languages your team can write steps in: Python, Java, Go and Rust.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- ============================== the problem ============================== -->
+<section class="band" id="problem">
+  <div class="wrap">
+    <p class="eyebrow">The problem</p>
+    <h2 class="wide">Most business processes are a chain of steps. Chains break in the middle.</h2>
+    <p class="sub">Charge the card, reserve the stock, book the courier, email the customer. Import the files, build the
+      report, send it out. When a server restarts or the network drops halfway through, a script simply stops, and
+      someone has to work out what had already happened.</p>
+    <div class="pillars pains">
+      <article>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h6M14 12h6"/><path d="M10 9l2 3-2 3M14 9l-2 3 2 3"/></svg>
+        <h3>Half-finished work</h3>
+        <p>The card was charged, but the order never shipped. Nobody notices until the customer does.</p>
+      </article>
+      <article>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="11" height="11" rx="2"/><path d="M9 19h9a2 2 0 0 0 2-2V8"/></svg>
+        <h3>Work done twice</h3>
+        <p>The job is restarted from the top, and the customer gets two emails, or two charges.</p>
+      </article>
+      <article>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M11 8.5v3M11 14h.01"/></svg>
+        <h3>No record of what happened</h3>
+        <p>The clues are spread over several machines' logs. Answering "what happened to order 1042?" takes an
+          engineer and an afternoon.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== why ============================== -->
+<section class="band alt" id="why">
+  <div class="wrap">
+    <p class="eyebrow">Why superflowd</p>
+    <h2 class="wide">Every step on record. Every crash recovered. Every task on the right machine.</h2>
+    <div class="pillars">
+      <article>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/></svg>
+        <h3>Picks up where it stopped</h3>
+        <p>Each step is recorded before it runs. When a server fails, another one carries on from the last recorded
+          step, usually within half a minute. Steps that had finished are not run again.</p>
+      </article>
+      <article>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+        <h3>Nothing quietly done twice</h3>
+        <p>A step that is safe to repeat is repeated. One that is not, such as charging a card, is carried on by the
+          machine already doing it, or set aside for a person to check. Nothing is guessed.</p>
+      </article>
+      <article>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l3 3v13H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg>
+        <h3>A full history of every run</h3>
+        <p>What ran, where, when and with what result, in order, in your own database. Follow a run live, or look one
+          up later and see exactly what happened.</p>
+      </article>
+      <article>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></svg>
+        <h3>One database, nothing else</h3>
+        <p>superflowd needs only PostgreSQL. There are no extra services to buy, secure or keep alive, and backing up
+          the database backs up everything.</p>
+      </article>
+      <article>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M3 12l4-4M3 12l4 4M21 12l-4-4M21 12l-4 4"/></svg>
+        <h3>Grows with you</h3>
+        <p>Add servers, or machines to do the work, as volume grows. Every server is equal, so no single machine is
+          one that everything depends on.</p>
+      </article>
+      <article>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v6H4zM14 5h6v6h-6zM4 14h6v5H4zM14 14h6v5h-6z"/></svg>
+        <h3>Each task on the right machine</h3>
+        <p>Every step runs only on machines approved for it: the right hardware, the right level of isolation, and
+          only the customers and teams that machine may serve.</p>
+      </article>
+    </div>
+    <p class="note-row"><span class="tag">commercial edition</span> A scheduler that plans every waiting step across
+      your scarce machines together, GPUs and sandboxes included, so expensive hardware is never idle while work waits.</p>
+  </div>
+</section>
+
+<!-- ============================== how ============================== -->
+<section class="band" id="how">
+  <div class="wrap">
+    <p class="eyebrow">How it works</p>
+    <h2>Servers decide. Workers do. PostgreSQL remembers.</h2>
+    <p class="sub">Three parts, each with one job. The servers decide what happens next, the workers (your own code, on
+      your own machines) do the work, and the database keeps the record that both rely on.</p>
+    <div class="how">
+      <div class="arch" role="img" aria-label="Your apps start runs on superflowd servers. The servers record every step in PostgreSQL before acting. Workers, your own code, connect out to the servers to ask for work, over a secured connection.">
+        <div class="arch-col">
+          <span class="arch-cap">Your side</span>
+          <div class="node">your app<small>starts runs over the web API</small></div>
+          <div class="node">superflowctl<small>the command line</small></div>
+          <div class="node">live updates<small>a run's progress, streamed from any server</small></div>
+        </div>
+        <div class="wire" aria-hidden="true"><span>start, follow</span></div>
+        <div class="arch-col mid">
+          <span class="arch-cap">superflowd servers, all equal</span>
+          <div class="node core">server<small>runs your workflows</small></div>
+          <div class="node core">server<small>takes over if another stops</small></div>
+          <div class="down" aria-hidden="true"><span>record, then act</span></div>
+          <div class="node pg">PostgreSQL<small>the record of every run</small></div>
+        </div>
+        <div class="wire back" aria-hidden="true"><span>ask for work</span></div>
+        <div class="arch-col">
+          <span class="arch-cap">Workers</span>
+          <div class="node">your code<small>in Python, Java, Go or Rust</small></div>
+          <div class="node">your machines<small>GPUs, sandboxes, any cloud</small></div>
+          <div class="node">connect out only<small>nothing connects in to them</small></div>
+        </div>
+      </div>
+      <ol class="steps">
+        <li><h3>Describe the process</h3><p>A short file lists the steps and which come first. Steps that don't wait on
+          each other run at the same time.</p></li>
+        <li><h3>Your team writes the steps</h3><p>Each step is ordinary code in Python, Java, Go or Rust, run by a worker
+          on your own machines.</p></li>
+        <li><h3>Start a run</h3><p>From your app, the command line or the web API. The start is on record before anything
+          else happens.</p></li>
+        <li><h3>Follow it to the end</h3><p>Watch every step live. If something fails, fix it and retry: steps that
+          finished keep their results.</p></li>
+      </ol>
+    </div>
+
+    <details class="eng" id="code">
+      <summary><span class="eng-tag">For engineers</span> A workflow file, a worker, and a run</summary>
+      <div class="eng-body">
+        <p class="eng-lede">A workflow is a JSON file: a graph of steps the server runs level by level, steps of one
+          level together. Workers poll the servers over HTTPS with a client certificate; the server hands each step
+          only to workers its registry says can run it. The run's log streams from any server, from any offset.</p>
+        <div class="codewin">
+          <div class="tabs" role="tablist" aria-label="A workflow, a worker, a run">
+            <button role="tab" id="ct-wf" aria-controls="cp-wf" aria-selected="true">hello.json</button>
+            <button role="tab" id="ct-py" aria-controls="cp-py" aria-selected="false" tabindex="-1">worker.py</button>
+            <button role="tab" id="ct-run" aria-controls="cp-run" aria-selected="false" tabindex="-1">Run it</button>
+            <button class="copy" type="button" data-copy="code">Copy</button>
+          </div>
+          <pre role="tabpanel" id="cp-wf" aria-labelledby="ct-wf" tabindex="0"><code>{
+  <i class="k">"id"</i>: <i class="s">"hello"</i>,
+  <i class="k">"name"</i>: <i class="s">"Hello"</i>,
+  <i class="k">"description"</i>: <i class="s">"Greets someone on a worker, then has the server echo the greeting back"</i>,
+  <i class="k">"defaults"</i>: { <i class="k">"name"</i>: <i class="s">"world"</i> },
+  <i class="k">"inputs"</i>: { <i class="k">"name"</i>: { <i class="k">"type"</i>: <i class="s">"string"</i>, <i class="k">"maxLength"</i>: <i class="n">100</i> } },
+  <i class="k">"activities"</i>: [
+    { <i class="k">"id"</i>: <i class="s">"greet"</i>,
+      <i class="k">"type"</i>: <i class="s">"com.example.hello.greet"</i>,
+      <i class="k">"description"</i>: <i class="s">"Builds the greeting (on the hello worker)"</i>,
+      <i class="k">"config"</i>: { <i class="k">"name"</i>: <i class="s">"{{input.name}}"</i> },
+      <i class="k">"idempotency"</i>: <i class="s">"idempotent"</i> },
+    { <i class="k">"id"</i>: <i class="s">"reply"</i>,
+      <i class="k">"type"</i>: <i class="s">"builtin.echo"</i>,
+      <i class="k">"description"</i>: <i class="s">"Echoes the greeting (on the server)"</i>,
+      <i class="k">"dependsOn"</i>: [<i class="s">"greet"</i>],
+      <i class="k">"config"</i>: { <i class="k">"message"</i>: <i class="s">"{{steps.greet.greeting}}"</i>, <i class="k">"by"</i>: <i class="s">"{{steps.greet.by}}"</i> } }
+  ]
+}</code></pre>
+          <pre role="tabpanel" id="cp-py" aria-labelledby="ct-py" tabindex="0" hidden><code><i class="w">from</i> pydantic <i class="w">import</i> BaseModel, Field
+<i class="w">from</i> platform_sdk <i class="w">import</i> Ctx, PlatformApp
+
+app = PlatformApp(namespace=<i class="s">"com.example.hello"</i>)
+
+<i class="w">class</i> GreetIn(BaseModel):
+    name: str = Field(max_length=<i class="n">100</i>)
+
+<i class="w">class</i> GreetOut(BaseModel):
+    greeting: str
+    by: str
+
+<i class="d">@app.activity</i>(<i class="s">"greet"</i>, description=<i class="s">"Says hello to someone"</i>)
+<i class="w">async def</i> greet(inp: GreetIn, ctx: Ctx) -> GreetOut:
+    ctx.progress(<i class="s">f"greeting {inp.name}"</i>)          <i class="c"># streamed into the run's log</i>
+    <i class="w">return</i> GreetOut(greeting=<i class="s">f"Hello, {inp.name}!"</i>, by=<i class="s">"python"</i>)</code></pre>
+          <pre role="tabpanel" id="cp-run" aria-labelledby="ct-run" tabindex="0" hidden><code><i class="p">$</i> superflowctl start hello --input name=Ada --wait
+started hello 42d576c8-d895-4731-9493-1099e68cdf4a
+   0 17:59:53.010  execution_started    started hello
+   1 17:59:53.014  batch_started        batch 0
+   2 17:59:53.017  activity_requested   greet  attempt 1
+   3 17:59:53.019  activity_progress    greet  queued for pool default
+   4 17:59:53.128  activity_progress    greet  greeting Ada
+   5 17:59:53.133  <i class="g">activity_completed</i>   greet  completed {"by":"python","greeting":"Hello, Ada!","node":"web-1"}
+   6 17:59:53.138  batch_completed      batch 0 completed
+   <i class="c">...</i>
+  11 17:59:53.158  <i class="g">execution_completed</i>  COMPLETED</code></pre>
+        </div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ============================== uses ============================== -->
+<section class="band alt" id="uses">
+  <div class="wrap">
+    <p class="eyebrow">Use cases</p>
+    <h2 class="wide">If it has steps, and it has to finish, it fits.</h2>
+    <div class="cards six">
+      <a class="card" href="docs/examples/store-order.html">
+        <span class="dag"><i>cart</i><b>→</b><i>reserve</i><b>→</b><i>charge</i><b>→</b><i>ship</i></span>
+        <h3>Orders and payments</h3>
+        <p>An online shop's order from the cart to the parcel: stock held, the card charged exactly once, the parcel
+          booked and the customer told.</p>
+        <span class="more">A shop's order, step by step <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="card" href="docs/examples/sales-analysis.html">
+        <span class="dag"><i>import ×3</i><b>→</b><i>analyse</i><b>→</b><i>report</i></span>
+        <h3>Data imports and reports</h3>
+        <p>Large exports imported in batches that resume where they stopped, then analysed into a report. A crash
+          costs one batch, not the whole import.</p>
+        <span class="more">A sales analysis <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="card" href="docs/examples/agent-swarm.html">
+        <span class="dag"><i>profile</i><b>→</b><i>agents ×10</i><b>→</b><i>summary</i></span>
+        <h3>Teams of AI agents</h3>
+        <p>Agents that work in parallel on shared notes, under one budget for the whole team, with risky code in a sandbox.</p>
+        <span class="more">The agents that ran <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="card" href="#muncher">
+        <span class="dag"><i>read</i><b>→</b><i>understand</i><b>→</b><i>analyse</i><b>→</b><i>check</i></span>
+        <h3>Analysing a folder of data</h3>
+        <p>File Muncher turns a folder of your files into checked findings: every number tested again before it is published.</p>
+        <span class="more">Meet File Muncher <span aria-hidden="true">↓</span></span>
+      </a>
+      <a class="card" href="docs/examples/ci-pipeline.html">
+        <span class="dag"><i>test</i><b>→</b><i>build ×3</i><b>→</b><i>approve</i><b>→</b><i>deploy</i></span>
+        <h3>Software delivery</h3>
+        <p>Code tested and built for three platforms at once, held for a person's approval, then deployed.</p>
+        <span class="more">A CI pipeline <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="card" href="docs/examples/llm-training.html">
+        <span class="dag"><i>prepare</i><b>→</b><i>train</i><b>→</b><i>evaluate</i><b>→</b><i>register</i></span>
+        <h3>Training AI models</h3>
+        <p>A training job on two 8-GPU machines, watched by a monitor that can steer it while it runs.</p>
+        <span class="more">A fine-tuning workflow <span aria-hidden="true">→</span></span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== console ============================== -->
+<section class="band" id="console">
+  <div class="wrap">
+    <p class="eyebrow">Try it live</p>
+    <h2 class="wide">Run a simulated online shop. Then try to break it.</h2>
+    <p class="sub">This console is a simulation that runs in your browser, following the engine's real rules and
+      timings. It runs a shop's orders, returns, payments and refunds, and its product photos on two GPUs. Start a
+      run, stop a server, switch a machine off, and watch the work carry on. Each button also shows the command and the
+      API call an engineer would use for the same thing.</p>
+    <div class="consoleframe">
+      <iframe id="console-frame" src="console/?v=9c55106ff5" title="A simulated superflowd console: runs, the queue and the cluster" loading="lazy"></iframe>
+    </div>
+    <p class="console-alt"><a class="more" href="guide/#console">Open the console full screen, in the user guide <span aria-hidden="true">→</span></a></p>
+    <h3 class="tries-title">Things to try</h3>
+    <ul class="tries">
+      <li><b>Crash a server mid-run.</b> Start <code>hello-many</code> with pause 20. In Cluster, stop the server
+        running it, then go back to Runs: after a short pause the other server carries on, and nothing is lost.</li>
+      <li><b>Charge a card exactly once.</b> Start <code>card-payment</code>. The card network times out on the first
+        try; the second try carries the same payment reference, so the customer is charged once. The log shows both.</li>
+      <li><b>Send work only where it can run.</b> In Queue, switch off <code>gpu-1</code>, then start
+        <code>product-images</code>: its two GPU steps wait, because no machine with a GPU is on. Switch it back on and
+        they run.</li>
+      <li><b>Queue for scarce hardware.</b> Start <code>recommendations</code> twice. Its training step needs both GPUs,
+        so the second run waits its turn. Cluster shows what each GPU is doing.</li>
+      <li><b>Fail, fix, retry.</b> In Queue, set <code>shop-1</code>'s steps to "fail", then start
+        <code>returns-refund</code>: it fails after three tries. Set them back and press Retry: it carries on from the
+        step that failed.</li>
+      <li><b>Fan out, then cancel.</b> Start <code>order-batch</code>: one order run starts for each order, two at a
+        time. Press Cancel on the batch while they run: its orders are cancelled first.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================== durability ============================== -->
+<section class="band alt" id="durable">
+  <div class="wrap">
+    <p class="eyebrow">Never lose work</p>
+    <h2 class="wide">Write it down first, then do it.</h2>
+    <p class="sub">Before superflowd does anything (starts a step, records a result, ends a run), it writes it to the
+      database and waits for the database to confirm. The record is always one step ahead of the work, so a crash can
+      interrupt the work but never the record.</p>
+    <div class="split">
+      <dl class="feats">
+        <div><dt>A crash is a pause, not a loss</dt><dd>If the server running a process stops, another notices within
+          seconds and carries on from the record. Steps that had finished are not run again.</dd></div>
+        <div><dt>A server that comes back late can't do damage</dt><dd>Each run has exactly one server in charge at a
+          time. A server that froze and wakes up later finds it is no longer in charge, and the database refuses what
+          it tries to write.</dd></div>
+        <div><dt>Failed? Retry from where it failed</dt><dd>Retrying a failed run keeps every finished step's result and
+          tries only what failed, in the same record.</dd></div>
+        <div><dt>Some failures are final, and say so</dt><dd>A declined card or a wrong input fails the run at once,
+          instead of being tried again and again. Anything else, such as a timeout, is tried again.</dd></div>
+      </dl>
+      <div class="stack">
+        <div class="evidence" aria-label="An example: what happens when the server that holds a run is killed">
+          <div class="ev-head"><span>a server fails mid-payment · step by step</span><span class="tag">example</span></div>
+          <dl class="timeline">
+            <div><dt>0 s</dt><dd>Server A is running an order. Its step <b>charge</b> is with the payments worker.</dd></div>
+            <div><dt>0 s</dt><dd>Server A crashes.</dd></div>
+            <div><dt>10 s</dt><dd>Server A has stopped checking in, so the run is free to take over.</dd></div>
+            <div><dt>15–25 s</dt><dd>Server B takes the run over and reads its record. <b>charge</b> is still running on
+              its worker, so B waits for that worker's result instead of starting it again: the card is charged once.</dd></div>
+            <div><dt>any time</dt><dd>Had server A only frozen, whatever it tries to write when it wakes is refused.</dd></div>
+          </dl>
+        </div>
+        <figure class="measured">
+          <figcaption>
+            <span class="tag ok">measured</span>
+            <b>300 runs, and the server running them killed</b>
+            <span>Two servers, 300 runs of 75 s each, all on one server, which was then killed without warning.</span>
+          </figcaption>
+          <dl class="mini">
+            <div><dt>300 of 300</dt><dd>runs finished on the other server</dd></div>
+            <div><dt>100 s</dt><dd>from the crash to the last run's end, its 75 s step run again in full</dd></div>
+          </dl>
+          <a class="more" href="docs/operations.html#takeover-and-held-runs-measured">How it was measured <span aria-hidden="true">→</span></a>
+        </figure>
+      </div>
+    </div>
+
+    <details class="eng">
+      <summary><span class="eng-tag">For engineers</span> Leases, epochs and takeovers</summary>
+      <div class="eng-body">
+        <dl class="feats two">
+          <div><dt>Every effect has a record before it</dt><dd>A step being requested, completing or failing, a level
+            starting or ending, the run's end: PostgreSQL acknowledges each before the server acts. Progress lines are
+            batched behind and flushed ahead of the next record, so the order in the log is the order things happened.</dd></div>
+          <div><dt>One writer per run, fenced by an epoch</dt><dd>A run's lease is on its own row in PostgreSQL. Every
+            append carries the lease's epoch, and PostgreSQL refuses an append from an older one: a server back from a
+            long pause or a network split finds its writes refused.</dd></div>
+          <div><dt>Takeover with no leader</dt><dd>When a lease expires, 10 s by default, any server takes the run over
+            under a new epoch, folds its log and carries on. Finished steps are not run again. The sweeping is split
+            over 256 shards, and a stopped server's shards pass to the others within 15 s.</dd></div>
+          <div><dt>Interrupted steps, carried on</dt><dd>A worker still running a step keeps going: the new server adopts
+            its task, or takes the result it finished with, whatever the step declares, so the step runs once. A step
+            the server ran itself runs again if its workflow file says it is idempotent. Otherwise its outcome is
+            recorded as unknown, and nothing is guessed.</dd></div>
+          <div><dt>Retry in place</dt><dd>A failed run runs again in the same log, from any server. Finished steps keep
+            their results, and each failed step gets fresh attempts.</dd></div>
+          <div><dt>Failures that are final</dt><dd>A step whose failure another attempt would only repeat says so, and the
+            run fails at once. Every other failure is tried again.</dd></div>
+        </dl>
+        <p class="fine">The measured run: each step was <code>builtin.sleep</code>, idempotent and run by the server
+          itself, and the server holding all 300 was killed with <code>kill -9</code>.</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ============================== agents ============================== -->
+<section class="band" id="agents">
+  <div class="wrap">
+    <p class="eyebrow">AI agents</p>
+    <h2 class="wide">Put AI agents to work, with a budget, a deadline and a sandbox.</h2>
+    <p class="sub">Agents that call models and run code need the same things as any other process: to finish, to be
+      watched, and to be stopped when they overrun. superflowd gives every agent a place in a run, and the run's rules
+      apply to all of them.</p>
+    <div class="split">
+      <dl class="feats">
+        <div><dt>One budget for the whole team</dt><dd>Each step reports the model tokens and cost it used. superflowd
+          adds them up across every agent a run started, and stops the lot if they go over.</dd></div>
+        <div><dt>Deadlines that hold</dt><dd>A run's deadline, and each step's own time limit, end the work, whoever is
+          running it. Nothing new starts once the deadline has passed.</dd></div>
+        <div><dt>Model-written code runs in a sandbox</dt><dd>A step that runs code a model wrote can require a sandbox.
+          It then goes only to machines that provide one.</dd></div>
+        <div><dt>Agents that coordinate</dt><dd>One agent can start others, for each item of a list decided as it goes,
+          give them new instructions while they work, and ask them questions. Every instruction gets exactly one answer.</dd></div>
+        <div><dt>They survive crashes too</dt><dd>Agents are runs like any other: when a machine fails, their work is
+          carried on, not lost.</dd></div>
+      </dl>
+      <figure class="measured">
+        <figcaption>
+          <span class="tag ok">measured</span>
+          <b>Ten analyst agents, four at a time</b>
+          <span>Each asks a model for an analysis script, runs it in a sandbox, and writes a briefing on the result.</span>
+        </figcaption>
+        <div class="gantt" id="gantt" role="img" aria-label="Timeline of the ten agents in one recorded run: each agent's analyze step followed by its brief step, four agents at a time, all done within 49 seconds."></div>
+        <div class="gantt-key"><span><i class="sw a"></i>analyse: write the script, run it</span><span><i class="sw b"></i>write the briefing</span></div>
+        <dl class="mini">
+          <div><dt>58.5 s</dt><dd>from start to the final summary</dd></div>
+          <div><dt>103</dt><dd>messages exchanged</dd></div>
+          <div><dt>33,005</dt><dd>model tokens used, of a 300,000 budget</dd></div>
+          <div><dt>30.4 s</dt><dd>to notice a killed machine, in a second run; every agent still finished</dd></div>
+        </dl>
+        <p class="fine">superflowd itself took 0.8% of the agents' step time; the rest was the model and the scripts.</p>
+        <a class="more" href="docs/examples/agent-swarm.html">The example, with its workflows and code <span aria-hidden="true">→</span></a>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== muncher ============================== -->
+<section class="band alt" id="muncher">
+  <div class="wrap">
+    <p class="eyebrow">Commercial solution · File Muncher</p>
+    <h2 class="wide">A folder of files in. Findings you can trust out.</h2>
+    <p class="sub">File Muncher is a team of AI agents built on superflowd. Give it a folder of your organisation's data
+      files (CSV exports, JSON, logs, data-lake files, in whatever formats they came in). It works out what each file is and how
+      they fit together, answers your questions, and publishes a finding only after it has checked it against the data
+      again. It runs in your cloud, reads your storage, and uses the AI model you choose.</p>
+
+    <div class="net" role="img" aria-label="The File Muncher's agent network in four stages. One: every file is read and its types checked, one child run per file, with no model. Two: a Cartographer maps how the data is built, Investigators settle each open question, a Coordinator settles each round, and the facts become clean working views. Three: an Analyst answers the owner's questions, a Miner looks for patterns, and a synthesis ranks the insights. Four: a Skeptic re-tests each insight, every number is looked up again, an Editor writes the pages and an Auditor checks each page. Every agent reads and writes one dossier, in which each fact cites the query that confirmed it.">
+      <div class="net-col">
+        <span class="arch-cap">1 · Read every file</span>
+        <div class="node det">Profiler <em>× file</em><small>what each file is, and what each column really holds</small></div>
+        <div class="node det">Loader<small>everything in one database, ready to query</small></div>
+      </div>
+      <div class="net-col">
+        <span class="arch-cap">2 · Understand the data</span>
+        <div class="node core">Cartographer<small>how the files fit: what a row means, keys, duplicates, total rows</small></div>
+        <div class="node core">Investigators <em>× question</em><small>each open question settled with evidence</small></div>
+        <div class="node core">Coordinator<small>decides each round on evidence, not assertion</small></div>
+        <div class="node det">Contract<small>clean working views for everything after</small></div>
+      </div>
+      <div class="net-col">
+        <span class="arch-cap">3 · Analyse</span>
+        <div class="node core">Analyst<small>your questions, answered with queries</small></div>
+        <div class="node core">Miner <em>× task</em><small>drivers, segments, trends, anomalies</small></div>
+        <div class="node core">Synthesis<small>insights ranked, follow-up questions</small></div>
+      </div>
+      <div class="net-col">
+        <span class="arch-cap">4 · Check, then publish</span>
+        <div class="node core">Skeptic<small>tries to disprove each insight</small></div>
+        <div class="node det">Number check<small>every number found again in its results</small></div>
+        <div class="node core">Editor<small>the pages, with charts drawn from the results</small></div>
+        <div class="node core">Auditor<small>reads each page against the facts</small></div>
+      </div>
+      <div class="net-base"><b>The dossier</b><span>Every fact cites the query that confirmed it. Agents never talk to
+        each other directly: they read and write the dossier, and superflowd decides who runs when.</span></div>
+      <div class="net-key" aria-hidden="true"><span><i class="sw core"></i>an AI agent</span><span><i class="sw det"></i>no AI: plain, checked code</span><span><em>× n</em> one for each</span></div>
+    </div>
+
+    <div class="split">
+      <dl class="feats">
+        <div><dt>Understands the data before analysing it</dt><dd>Duplicate rows, totals mixed in with the detail, units
+          hidden in column names, mixed currencies: File Muncher finds out how the data is built first,
+          and every later step works on clean views of it.</dd></div>
+        <div><dt>Evidence, not assertion</dt><dd>Every claim is tested with a query against the data. Only what a query
+          confirms becomes a fact. What no query can settle stays an assumption, and the report says so.</dd></div>
+        <div><dt>A skeptic before anything is published</dt><dd>Each insight is tested again, group by group, and a
+          finding that only looks true because of how the data was built is dropped.</dd></div>
+        <div><dt>Every number checked, every page audited</dt><dd>Each number on a page is looked up again in the
+          results it came from, and an auditor reads every page against the facts before you do.</dd></div>
+        <div><dt>Your data stays yours</dt><dd>Files stay in your own S3-compatible storage. The model sees summaries and
+          totals, and example rows only if you allow it. Use your own model, so no other service sees the data, or a
+          frontier model. The choice is yours.</dd></div>
+      </dl>
+      <figure class="measured">
+        <figcaption>
+          <span class="tag ok">measured</span>
+          <b>Seven datasets with hidden traps</b>
+          <span>Public and synthetic data, each with a list of what a careful analyst must find (duplicate rows, totals
+            among the detail rows, units in column names, mixed currencies, outcomes that leak the answer) and of what
+            no finding may claim. One run each, every agent on one self-hosted 27B model.</span>
+        </figcaption>
+        <dl class="mini">
+          <div><dt>41 of 42</dt><dd>traps found. The same model working alone found 14.</dd></div>
+          <div><dt>0</dt><dd>false claims, against 3 for the model alone</dd></div>
+          <div><dt>7 of 7</dt><dd>runs completed, one of them nine files in nine formats</dd></div>
+          <div><dt>69 min</dt><dd>for all seven, with 1.92 million tokens</dd></div>
+        </dl>
+        <p class="fine">Since File Muncher moved onto superflowd, two of the seven have run again in full: every trap
+          found, no false claim.</p>
+        <a class="more" href="docs/solutions/file-muncher.html">How File Muncher works, and how it was measured <span aria-hidden="true">→</span></a>
+      </figure>
+    </div>
+
+    <div class="fit">
+      <h3>What you get from a run</h3>
+      <ul class="ticks">
+        <li>A website of the findings: what each file is, how the data fits together, and each insight with its evidence.</li>
+        <li>A studio where your people upload a folder, start a run, follow its progress and read the insights.</li>
+        <li>A report in Markdown and JSON, and your data cleaned into a database you can keep querying.</li>
+        <li>CSV and other delimited text in any dialect and encoding, plain or compressed; JSON; Parquet, Avro, ORC and Arrow.</li>
+        <li>Each file, each open question and each analysis task as a run of its own, with a limit on how many run at once.</li>
+        <li>Every query the model writes checked before it runs: read-only, with no access to files or the network.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== security and proof ============================== -->
+<section class="band" id="security">
+  <div class="wrap">
+    <p class="eyebrow">Security and proof</p>
+    <h2 class="wide">Safe by design, and checked by more than tests.</h2>
+    <p class="sub">Work goes only to machines that are allowed to do it, every machine has to prove who it is, and the
+      rules that decide this are enforced by the database itself, not just by the application.</p>
+    <ul class="proofs grid3">
+      <li><h3>Only approved machines get work</h3><p>A trusted register lists what each machine is and what it may do.
+        A step that needs a GPU, a sandbox, or a particular customer's data goes only to a machine registered for it.</p></li>
+      <li><h3>Every machine proves who it is</h3><p>Workers connect with certificates issued by the server, and nothing
+        can connect in to them. Switching a machine off in the register cuts it off.</p></li>
+      <li><h3>The database enforces the rules</h3><p>Which machine may take which work is one written policy.
+        PostgreSQL itself checks it at every hand-over, as well as the server.</p></li>
+      <li><h3>Every decision leaves evidence</h3><p>Each hand-over records what the machine was, what the work needed and
+        which policy decided. An auditor checks them again: 95 of 95 in four recorded runs agreed.</p></li>
+      <li id="verified"><h3>Proven, not just tested</h3><p>The policy is mathematically proven to match what the database
+        enforces, the core designs are model-checked, and the tests are themselves tested by breaking the code on purpose.</p></li>
+      <li><h3>Secrets kept safe</h3><p>API keys are stored only as hashes, every request but health checks and metrics needs one, and
+        each machine has its own rate limits.</p></li>
+    </ul>
+
+    <details class="eng" id="workers">
+      <summary><span class="eng-tag">For engineers</span> The three layers, claim evidence and worker matching</summary>
+      <div class="eng-body">
+        <ol class="steps three">
+          <li><h3>Identity: mutual TLS</h3><p>The poll port accepts only client certificates signed by the server's own
+            CA, and the handshake fails before any request is read. A worker is who its certificate says: nothing in a
+            request names it. Disabling it in the registry revokes it.</p></li>
+          <li><h3>What it may run: decided in PostgreSQL</h3><p>A trusted registry lists each worker's pool, isolation,
+            capacity, and the tenants and namespaces it may serve. When a step is queued, the pools that may run it are
+            stored with the registry's epoch, and row-level security shows a worker's session only those tasks.</p></li>
+          <li><h3>The claim: signed and fenced</h3><p>For each worker call the server sets a signed claim in the
+            transaction, and PostgreSQL verifies it itself. A claimed task gets a fencing token, and a heartbeat or a
+            result needs both the lease and the current token. Eligibility is checked once more at the claim, from the
+            one Cedar policy.</p></li>
+        </ol>
+        <div class="split eng-split">
+          <div class="evidence" aria-label="An example of the evidence one claim leaves">
+            <div class="ev-head"><span>claim evidence · an example</span><span class="tag ok">audit: agreed</span></div>
+            <dl>
+              <div><dt>task</dt><dd>analyze · requires container, 1024 MB</dd></div>
+              <div><dt>worker</dt><dd>sandbox-1 · pool sandboxes</dd></div>
+              <div><dt>registry says</dt><dd>container · 4096 MB · 2 slots</dd></div>
+              <div><dt>policy</dt><dd>epoch 4 · sha256 9f2c…e1a7</dd></div>
+              <div><dt>decided by</dt><dd>SQL proved equal to the policy</dd></div>
+            </dl>
+          </div>
+          <div class="match" aria-label="An example of matching a step to workers">
+            <div class="need"><span class="cap">the step requires</span><code>isolation: container</code><code>memory_mb: 1024</code></div>
+            <ul>
+              <li class="yes"><b>sandbox-1</b><span>container · 4096 MB</span><i>eligible</i></li>
+              <li class="yes"><b>sandbox-2</b><span>container · 4096 MB</span><i>eligible</i></li>
+              <li class="no"><b>brain-1</b><span>process · 4096 MB</span><i>not eligible</i></li>
+            </ul>
+          </div>
+        </div>
+        <ul class="ticks eng-ticks">
+          <li>The policy is a single Cedar policy; the SQL that enforces it at every claim is generated from it and proved equal to it with Z3.</li>
+          <li>The queue and the control plane have TLA+ models, checked with TLC. What the models found is fixed in the code.</li>
+          <li>Mutation testing removes each guarded line of the queue's SQL in turn, and some check has to fail every time.</li>
+          <li>An empty poll tells nothing: the same answer after the same wait, whether there is no work, the work is for others, or the worker is unknown.</li>
+          <li>Each worker has its own rate limits: polls 10 a second, other calls 200.</li>
+          <li>Every SDK tells a step its idempotency key: its run, its step and its item in a <code>forEach</code>, the same on every attempt.</li>
+        </ul>
+      </div>
+    </details>
+    <p class="more-row"><a class="more" href="docs/security.html">What the server trusts, and where each decision is made <span aria-hidden="true">→</span></a>
+      <a class="more" href="docs/verification.html">How the proofs work <span aria-hidden="true">→</span></a></p>
+  </div>
+</section>
+
+<!-- ============================== running it ============================== -->
+<section class="band alt" id="operate">
+  <div class="wrap">
+    <p class="eyebrow">Running it</p>
+    <h2 class="wide">Easy to run. Ready to grow.</h2>
+    <div class="split">
+      <dl class="feats">
+        <div><dt>One thing to back up</dt><dd>The servers keep nothing of their own. Back up PostgreSQL, and you have
+          backed up everything. After a restore, the runs that were running carry on.</dd></div>
+        <div><dt>Upgrades without stopping work</dt><dd>Restart the servers one at a time: a run on a server being
+          restarted is taken over by another, and carries on.</dd></div>
+        <div><dt>One settings file</dt><dd>Every setting is in one file, with a sensible default, and a command that
+          shows where each value came from.</dd></div>
+        <div><dt>Alerts for what matters</dt><dd>Standard metrics for work that is waiting too long, work no machine can
+          take, and servers that are falling behind.</dd></div>
+        <div><dt>Rehearse failures before they happen</dt><dd>A chaos test runs a workflow under injected failures and
+          reports what would break, and what to change, before it goes live.</dd></div>
+      </dl>
+      <dl class="facts figs stacked" id="scale">
+        <div><dt>6,000</dt><dd>runs kept going at once by one server, none of them dropped</dd></div>
+        <div><dt>88 s</dt><dd>for another server to take all 6,000 over after the first was killed</dd></div>
+        <div><dt>3,300+</dt><dd>entries a second written to the record by one server</dd></div>
+        <div><dt>3.2 ms</dt><dd>typically, to hand out the next task, with 20,000 waiting</dd></div>
+      </dl>
+    </div>
+
+    <details class="eng">
+      <summary><span class="eng-tag">For engineers</span> Alerts, commands, chaos and the measurements</summary>
+      <div class="eng-body">
+        <div class="split">
+          <dl class="feats">
+            <div><dt>Backups and upgrades</dt><dd>Use <code>pg_dump</code>, or WAL archiving for point-in-time recovery;
+              after a restore the recovery scanner takes the running runs over. <code>superflowd migrate</code> only adds to
+              the schema, each migration in its own transaction. The Helm chart runs it in a pre-upgrade hook and rolls
+              the servers.</dd></div>
+            <div><dt>Settings and metrics</dt><dd>Every setting is in <code>superflowd.yaml</code>, with one default and one
+              variable each; <code>superflowd config show</code> says where each value came from. Prometheus metrics cover
+              the queue's depth and oldest task per pool, steps no worker may run, claim latency, the leases a server
+              holds and the least time one has left, and the log's append latency.</dd></div>
+            <div><dt>Scale</dt><dd>There is no leader to elect. A start runs on the server that received it, the
+              sweeping is split over 256 shards, and a server renews all its leases together, ten times a second at most
+              however many runs it holds. What sizes an installation is PostgreSQL's commits: a step on the server is
+              two appends, a step on a worker nine commits or more, an idle worker one claim every 2 s.</dd></div>
+            <div><dt>More figures</dt><dd>140–240 steps a second from one server through polling workers; 23,390 appends
+              a second through the log's append function with 64 clients; 5 statements a second from an idle server
+              with 2,000 finished runs kept. A finished run costs disk only: no server reads it or keeps it in memory.</dd></div>
+          </dl>
+          <div class="codewin" id="ops">
+            <div class="tabs" role="tablist" aria-label="Operating it">
+              <button role="tab" id="ot-alerts" aria-controls="op-alerts" aria-selected="true">Alerts</button>
+              <button role="tab" id="ot-cmds" aria-controls="op-cmds" aria-selected="false" tabindex="-1">Commands</button>
+              <button role="tab" id="ot-chaos" aria-controls="op-chaos" aria-selected="false" tabindex="-1">Chaos</button>
+              <button class="copy" type="button" data-copy="ops">Copy</button>
+            </div>
+            <pre role="tabpanel" id="op-alerts" aria-labelledby="ot-alerts" tabindex="0"><code><i class="c"># What to alert on, from /actuator/prometheus</i>
+<i class="c"># a server</i>
+<i class="k">/readyz</i>                           failing
+<i class="k">outbox_lease_expired_sum</i>          rising
+<i class="k">superflowd_leases_least_seconds</i>        &lt; runs.lease / 3
+<i class="k">outbox_log_append_seconds_max</i>     &gt; a few tens of ms
+<i class="k">hikaricp_connections_pending</i>      &gt; 0
+<i class="c"># the workers and the queue</i>
+<i class="k">superflowd_tasks_oldest_age_seconds</i>    growing, per pool
+<i class="k">superflowd_tasks_unmatched</i>             &gt; 0
+<i class="k">superflowd_tasks_lease_expiries_total</i>  rising</code></pre>
+            <pre role="tabpanel" id="op-cmds" aria-labelledby="ot-cmds" tabindex="0" hidden><code><i class="c"># every migration, and whether it is applied</i>
+<i class="p">$</i> superflowd migrate --status
+<i class="c"># each setting, and where its value came from</i>
+<i class="p">$</i> superflowd config show
+<i class="c"># the queue by pool, and the steps no worker may run</i>
+<i class="p">$</i> superflowd queue
+<i class="c"># the registry, and its epoch</i>
+<i class="p">$</i> superflowd worker list
+<i class="c"># a failed run again, in its own log</i>
+<i class="p">$</i> superflowctl retry "$id"</code></pre>
+            <pre role="tabpanel" id="op-chaos" aria-labelledby="ot-chaos" tabindex="0" hidden><code><i class="p">$</i> superflowd chaos shop-order --input order=SO-1042
+chaos: baseline: completed in 3.7 s
+chaos: throws: 4 of 4 as expected
+chaos: outage: 4 of 4 as expected
+chaos: slow: 4 of 4 as expected
+chaos: worker-stop: 4 of 4 as expected
+chaos: server-stop: 5 of 5 as expected
+<i class="c">...</i>
+<i class="g">23 of 23 scenarios ended as superflowd's rules say</i>
+8 finding(s): 2 high, 2 medium, 4 low
+  <i class="n">HIGH</i>   charge: its outcome becomes unknown, and the run fails
+  <i class="n">HIGH</i>   settle: its outcome becomes unknown, and the run fails
+  <i class="n">MEDIUM</i> label can run on one worker only: gpu-1</code></pre>
+          </div>
+        </div>
+        <p class="fine measure">Measured on one workstation with PostgreSQL 16, its data in memory and a 1 ms commit
+          delay in place of a disk's flush; the claim with PostgreSQL limited to 2 CPUs.
+          <a href="docs/operations.html#takeover-and-held-runs-measured">The measurements</a> ·
+          <a href="docs/operations.html#scaling-replicas-and-shards">Replicas and shards</a> ·
+          <a href="docs/operations.html">The operations guide</a></p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ============================== compare ============================== -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <p class="eyebrow">How it compares</p>
+    <h2 class="wide">More reliable than scripts. Less to run than the alternatives.</h2>
+    <div class="tablewrap">
+      <table class="cmp three">
+        <thead><tr><th scope="col"></th><th scope="col">Scripts and scheduled jobs</th><th scope="col">Temporal</th><th scope="col" class="us">superflowd</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">When a server fails halfway</th><td>the job stops; someone has to notice, find out what already happened, and finish it by hand</td><td>the workflow carries on</td><td class="us">another server carries on from the last recorded step</td></tr>
+          <tr><th scope="row">A process is written as</th><td>code</td><td>code, replayed after a failure, with strict rules on what it may do and versioning when it changes</td><td class="us">a short file listing the steps, which anyone can review; the steps are ordinary code</td></tr>
+          <tr><th scope="row">To run it you need</th><td>a scheduler, plus whatever each script needs</td><td>several services, and Cassandra, MySQL or PostgreSQL, with Elasticsearch for advanced search</td><td class="us">superflowd and PostgreSQL, nothing else</td></tr>
+          <tr><th scope="row">Where the work runs</th><td>wherever the script was started</td><td>each worker picks the queues it listens to</td><td class="us">superflowd sends each step only to machines approved for it</td></tr>
+          <tr><th scope="row">The record of what happened</th><td>whatever each script logged, on whichever machine it ran</td><td>a history of each workflow</td><td class="us">an ordered record of every step, in your own PostgreSQL</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="fit">
+      <h3>A good fit for</h3>
+      <ul class="ticks">
+        <li>Business processes that must finish: orders, payments, refunds, settlements, sign-ups.</li>
+        <li>Data work: imports, nightly reports, analyses over many files.</li>
+        <li>AI agents that need a budget, a deadline and a safe place to run code.</li>
+        <li>Teams that want their processes reviewed like any other change, with one database to run.</li>
+      </ul>
+    </div>
+    <p class="more-row"><a class="more" href="docs/temporal.html">The full comparison with Temporal <span aria-hidden="true">→</span></a></p>
+  </div>
+</section>
+
+<!-- ============================== install ============================== -->
+<section class="band alt" id="install">
+  <div class="wrap">
+    <p class="eyebrow">Get started</p>
+    <h2 class="wide">Three ways in, depending on who you are.</h2>
+    <div class="cards paths">
+      <a class="card" href="#console">
+        <span class="path-n">1</span>
+        <h3>Try it in your browser</h3>
+        <p>No install. Run the simulated shop and payments system, crash a server, and watch the work carry on.</p>
+        <span class="more">Open the console <span aria-hidden="true">↑</span></span>
+      </a>
+      <a class="card" href="guide/">
+        <span class="path-n">2</span>
+        <h3>Read the user guide</h3>
+        <p>A walk through how it works, three complete examples, and every setting, with the console to try as you read.</p>
+        <span class="more">Open the guide <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="card" href="#setup">
+        <span class="path-n">3</span>
+        <h3>Install it</h3>
+        <p>For your engineers: one command on Linux or macOS, or a package that runs it as a service on Ubuntu.</p>
+        <span class="more">The install commands <span aria-hidden="true">↓</span></span>
+      </a>
+    </div>
+
+    <div class="setup" id="setup">
+      <p class="sub">Every package is on <a href="https://github.com/revsnai/superflowd/releases">GitHub</a>, with its own
+        Java runtime. The installer works on Linux and macOS, amd64 or arm64; on Ubuntu, the <code>.deb</code> runs it as
+        a service. The server's command is <code>superflowd</code>, and its client is <code>superflowctl</code>.</p>
+      <div class="split install">
+        <div class="stack">
+        <div class="codewin" id="inst">
+          <div class="tabs" role="tablist" aria-label="Platforms">
+            <button role="tab" id="it-sh" aria-controls="ip-sh" aria-selected="true">Linux and macOS</button>
+            <button role="tab" id="it-ubuntu" aria-controls="ip-ubuntu" aria-selected="false" tabindex="-1">Ubuntu service</button>
+            <button role="tab" id="it-hand" aria-controls="ip-hand" aria-selected="false" tabindex="-1">By hand</button>
+            <button class="copy" type="button" data-copy="inst">Copy</button>
+          </div>
+          <pre role="tabpanel" id="ip-sh" aria-labelledby="it-sh" tabindex="0"><code><i class="c"># Linux or macOS, amd64 or arm64. No root: it installs into ~/.local.</i>
+curl -fsSL https://raw.githubusercontent.com/revsnai/superflowd/main/install.sh \
+  | sh
+superflowd version
+<i class="c"># then PostgreSQL 14 or newer: "Installation: tarball" in the docs sets it up</i></code></pre>
+          <pre role="tabpanel" id="ip-ubuntu" aria-labelledby="it-ubuntu" tabindex="0" hidden><code><i class="c"># Ubuntu 22.04 or 24.04, amd64, as a service, with its own Java runtime.</i>
+u=https://github.com/revsnai/superflowd/releases/download/v1.0.0-dev
+curl -fsSLO $u/superflowd_1.0.0-dev_amd64.deb
+sudo apt-get install -y ./superflowd_1.0.0-dev_amd64.deb postgresql
+sudo /usr/lib/superflowd/bin/setup-postgres
+sudo systemctl enable --now superflowd
+sudo superflowctl health --wait 60s</code></pre>
+          <pre role="tabpanel" id="ip-hand" aria-labelledby="it-hand" tabindex="0" hidden><code><i class="c"># Any package: linux or darwin, amd64 or arm64. Check it, unpack it, run it.</i>
+v=1.0.0-dev p=linux-amd64
+u=https://github.com/revsnai/superflowd/releases/download/v$v
+curl -fsSLO $u/superflowd-$v-$p.tar.gz
+curl -fsSLO $u/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+<i class="c"># on macOS: shasum -a 256 -c --ignore-missing SHA256SUMS</i>
+tar -xzf superflowd-$v-$p.tar.gz
+superflowd-$v-$p/bin/superflowd version</code></pre>
+        </div>
+        <div class="codewin" id="survive">
+          <div class="tabs"><span class="win-title">Then, on Ubuntu with the hello worker running: restart the server under a run</span><button class="copy" type="button" data-copy="survive">Copy</button></div>
+          <pre tabindex="0"><code>id=$(sudo superflowctl start hello-many --input pause=20 --quiet)
+sleep 3
+sudo systemctl restart superflowd
+sudo superflowctl health --wait 60s
+<i class="c"># the run finishes on the restarted server</i>
+sudo superflowctl events "$id" --follow --timeout 120s</code></pre>
+        </div>
+        </div>
+        <div class="box">
+          <h3>In the box</h3>
+          <dl class="inbox">
+            <div><dt><code>superflowd</code></dt><dd>the server, its migrations, the worker registry and its certificate authority</dd></div>
+            <div><dt><code>superflowctl</code></dt><dd>start, list, follow, cancel and retry runs from a terminal</dd></div>
+            <div><dt>SDKs</dt><dd>Python, Java, Go and Rust libraries for writing workers</dd></div>
+            <div><dt>Packages</dt><dd>tarballs for Linux and macOS, amd64 and arm64, and a <code>.deb</code> for Ubuntu, each with its own Java runtime; the installer; <code>SHA256SUMS</code> for all of them, on the <a href="https://github.com/revsnai/superflowd/releases">release</a></dd></div>
+          </dl>
+          <p class="next">Then the database: <a href="docs/install/tarball.html">Installation: tarball</a> after the installer, the <a href="docs/quickstart/ubuntu.html">Ubuntu quickstart</a> after the <code>.deb</code>. The <a href="guide/#install">user guide</a> walks through the Ubuntu install, a first run, and the restart that a run survives.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== closing ============================== -->
+<section class="closing">
+  <div class="wrap closing-in">
+    <h2>Watch it survive a crash, <em>then decide.</em></h2>
+    <p>Crash a server in the simulated console in a minute, or have your engineers install it and restart the server
+      under a real run.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="#console">Try it live</a>
+      <a class="btn btn-ghost" href="guide/">Open the user guide <span aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <a class="brand" href="./" aria-label="superflowd home"><i>super</i>flow<span>d</span></a>
+      <p>Multi-step work that finishes. Built on PostgreSQL.</p>
+      <p class="fine">The server's command is <code>superflowd</code>, and its client is <code>superflowctl</code>. Version 1.0.0-dev.</p>
+    </div>
+    <nav aria-label="Product">
+      <h4>Product</h4>
+      <a href="#why">Why superflowd</a>
+      <a href="#how">How it works</a>
+      <a href="#uses">Use cases</a>
+      <a href="#console">Try it live</a>
+      <a href="#durable">Never lose work</a>
+      <a href="#agents">AI agents</a>
+      <a href="#muncher">File Muncher</a>
+      <a href="#security">Security and proof</a>
+      <a href="#operate">Running it</a>
+      <a href="#compare">How it compares</a>
+    </nav>
+    <nav aria-label="Learn">
+      <h4>Learn</h4>
+      <a href="guide/">User guide</a>
+      <a href="docs/index.html">Documentation</a>
+      <a href="docs/quickstart/ubuntu.html">Quickstart</a>
+      <a href="docs/workflows.html">Workflow files</a>
+      <a href="docs/control-plane.html">The control plane</a>
+      <a href="docs/solutions/file-muncher.html">File Muncher</a>
+    </nav>
+    <nav aria-label="Reference">
+      <h4>Reference</h4>
+      <a href="docs/cli.html">superflowctl</a>
+      <a href="docs/operations.html">Operations</a>
+      <a href="docs/api.html">HTTP API</a>
+      <a href="docs/configuration.html">Configuration</a>
+      <a href="docs/security.html">Security</a>
+      <a href="docs/release-notes.html">Release notes</a>
+    </nav>
+    <nav aria-label="Project">
+      <h4>Project</h4>
+      <a href="https://github.com/revsnai/superflowd/releases">Releases on GitHub</a>
+      <a href="docs/verification.html">Verification</a>
+      <a href="docs/building.html">Building it</a>
+      <a href="docs/license.html">Licence</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="site.js?v=30695438e0"></script>
+</body>
+</html>

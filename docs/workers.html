@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Add a worker - superflowd</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body><div class="wrap"><div class="mbar"><a class="brand" href="index.html">superflowd</a>
+<a class="jump" href="#site-nav">All pages &#8595;</a></div><nav id="site-nav" aria-label="Documentation"><a class="brand" href="index.html">superflowd</a><div class="ver">1.0.0-dev</div><h4>Start here</h4><ul><li><a href="index.html">Overview</a></li><li><a href="concepts.html">Concepts</a></li><li><a href="glossary.html">Glossary</a></li></ul><h4>Quickstarts</h4><ul><li><a href="quickstart/ubuntu.html">Ubuntu</a></li><li><a href="quickstart/macos.html">macOS</a></li><li><a href="quickstart/kubernetes.html">Kubernetes</a></li><li><a href="quickstart/containers.html">Docker / Podman</a></li></ul><h4>Build</h4><ul><li><a href="workflows.html">Workflow files</a></li><li><a class="here" href="workers.html">Add a worker</a></li><li><a href="resumable-steps.html">Resumable steps</a></li><li><a href="control-plane.html">Child runs and messages</a></li><li><a href="chaos.html">Chaos dry run</a></li></ul><h4>SDKs</h4><ul><li><a href="sdk/python.html">Python</a></li><li><a href="sdk/java.html">Java</a></li><li><a href="sdk/go.html">Go</a></li><li><a href="sdk/rust.html">Rust</a></li><li><a href="worker-protocol.html">Without an SDK</a></li></ul><h4>Examples</h4><ul><li><a href="examples/store-order.html">A shop&#x27;s order</a></li><li><a href="examples/ci-pipeline.html">A CI pipeline</a></li><li><a href="examples/llm-training.html">Distributed training</a></li><li><a href="examples/agent-swarm.html">An agent swarm</a></li><li><a href="examples/resumable-files.html">A resumable file import</a></li><li><a href="examples/sales-analysis.html">A sales analysis</a></li></ul><h4>Solutions</h4><ul><li><a href="solutions/file-muncher.html">File Muncher</a></li></ul><h4>Install</h4><ul><li><a href="install/ubuntu.html">Ubuntu (.deb)</a></li><li><a href="install/macos.html">macOS (Homebrew)</a></li><li><a href="install/kubernetes.html">Kubernetes (Helm)</a></li><li><a href="install/containers.html">Docker / Podman</a></li><li><a href="install/tarball.html">Tarball</a></li></ul><h4>Operate</h4><ul><li><a href="operations.html">Operations</a></li><li><a href="security.html">Security</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="platforms.html">Platform notes</a></li></ul><h4>Reference</h4><ul><li><a href="configuration.html">Configuration</a></li><li><a href="settings.html">Settings</a></li><li><a href="api.html">HTTP API</a></li><li><a href="cli.html">CLI</a></li></ul><h4>Design</h4><ul><li><a href="verification.html">Verified claims</a></li><li><a href="children-and-deadlines.html">Specification: child runs, deadlines, streams</a></li></ul><h4>Code</h4><ul><li><a href="classes/server.html">The server</a></li><li><a href="classes/queue.html">The task queue</a></li><li><a href="classes/superflowd-sdk.html">The superflowd SDK</a></li><li><a href="classes/sdk-java.html">The Java SDK</a></li></ul><h4>About</h4><ul><li><a href="temporal.html">Compared with Temporal</a></li><li><a href="building.html">Building and renaming</a></li><li><a href="release-notes.html">Release notes</a></li><li><a href="license.html">Licence</a></li></ul></nav><main><h1 id="add-a-worker">Add a worker <a class="anchor" href="#add-a-worker">#</a></h1><div class="toc">On this page<ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#how-a-worker-gets-its-work">How a worker gets its work</a></li><li><a href="#1-choose-a-namespace">1. Choose a namespace</a></li><li><a href="#2-write-the-worker">2. Write the worker</a></li><li><a href="#3-issue-its-certificate">3. Issue its certificate</a></li><li><a href="#4-trust-it-in-the-registry">4. Trust it in the registry</a></li><li><a href="#5-use-the-step-in-a-workflow">5. Use the step in a workflow</a></li><li><a href="#6-start-the-worker">6. Start the worker</a></li><li><a href="#7-run-the-workflow-and-check-it-worked">7. Run the workflow and check it worked</a></li><li><a href="#8-make-the-step-safe-to-retry">8. Make the step safe to retry</a></li><li><a href="#9-stop-the-worker">9. Stop the worker</a></li><li><a href="#other-ways-to-set-it-up">Other ways to set it up</a></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#next-steps">Next steps</a></li></ul></div>
+<p>A <a href="glossary.html">worker</a> is a process that runs your own steps with one of the superflowd SDKs. This page takes one worker from nothing to a step that runs in a workflow, then shows how to stop it and what to check when it doesn't work. Read it when you add your first worker of your own.</p>
+<h2 id="before-you-start">Before you start <a class="anchor" href="#before-you-start">#</a></h2>
+<p>You need:</p>
+<ul><li>A running server, and <code>superflowctl</code> set up to reach it. <a href="quickstart/ubuntu.html">Quickstart: Ubuntu</a> gives you both in a few minutes.</li><li>Python 3.10 or newer, with <code>venv</code> (the package <code>python3-venv</code> on Ubuntu), for the example worker.</li></ul>
+<p>The commands are written for the Ubuntu package: they use <code>sudo</code> and the files in <code>/etc/superflowd</code>. On another install, the files are elsewhere (<a href="configuration.html">Configuration</a>).</p>
+<p>The example is a billing worker with one step, <code>quote</code>, which adds VAT to an order. It uses these names throughout:</p>
+<div class="table"><table><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody><tr><td>Namespace</td><td><code>com.acme.billing</code></td></tr><tr><td>Worker id</td><td><code>billing-1</code></td></tr><tr><td>Pool</td><td><code>billing</code></td></tr><tr><td>Step type</td><td><code>com.acme.billing.quote</code></td></tr></tbody></table></div>
+<h2 id="how-a-worker-gets-its-work">How a worker gets its work <a class="anchor" href="#how-a-worker-gets-its-work">#</a></h2>
+<p>A worker <strong>polls</strong> the server for tasks over HTTPS, and proves who it is with a client certificate. The server never opens a connection to a worker, so a worker needs no inbound port.</p>
+<pre><code class="language-text"> worker billing-1                               superflowd server
+   POST /tasks/poll (certificate)        ──►   looks billing-1 up in its registry
+                                         ◄──   a task of com.acme.billing.quote
+   runs the step, sends progress         ──►   records it in the run&#x27;s event log
+   POST /tasks/{id}/complete (result)    ──►   records activity_completed; the run goes on</code></pre>
+<p>What the worker may run comes from the server's <a href="glossary.html">registry</a>, not from anything the worker says. Adding a worker therefore has a side on the worker (its code, certificate and settings) and a side on the server (the registry and the settings file). The steps below do both.</p>
+<h2 id="1-choose-a-namespace">1. Choose a namespace <a class="anchor" href="#1-choose-a-namespace">#</a></h2>
+<p>A step's type is a <a href="glossary.html">namespace</a>, a dot, and the step's name. <code>com.acme.billing.quote</code> is the step <code>quote</code> of the namespace <code>com.acme.billing</code>.</p>
+<p>Choose the namespace like a Java package: your domain backwards, then what the worker does. A namespace is lower-case words joined by dots, at least two of them. Each word holds letters, digits and <code>-</code>, and begins with a letter. The SDKs and the server refuse anything else.</p>
+<p>Don't use <code>com.example</code>. The examples use it (<code>com.example.hello</code>, <code>com.example.store</code>), because <code>example.com</code> is a domain no one owns.</p>
+<p>The namespace appears in three places, and they must agree:</p>
+<div class="table"><table><thead><tr><th>Where</th><th>What you write</th></tr></thead><tbody><tr><td>The worker's code</td><td><code>PlatformApp(namespace=&quot;com.acme.billing&quot;)</code> in Python (step 2)</td></tr><tr><td>The server</td><td><code>superflowd worker register --namespace com.acme.billing</code> (step 4)</td></tr><tr><td>The workflow files</td><td><code>&quot;type&quot;: &quot;com.acme.billing.quote&quot;</code> for each step (step 5)</td></tr></tbody></table></div>
+<p>More on namespaces, and how each SDK names one: <a href="concepts.html#namespaces">Namespaces</a>.</p>
+<h2 id="2-write-the-worker">2. Write the worker <a class="anchor" href="#2-write-the-worker">#</a></h2>
+<p>The example is in Python. To install the Python SDK into a virtual environment:</p>
+<pre><code class="language-sh">mkdir -p ~/billing &amp;&amp; cd ~/billing
+python3 -m venv ~/billing-venv
+~/billing-venv/bin/pip install /usr/share/superflowd/sdk/python/platform_sdk-*.whl</code></pre>
+<p><code>pip</code> also fetches the SDK's dependencies (FastAPI, Pydantic, Uvicorn, HTTPX) from PyPI.</p>
+<p>Save this as <code>~/billing/worker.py</code>:</p>
+<pre><code class="language-python">from pydantic import BaseModel, Field
+
+from platform_sdk import Ctx, PermanentFailure, PlatformApp, poller_options
+
+app = PlatformApp(namespace=&quot;com.acme.billing&quot;)
+
+VAT_PERCENT = {&quot;DE&quot;: 19, &quot;FR&quot;: 20, &quot;GB&quot;: 20, &quot;NL&quot;: 21}
+
+
+class QuoteIn(BaseModel):
+    order: str = Field(max_length=40)
+    subtotalMinor: int = Field(ge=0)
+    country: str = Field(pattern=r&quot;^[A-Z]{2}$&quot;)
+
+
+class Quote(BaseModel):
+    order: str
+    taxMinor: int
+    totalMinor: int
+
+
+@app.activity(&quot;quote&quot;, description=&quot;Adds the country&#x27;s VAT to an order&quot;)
+async def quote(inp: QuoteIn, ctx: Ctx) -&gt; Quote:
+    percent = VAT_PERCENT.get(inp.country)
+    if percent is None:
+        raise PermanentFailure(f&quot;no VAT rate for {inp.country}&quot;)
+    tax = round(inp.subtotalMinor * percent / 100)
+    ctx.progress(f&quot;{inp.order}: {percent}% VAT on {inp.subtotalMinor}&quot;)
+    return Quote(order=inp.order, taxMinor=tax, totalMinor=inp.subtotalMinor + tax)
+
+
+if __name__ == &quot;__main__&quot;:
+    app.run_poller(**poller_options(&quot;SUPERFLOWD_WORKER_&quot;))</code></pre>
+<p>What each part does:</p>
+<ul><li><code>PlatformApp(namespace=&quot;com.acme.billing&quot;)</code> sets the namespace. <code>@app.activity(&quot;quote&quot;, ...)</code> registers the step <code>com.acme.billing.quote</code>.</li><li><code>QuoteIn</code> is the step's input: its <code>config</code> from the workflow file. The worker checks the input against this model before the step runs. An input that doesn't fit fails the step at once, with the kind <code>input</code>.</li><li><code>Quote</code> is the step's result, a JSON object. A later step reads it as <code>{{steps.quote.totalMinor}}</code>.</li><li><code>PermanentFailure</code> fails the step at once, for a failure another attempt would only repeat. Any other exception fails the attempt, and the server runs the step again (3 attempts in all, by default).</li><li><code>ctx.progress(...)</code> adds a line to the run's event log.</li><li><code>poller_options(&quot;SUPERFLOWD_WORKER_&quot;)</code> reads the worker's settings from its environment (step 6).</li></ul>
+<p>The same worker in another language:</p>
+<div class="table"><table><thead><tr><th>SDK</th><th>Start from</th><th>The namespace in code</th></tr></thead><tbody><tr><td><a href="sdk/python.html">Python</a></td><td>the hello worker, <code>examples/hello/python/worker.py</code></td><td><code>PlatformApp(namespace=&quot;com.acme.billing&quot;)</code></td></tr><tr><td><a href="sdk/java.html">Java</a></td><td><code>examples/starter/java</code>: this same <code>quote</code> step, with tests, a Gradle build and a <code>Containerfile</code></td><td><code>Worker.of(&quot;com.acme.billing&quot;)</code></td></tr><tr><td><a href="sdk/go.html">Go</a></td><td>the hello worker, <code>examples/hello/go/main.go</code></td><td><code>sdk.NewApp(&quot;com.acme.billing&quot;)</code></td></tr><tr><td><a href="sdk/rust.html">Rust</a></td><td>the hello worker, <code>examples/hello/rust/src/main.rs</code></td><td><code>App::new(&quot;com.acme.billing&quot;)</code></td></tr></tbody></table></div>
+<p>In a language with no SDK, follow the <a href="worker-protocol.html">worker protocol</a>.</p>
+<h2 id="3-issue-its-certificate">3. Issue its certificate <a class="anchor" href="#3-issue-its-certificate">#</a></h2>
+<p>The worker's certificate is its identity. The server's own CA signs it. To issue one for <code>billing-1</code>:</p>
+<pre><code class="language-sh">sudo superflowd worker-cert issue --worker billing-1 --pool billing --out ~/billing/certs
+sudo chown -R &quot;$(id -u):$(id -g)&quot; ~/billing/certs</code></pre>
+<p>The first command writes three files to <code>~/billing/certs</code>:</p>
+<ul><li><code>billing-1.key</code>: the worker's private key.</li><li><code>billing-1.crt</code>: its certificate, which names it <code>urn:worker:billing-1</code>. It is valid for 365 days (<code>--days</code> changes that).</li><li><code>ca.crt</code>: the CA's certificate. The worker checks the server's certificate against it.</li></ul>
+<p>The command needs <code>sudo</code> because the CA's key, <code>/etc/superflowd/tls/ca.key</code>, is readable by root only. The <code>chown</code> gives the files to your user, since the worker must read its key.</p>
+<p>To check, run <code>ls ~/billing/certs</code>. You should see the three files.</p>
+<p>The certificate's contents, and how to make the CA and the server's certificate: <a href="configuration.html#certificates">Certificates</a>.</p>
+<h2 id="4-trust-it-in-the-registry">4. Trust it in the registry <a class="anchor" href="#4-trust-it-in-the-registry">#</a></h2>
+<p>The server gives a worker tasks only when its registry lists that worker. To add <code>billing-1</code>:</p>
+<pre><code class="language-sh">sudo superflowd worker register --worker billing-1 --pool billing --namespace com.acme.billing --tenant &#x27;*&#x27;</code></pre>
+<p>The command does two things:</p>
+<ol><li>It adds <code>billing-1</code> to the registry in PostgreSQL, in the pool <code>billing</code>. The worker may serve the namespace <code>com.acme.billing</code>, for any tenant (<code>&#x27;*&#x27;</code>). The change takes effect at once.</li><li>It adds the entry <code>{name: billing, namespace: com.acme.billing}</code> to <code>steps.namespaces</code> in the settings file, if no entry covers the namespace yet. Without that entry, no workflow may use the namespace's steps. The server reads the file at start, so you restart it in step 5.</li></ol>
+<p>Each part matters:</p>
+<ul><li><strong><code>--namespace</code> and <code>--tenant</code> are allow lists.</strong> Without them, the worker may serve nothing. A namespace is matched whole: <code>com.acme.billing</code> doesn't cover <code>com.acme.billing.refunds</code>. A run started without a tenant is in the tenant <code>default</code>.</li><li><strong>Give each kind of worker a pool of its own.</strong> The server queues a task only for the pools in which every enabled worker may run it. A billing worker in the pool <code>default</code>, beside the hello workers, would stop that pool from running either kind of step.</li><li><strong><code>--registry-only</code> leaves the settings file alone.</strong> When the command can't add the entry (a list written on one line, for example), it leaves the file as it was and prints the line to add.</li></ul>
+<p>To check, run <code>sudo superflowd worker list</code>. It shows the registry: <code>billing-1</code> in the pool <code>billing</code>, enabled, with its tenants and namespaces.</p>
+<p>The registry's other fields (OS, isolation, GPUs, slots, memory) and the commands to disable or remove a worker: <a href="configuration.html#the-registry">The registry</a>.</p>
+<h2 id="5-use-the-step-in-a-workflow">5. Use the step in a workflow <a class="anchor" href="#5-use-the-step-in-a-workflow">#</a></h2>
+<p>A workflow names the step by its type. This is the workflow of the Java starter, <code>examples/starter/java/workflows/quote.json</code>:</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;quote&quot;,
+  &quot;name&quot;: &quot;Quote&quot;,
+  &quot;description&quot;: &quot;Adds the country&#x27;s VAT to an order (the starter&#x27;s worker, com.acme.billing)&quot;,
+  &quot;defaults&quot;: { &quot;country&quot;: &quot;DE&quot; },
+  &quot;inputs&quot;: {
+    &quot;order&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 40 },
+    &quot;subtotalMinor&quot;: { &quot;type&quot;: &quot;number&quot; },
+    &quot;country&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 2 }
+  },
+  &quot;activities&quot;: [
+    {
+      &quot;id&quot;: &quot;quote&quot;,
+      &quot;type&quot;: &quot;com.acme.billing.quote&quot;,
+      &quot;config&quot;: { &quot;order&quot;: &quot;{{input.order}}&quot;, &quot;subtotalMinor&quot;: &quot;{{input.subtotalMinor}}&quot;, &quot;country&quot;: &quot;{{input.country}}&quot; },
+      &quot;idempotency&quot;: &quot;idempotent&quot;
+    }
+  ]
+}</code></pre>
+<p>The step's <code>config</code> becomes the worker's <code>QuoteIn</code>. <code>&quot;idempotency&quot;: &quot;idempotent&quot;</code> tells superflowd that the step is safe to run again (step 8). Every field of a workflow file: <a href="workflows.html">Workflow files</a>.</p>
+<p>Copy it into the server's workflow folder, check the settings and the workflows, then restart the server, which reads both at start:</p>
+<pre><code class="language-sh">sudo cp /usr/share/superflowd/examples/starter/java/workflows/quote.json /etc/superflowd/workflows/
+sudo superflowd check
+sudo systemctl restart superflowd
+sudo superflowctl health --wait 60s</code></pre>
+<p><code>superflowd check</code> reads the settings file and every workflow as the server would, and exits non-zero on any problem. Here it also prints a note, <code>no enabled worker of superflowd.queue.registry may serve com.acme.billing (...)</code>. That note is expected: <code>superflowd check</code> reads only the registry in the settings file, not the workers that <code>superflowd worker register</code> added to the database. <code>superflowd worker list</code> shows those.</p>
+<p>To check, run <code>sudo superflowctl workflows</code>. You should see <code>quote</code> in the list.</p>
+<h2 id="6-start-the-worker">6. Start the worker <a class="anchor" href="#6-start-the-worker">#</a></h2>
+<p>The worker reads its settings from variables that start with <code>SUPERFLOWD_WORKER_</code>. To start it in the foreground:</p>
+<pre><code class="language-sh">cd ~/billing
+SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=certs/billing-1.crt \
+  SUPERFLOWD_WORKER_KEY=certs/billing-1.key SUPERFLOWD_WORKER_CA=certs/ca.crt \
+  ~/billing-venv/bin/python worker.py</code></pre>
+<p>When it starts, the worker logs one line saying that it is polling the server, with its slots and memory. Then it waits. With no task for it, the server holds each poll open for up to 25 s, and the worker logs nothing more.</p>
+<p>These are the variables. All four SDKs read the same names, with the same defaults:</p>
+<div class="table"><table><thead><tr><th>Variable</th><th>Default</th><th>What it sets</th></tr></thead><tbody><tr><td><code>SUPERFLOWD_WORKER_SERVER</code></td><td>required</td><td>The server's poll API, <code>https://host:7443</code>.</td></tr><tr><td><code>SUPERFLOWD_WORKER_CERT</code>, <code>SUPERFLOWD_WORKER_KEY</code></td><td>required</td><td>The worker's certificate and key, from step 3.</td></tr><tr><td><code>SUPERFLOWD_WORKER_CA</code></td><td>required</td><td>The CA that signed the server's certificate (<code>ca.crt</code>).</td></tr><tr><td><code>SUPERFLOWD_WORKER_SLOTS</code></td><td><code>cpu=4</code></td><td>How many steps of each class (<code>cpu</code>, <code>gpu</code>, <code>sandbox</code>) run at once.</td></tr><tr><td><code>SUPERFLOWD_WORKER_MEMORY_MB</code></td><td><code>1024</code></td><td>What its steps may use together.</td></tr><tr><td><code>SUPERFLOWD_WORKER_WAIT</code></td><td><code>25s</code></td><td>How long a poll waits for work.</td></tr><tr><td><code>SUPERFLOWD_WORKER_GRACE</code></td><td><code>30s</code></td><td>How long running steps may take to end after a stop (step 9).</td></tr></tbody></table></div>
+<p>They are the <code>superflowd.worker</code> namespace of the settings file. <code>superflowd config env worker</code> prints them as <code>NAME=value</code> lines, for an environment file. See <a href="configuration.html#workers">Workers</a>.</p>
+<p>A worker on another machine dials the server's name, so the poll API must listen beyond <code>127.0.0.1</code>, and the server's certificate must carry that name. <a href="install/ubuntu.html">Installation: Ubuntu</a> shows how ("Let workers on other machines connect").</p>
+<h2 id="7-run-the-workflow-and-check-it-worked">7. Run the workflow and check it worked <a class="anchor" href="#7-run-the-workflow-and-check-it-worked">#</a></h2>
+<p>In another terminal, start a run and follow it:</p>
+<pre><code class="language-sh">sudo superflowctl start quote --input order=A-1001 --input subtotalMinor=10000 --wait</code></pre>
+<p><code>--wait</code> follows the run's event log until the run ends, one line per event. For the hello workflow, the output looks like this:</p>
+<pre><code class="language-text">started hello 42d576c8-d895-4731-9493-1099e68cdf4a
+   0 17:59:53.010  execution_started    started hello
+   1 17:59:53.014  batch_started        batch 0
+   2 17:59:53.017  activity_requested   greet  attempt 1
+   3 17:59:53.019  activity_progress    greet  queued for pool default
+   4 17:59:53.128  activity_progress    greet  greeting Ada
+   5 17:59:53.133  activity_completed   greet  completed {&quot;by&quot;:&quot;python&quot;,&quot;greeting&quot;:&quot;Hello, Ada!&quot;,&quot;node&quot;:&quot;web-1&quot;}
+   6 17:59:53.138  batch_completed      batch 0 completed
+   ...
+  11 17:59:53.158  execution_completed  COMPLETED</code></pre>
+<p>For <code>quote</code>, you should see the same shape:</p>
+<ul><li><code>activity_requested</code> for the step <code>quote</code>, then a progress line <code>queued for pool billing</code>. The server queued the task for your worker's pool.</li><li>The step's own progress line, <code>A-1001: 19% VAT on 10000</code>. The worker has the task.</li><li><code>activity_completed</code>, with the result: a <code>taxMinor</code> of 1900 and a <code>totalMinor</code> of 11900.</li><li><code>execution_completed</code> as the last line. <code>superflowctl</code> exits with status 0.</li></ul>
+<p>To see the worker's side while a run is open:</p>
+<div class="table"><table><thead><tr><th>Command</th><th>What it shows</th></tr></thead><tbody><tr><td>The worker's log</td><td>That it is polling, and each poll that fails. An empty poll logs nothing.</td></tr><tr><td><code>sudo superflowd queue</code></td><td>The task queue by pool: how many tasks are ready, how long the oldest has waited, and how many a worker holds. Below that, the tasks no registered pool may run.</td></tr><tr><td><code>sudo superflowctl events &lt;id&gt;</code></td><td>The run's event log, as <code>--wait</code> printed it.</td></tr><tr><td><code>sudo superflowctl info</code></td><td>The server's workflows and each entry of <code>steps.namespaces</code>. The entry <code>billing</code> shows <code>&quot;mode&quot;: &quot;polling&quot;</code>. It doesn't show whether a polling worker is connected.</td></tr></tbody></table></div>
+<p>A task that stays ready in the pool <code>billing</code> means no worker of that pool is taking it. See <a href="#troubleshooting">Troubleshooting</a> below.</p>
+<h2 id="8-make-the-step-safe-to-retry">8. Make the step safe to retry <a class="anchor" href="#8-make-the-step-safe-to-retry">#</a></h2>
+<p>superflowd runs a step again in two cases:</p>
+<ul><li><strong>The attempt failed.</strong> The step raised an exception, or ran past its time limit. The server runs the next attempt, up to 3 in all by default.</li><li><strong>The worker was lost.</strong> The worker died or lost the network mid-step, and its task lease ran out (30 s by default). The server can't know whether the step's side effect happened.</li></ul>
+<p>When the worker is lost, the workflow file decides. A step marked <code>&quot;idempotency&quot;: &quot;idempotent&quot;</code> is tried again, on another worker if one that may run it is asking for work. A step marked <code>&quot;none&quot;</code>, the default, fails as <strong>outcome unknown</strong>, and its run fails so that a person decides.</p>
+<p>Mark a step <code>idempotent</code> only when running it twice is safe. <code>quote</code> only computes, so it is. A step that charges a card, sends an email or writes a row is safe only when it passes an <strong>idempotency key</strong> to whatever it calls. The key is the same on every attempt of the step, and different for each <code>forEach</code> item:</p>
+<div class="table"><table><thead><tr><th>SDK</th><th>The idempotency key</th></tr></thead><tbody><tr><td>Python</td><td><code>ctx.execution</code> and <code>ctx.activity</code>, with <code>ctx.item</code> under <code>forEach</code></td></tr><tr><td>Java</td><td><code>step.key()</code></td></tr><tr><td>Go</td><td><code>ctx.Execution</code> and <code>ctx.Activity</code>, with <code>ctx.Item</code> under <code>forEach</code></td></tr><tr><td>Rust</td><td><code>ctx.idempotency_key()</code></td></tr></tbody></table></div>
+<p>For example, a <code>charge</code> step sends the key to its payment provider. When the provider's answer is lost, the attempt fails and the step runs again. The provider sees the same key and answers with the payment it already made, so the card is charged once. <a href="examples/store-order.html">A shop's order</a> does exactly this, in all four languages.</p>
+<p>The rules in full: <a href="concepts.html#idempotency">Idempotency</a>. A step that works through a long input can also carry on from where the last attempt stopped: <a href="resumable-steps.html">Resumable steps</a>.</p>
+<h2 id="9-stop-the-worker">9. Stop the worker <a class="anchor" href="#9-stop-the-worker">#</a></h2>
+<p>To stop the worker cleanly, press Ctrl-C in its terminal, or send it SIGTERM (<code>kill &lt;pid&gt;</code>). The worker then:</p>
+<ol><li>Stops polling.</li><li>Gives back every task it holds but has not started. The server makes each one ready at once, for any worker, and doesn't count it against the step.</li><li>Lets running steps finish within the grace period (<code>SUPERFLOWD_WORKER_GRACE</code>, 30 s by default). It keeps sending their heartbeats meanwhile.</li><li>Abandons the steps still running when the grace period is over, and exits.</li></ol>
+<p>An abandoned step reports nothing. Its task lease runs out, and the server settles it as for a lost worker (step 8): tried again when it is <code>idempotent</code>, outcome unknown when it is <code>none</code>. A second Ctrl-C or SIGTERM abandons the running steps at once. A worker killed outright (SIGKILL, a crash) reports nothing either, with the same result. The other SDKs stop in the same order. What each does with a step still running at the end is on its page.</p>
+<p>To stop trusting the worker, disable it (<code>sudo superflowd worker disable billing-1</code>) or remove it (<code>sudo superflowd worker remove billing-1</code>). This is how you revoke a worker: its certificate then gets nothing.</p>
+<h2 id="other-ways-to-set-it-up">Other ways to set it up <a class="anchor" href="#other-ways-to-set-it-up">#</a></h2>
+<ul><li><strong>List the worker in the settings file.</strong> Instead of <code>superflowd worker register</code>, add the namespace and the worker to the file, then restart the server. The server loads <code>queue.registry</code> into the registry at every start, and <code>superflowd check</code> reads it:</li></ul>
+<pre><code class="language-yaml">  superflowd:
+    steps:
+      namespaces:
+        - {name: billing, namespace: com.acme.billing}
+    queue:
+      registry:
+        - {worker: billing-1, pool: billing, namespaces: [com.acme.billing], tenants: [&quot;*&quot;]}</code></pre>
+<ul><li><strong>A Java worker.</strong> <code>superflowd worker --jar</code> runs a jar of Java steps as a polling worker, with the flags <code>--poll</code>, <code>--cert</code>, <code>--key</code> and <code>--ca</code>, or the settings file's <code>superflowd.worker</code>. A <code>Worker</code> can also run as a process of its own. See <a href="sdk/java.html">Java SDK</a>.</li><li><strong>Kubernetes.</strong> The Helm chart's <code>superflowd.kubernetes.workers</code> makes a Deployment for each worker. It also adds the namespace to <code>steps.namespaces</code> and the worker to <code>queue.registry</code>, and sets the <code>SUPERFLOWD_WORKER_*</code> variables in its container. See <a href="install/kubernetes.html">Installation: Kubernetes</a> ("Workers in the cluster").</li></ul>
+<h2 id="troubleshooting">Troubleshooting <a class="anchor" href="#troubleshooting">#</a></h2>
+<div class="table"><table><thead><tr><th>Message or symptom</th><th>Cause</th><th>Fix</th></tr></thead><tbody><tr><td><code>superflowd check</code>, or the server at start: <code>&lt;file&gt;: workflow &lt;id&gt;: g: unknown type &#x27;com.example.x.y&#x27; (known: [...])</code></td><td>The step's type is not a built-in step, and no entry of <code>steps.namespaces</code> covers its namespace.</td><td>Run <code>superflowd worker register --namespace</code> without <code>--registry-only</code>, or add the entry it prints. Then restart the server.</td></tr><tr><td>The run's events stop after <code>queued for pool billing</code>, and <code>superflowd queue</code> shows the task ready in that pool.</td><td>No worker of the pool is taking tasks.</td><td>Start the worker, and read its log. If it is polling, check that its certificate's id is the one in the registry (<code>superflowd worker list</code>), and that the worker is enabled.</td></tr><tr><td>The worker polls without errors and gets nothing.</td><td>Its id is not in the registry, or it is disabled, or its allow lists don't name the run's tenant or the step's namespace. An empty poll looks the same in every case, on purpose.</td><td>Compare <code>superflowd worker list</code> with the certificate's id, the step's namespace and the run's tenant (<code>default</code> unless the API key carries one).</td></tr><tr><td>A progress line <code>queued, but no registered worker may run it (unmatched ...)</code>. <code>superflowd queue</code> lists the task as unmatched.</td><td>No pool's every enabled worker meets the step's <code>requires</code>, tenant and namespace.</td><td>Register a worker that does, in a pool of its own.</td></tr><tr><td>The worker's log shows each poll failing with a TLS or certificate error.</td><td>Its certificate is not from this server's CA, or the server's certificate lacks the name the worker dials.</td><td>Issue the certificate with this server's CA. For a new name, add it to <code>queue.tls.serverNames</code> and make the server certificate again, as <a href="install/ubuntu.html">Installation: Ubuntu</a> shows.</td></tr><tr><td>The worker stops at start: it can't read its key.</td><td>The files from <code>superflowd worker-cert issue</code> belong to root.</td><td><code>chown</code> them to the worker's user (step 3).</td></tr><tr><td><code>not set: SUPERFLOWD_WORKER_SERVER, ...</code></td><td>The worker started without its settings.</td><td>Set the four required variables (step 6).</td></tr><tr><td>The step fails at once with the kind <code>input</code>, naming an unknown type.</td><td>The workflow's type has a step name the worker doesn't register.</td><td>Fix the type in the workflow file, or add the step to the worker.</td></tr></tbody></table></div>
+<p>More messages, from the server and the workers: <a href="troubleshooting.html">Troubleshooting</a>.</p>
+<h2 id="next-steps">Next steps <a class="anchor" href="#next-steps">#</a></h2>
+<ul><li>The SDK for your language, section by section: <a href="sdk/python.html">Python</a>, <a href="sdk/java.html">Java</a>, <a href="sdk/go.html">Go</a> or <a href="sdk/rust.html">Rust</a>.</li><li><a href="workflows.html">Workflow files</a>: templates, <code>forEach</code>, <code>requires</code> and retries for your steps.</li><li><a href="examples/store-order.html">A shop's order</a>: a complete worker with seven steps, in four languages.</li><li><a href="security.html">Security</a>: how certificates, the registry and PostgreSQL decide which worker runs what.</li><li><a href="worker-protocol.html">Worker protocol</a>: what the SDKs do on the wire, for debugging or a language with no SDK.</li></ul>
+<footer>superflowd 1.0.0-dev documentation.</footer></main></div></body></html>

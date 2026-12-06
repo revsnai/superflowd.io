@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Kubernetes - superflowd</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><div class="wrap"><div class="mbar"><a class="brand" href="../index.html">superflowd</a>
+<a class="jump" href="#site-nav">All pages &#8595;</a></div><nav id="site-nav" aria-label="Documentation"><a class="brand" href="../index.html">superflowd</a><div class="ver">1.0.0-dev</div><h4>Start here</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../glossary.html">Glossary</a></li></ul><h4>Quickstarts</h4><ul><li><a href="../quickstart/ubuntu.html">Ubuntu</a></li><li><a href="../quickstart/macos.html">macOS</a></li><li><a class="here" href="../quickstart/kubernetes.html">Kubernetes</a></li><li><a href="../quickstart/containers.html">Docker / Podman</a></li></ul><h4>Build</h4><ul><li><a href="../workflows.html">Workflow files</a></li><li><a href="../workers.html">Add a worker</a></li><li><a href="../resumable-steps.html">Resumable steps</a></li><li><a href="../control-plane.html">Child runs and messages</a></li><li><a href="../chaos.html">Chaos dry run</a></li></ul><h4>SDKs</h4><ul><li><a href="../sdk/python.html">Python</a></li><li><a href="../sdk/java.html">Java</a></li><li><a href="../sdk/go.html">Go</a></li><li><a href="../sdk/rust.html">Rust</a></li><li><a href="../worker-protocol.html">Without an SDK</a></li></ul><h4>Examples</h4><ul><li><a href="../examples/store-order.html">A shop&#x27;s order</a></li><li><a href="../examples/ci-pipeline.html">A CI pipeline</a></li><li><a href="../examples/llm-training.html">Distributed training</a></li><li><a href="../examples/agent-swarm.html">An agent swarm</a></li><li><a href="../examples/resumable-files.html">A resumable file import</a></li><li><a href="../examples/sales-analysis.html">A sales analysis</a></li></ul><h4>Solutions</h4><ul><li><a href="../solutions/file-muncher.html">File Muncher</a></li></ul><h4>Install</h4><ul><li><a href="../install/ubuntu.html">Ubuntu (.deb)</a></li><li><a href="../install/macos.html">macOS (Homebrew)</a></li><li><a href="../install/kubernetes.html">Kubernetes (Helm)</a></li><li><a href="../install/containers.html">Docker / Podman</a></li><li><a href="../install/tarball.html">Tarball</a></li></ul><h4>Operate</h4><ul><li><a href="../operations.html">Operations</a></li><li><a href="../security.html">Security</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../platforms.html">Platform notes</a></li></ul><h4>Reference</h4><ul><li><a href="../configuration.html">Configuration</a></li><li><a href="../settings.html">Settings</a></li><li><a href="../api.html">HTTP API</a></li><li><a href="../cli.html">CLI</a></li></ul><h4>Design</h4><ul><li><a href="../verification.html">Verified claims</a></li><li><a href="../children-and-deadlines.html">Specification: child runs, deadlines, streams</a></li></ul><h4>Code</h4><ul><li><a href="../classes/server.html">The server</a></li><li><a href="../classes/queue.html">The task queue</a></li><li><a href="../classes/superflowd-sdk.html">The superflowd SDK</a></li><li><a href="../classes/sdk-java.html">The Java SDK</a></li></ul><h4>About</h4><ul><li><a href="../temporal.html">Compared with Temporal</a></li><li><a href="../building.html">Building and renaming</a></li><li><a href="../release-notes.html">Release notes</a></li><li><a href="../license.html">Licence</a></li></ul></nav><main><h1 id="quickstart-kubernetes">Quickstart: Kubernetes <a class="anchor" href="#quickstart-kubernetes">#</a></h1><div class="toc">On this page<ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#1-a-cluster-with-the-images">1. A cluster with the images</a></li><li><a href="#2-certificates">2. Certificates</a></li><li><a href="#3-install-the-chart">3. Install the chart</a></li><li><a href="#4-a-key-and-a-workflow">4. A key, and a workflow</a></li><li><a href="#5-replace-the-servers-under-running-runs">5. Replace the servers under running runs</a></li><li><a href="#clean-up">Clean up</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#a-fuller-example-payments">A fuller example: payments</a></li><li><a href="#next-steps">Next steps</a></li></ul></div>
+<p>In this quickstart, you install superflowd's Helm chart on a local <a href="https://kind.sigs.k8s.io">kind</a> cluster, with the chart's evaluation PostgreSQL and the hello worker. Then you replace the servers while runs are in progress, and see every run complete. The steps were run on kind with Kubernetes 1.31.</p>
+<h2 id="before-you-start">Before you start <a class="anchor" href="#before-you-start">#</a></h2>
+<p>You need:</p>
+<ul><li><code>kind</code>, <code>kubectl</code>, <code>helm</code> and <code>podman</code> (or Docker).</li><li>The images <code>localhost/superflowd:1.0.0-dev</code> and <code>localhost/superflowd-hello-worker:1.0.0-dev</code>, and the chart, <code>superflowd-v1/dist/superflowd-1.0.0-dev.tgz</code>. <code>make kubernetes</code> builds them (<a href="../building.html">Building and renaming</a>).</li><li><code>superflowctl</code>, from <code>dist/cli/&lt;os&gt;-&lt;arch&gt;/</code>. Step 4 also shows how to run it in a server's pod instead.</li><li><code>superflowd</code>, for the CA commands in step 2: a tarball's <code>bin/superflowd</code>, or the server's image (step 2 shows how).</li></ul>
+<p>The images are built locally and loaded into the cluster. Nothing is pulled from a registry but PostgreSQL's image.</p>
+<blockquote><p><strong>Note:</strong> The build lints and renders the chart. It runs <code>helm lint --strict</code> and <code>helm template</code> with its value sets, a structural check of every rendered object, and the server's own check of the config it renders. What was measured on kind is in <a href="../install/kubernetes.html#what-was-measured">Installation: Kubernetes</a>.</p></blockquote>
+<h2 id="1-a-cluster-with-the-images">1. A cluster with the images <a class="anchor" href="#1-a-cluster-with-the-images">#</a></h2>
+<p>Create the cluster, and load the two images into it from local storage:</p>
+<pre><code class="language-sh">kind create cluster --name superflowd
+podman save localhost/superflowd:1.0.0-dev -o /tmp/superflowd.tar
+podman save localhost/superflowd-hello-worker:1.0.0-dev -o /tmp/superflowd-hello-worker.tar
+kind load image-archive /tmp/superflowd.tar --name superflowd
+kind load image-archive /tmp/superflowd-hello-worker.tar --name superflowd</code></pre>
+<p>The cluster is called <code>superflowd</code>. It now has the server's image and the hello worker's image, so no pod has to pull them.</p>
+<p>Two variations:</p>
+<ul><li><strong>With Docker,</strong> load the images with <code>kind load docker-image localhost/superflowd:1.0.0-dev localhost/superflowd-hello-worker:1.0.0-dev</code> instead.</li><li><strong>With rootless podman,</strong> kind needs the CPU controller delegated to it. Create the cluster with <code>systemd-run --user --scope -p Delegate=yes env KIND_EXPERIMENTAL_PROVIDER=podman kind create cluster --name superflowd</code>.</li></ul>
+<p>To check, run <code>kubectl get nodes</code>. It lists the cluster's node.</p>
+<h2 id="2-certificates">2. Certificates <a class="anchor" href="#2-certificates">#</a></h2>
+<p>The poll API needs the server's certificate and CA as a Secret. The hello worker needs its own certificate as another Secret. Make them with the server's CA commands, for the names the worker dials. Run <code>superflowd</code> from a tarball's <code>bin/superflowd</code>, or in the server's image: <code>podman run --rm -v &quot;$PWD/pki:/pki&quot; localhost/superflowd:1.0.0-dev ...</code>.</p>
+<pre><code class="language-sh">superflowd ca init --dir pki --server-name demo-superflowd --server-name demo-superflowd.workflows.svc
+superflowd worker-cert issue --ca-dir pki --worker hello-1 --pool default --out pki/hello
+kubectl create namespace workflows
+kubectl -n workflows create secret generic superflowd-tasks-tls \
+  --from-file=ca.crt=pki/ca.crt --from-file=server.crt=pki/server.crt --from-file=server.key=pki/server.key
+kubectl -n workflows create secret generic superflowd-worker-hello \
+  --from-file=tls.crt=pki/hello/hello-1.crt --from-file=tls.key=pki/hello/hello-1.key --from-file=ca.crt=pki/ca.crt</code></pre>
+<p>These commands:</p>
+<ol><li>Make a CA and a server certificate in <code>pki</code>, for the names <code>demo-superflowd</code> and <code>demo-superflowd.workflows.svc</code>.</li><li>Issue the worker <code>hello-1</code> its certificate, in <code>pki/hello</code>.</li><li>Create the namespace <code>workflows</code>, and two Secrets in it: <code>superflowd-tasks-tls</code> for the servers and <code>superflowd-worker-hello</code> for the worker.</li></ol>
+<p><code>pki/ca.key</code> stays out of the cluster, because it is what issues worker certificates. To check, run <code>kubectl -n workflows get secrets</code>. It lists <code>superflowd-tasks-tls</code> and <code>superflowd-worker-hello</code>.</p>
+<h2 id="3-install-the-chart">3. Install the chart <a class="anchor" href="#3-install-the-chart">#</a></h2>
+<p>The chart's values are the <a href="../configuration.html">settings file</a>. What exists only in a cluster is in <code>superflowd.kubernetes</code>. These values turn on the evaluation PostgreSQL and the hello workflows, name the poll API's Secret, and add the hello worker:</p>
+<pre><code class="language-sh">cat &gt; hello-values.yaml &lt;&lt;&#x27;YAML&#x27;
+superflowd:
+  kubernetes:
+    postgresql: {enabled: true}
+    workflows: {includeHello: true}
+    secrets: {queueTls: superflowd-tasks-tls}
+    workers:
+      - name: hello
+        image: localhost/superflowd-hello-worker:1.0.0-dev
+        namespace: com.example.hello
+        certSecret: superflowd-worker-hello
+        workerId: hello-1
+        pool: default
+YAML
+helm install demo superflowd-v1/dist/superflowd-1.0.0-dev.tgz --namespace workflows -f hello-values.yaml --timeout 10m
+kubectl -n workflows rollout status deploy/demo-superflowd --timeout=180s</code></pre>
+<p><code>helm install</code> installs the release <code>demo</code>. Two server replicas start. Each one runs the migrations in an init container first. With the evaluation database, the pods make the schema. With your own database, a hook Job does it instead.</p>
+<p>The hello worker polls as <code>hello-1</code>, with the certificate in <code>superflowd-worker-hello</code>. The chart gives its container its settings (<code>SUPERFLOWD_WORKER_SERVER</code>, ...). The worker accepts no connections.</p>
+<p><code>kubectl rollout status</code> waits until both servers are ready. You should see it report that <code>deployment &quot;demo-superflowd&quot;</code> was successfully rolled out.</p>
+<h2 id="4-a-key-and-a-workflow">4. A key, and a workflow <a class="anchor" href="#4-a-key-and-a-workflow">#</a></h2>
+<p>Create an operator API key in a server's pod, forward the server's port to your machine, and run a workflow:</p>
+<pre><code class="language-sh">export SUPERFLOWD_API_KEY=$(kubectl -n workflows exec deploy/demo-superflowd -c server -- superflowd key create --name admin --operator)
+while :; do kubectl -n workflows port-forward svc/demo-superflowd 7700 &gt; /dev/null; sleep 1; done &amp;
+superflowctl start hello --input name=Ada --wait
+superflowctl list</code></pre>
+<p><code>superflowd key create</code> keeps the key in the database and prints it once, into <code>SUPERFLOWD_API_KEY</code>. It also reports <code>key admin (operator: sees every tenant&#x27;s runs) created; it is shown only now</code>.</p>
+<p>The loop forwards <code>127.0.0.1:7700</code> to the Service, in the background. A port-forward to a Service goes to one of its pods, and ends when that pod stops. So the loop starts it again: step 5 replaces the pods.</p>
+<p><code>superflowctl start --wait</code> follows the run until it ends. The last line of its output is <code>execution_completed  COMPLETED</code>. <code>superflowctl list</code> then shows the run as <code>COMPLETED</code>.</p>
+<p><code>superflowctl</code> is in <code>dist/cli/&lt;os&gt;-&lt;arch&gt;/</code>. You can also run it in the pod, with <code>SUPERFLOWD_API_KEY</code> set there too: <code>kubectl exec deploy/demo-superflowd -c server -- superflowctl ...</code>.</p>
+<h2 id="5-replace-the-servers-under-running-runs">5. Replace the servers under running runs <a class="anchor" href="#5-replace-the-servers-under-running-runs">#</a></h2>
+<p>Start six runs that each pause for 40 s, then restart both servers while the runs are in progress:</p>
+<pre><code class="language-sh">for i in 1 2 3 4 5 6; do superflowctl start hello-many --input pause=40 --quiet; done
+kubectl -n workflows rollout restart deploy/demo-superflowd
+kubectl -n workflows rollout status deploy/demo-superflowd
+superflowctl list --workflow hello-many --limit 6</code></pre>
+<p>Every run completes, in 40 s, as it would without the rollout. During the rollout:</p>
+<ol><li>A new server starts, and is ready for 20 s before an old one is told to stop.</li><li>The stopping server takes no new work.</li><li>It finishes the steps it runs itself (here the pause, and then the greetings, which take no time).</li><li>It hands whatever is left of its runs to the other servers, and exits.</li></ol>
+<p>A run waiting on a worker's step is handed over at once, and its new server adopts the worker's task. <code>superflowctl events</code> then shows <code>adopted task ... (its server stopped)</code>. <code>superflowctl events &lt;id&gt; --follow</code> keeps following a run across all of it.</p>
+<p>You should see all six runs <code>COMPLETED</code> in <code>superflowctl list</code>. If some are still <code>RUNNING</code>, run <code>superflowctl list</code> again after their 40 s.</p>
+<p>A server that dies without a stop (<code>kill -9</code>, the node lost) has no drain. Its runs are taken over once their leases expire, within about 10 s. <code>kubectl delete pod --force</code> is not that kind of death: it still sends the server a SIGTERM.</p>
+<h2 id="clean-up">Clean up <a class="anchor" href="#clean-up">#</a></h2>
+<p>Stop the port-forward loop, uninstall the release, and delete the cluster:</p>
+<pre><code class="language-sh">kill %1                                    # the port-forward loop
+helm uninstall demo -n workflows &amp;&amp; kind delete cluster --name superflowd</code></pre>
+<h2 id="if-something-goes-wrong">If something goes wrong <a class="anchor" href="#if-something-goes-wrong">#</a></h2>
+<ul><li><code>kubectl -n workflows logs deploy/demo-superflowd -c server</code> shows a server's log. <code>-c migrate</code> shows the init container's.</li><li><code>kubectl -n workflows describe pod &lt;pod&gt;</code> shows why a pod does not start.</li><li><a href="../troubleshooting.html">Troubleshooting</a> lists common messages, including those of a container or a pod.</li></ul>
+<h2 id="a-fuller-example-payments">A fuller example: payments <a class="anchor" href="#a-fuller-example-payments">#</a></h2>
+<p><code>examples/payments</code> is a card payment with its steps in Java, installed from this chart. It has two servers, the evaluation PostgreSQL, and a Java worker that polls with its own certificate. Its <code>k8s/demo.sh</code> does the steps of this page for it (<code>up</code>, <code>pay</code>, <code>settle</code>, <code>takeover</code>, <code>down</code>). Its README says what the example shows:</p>
+<ul><li>a card charged once, however often its capture is tried</li><li>a decline as an outcome</li><li>a payment that outlives the server that ran it</li></ul>
+<h2 id="next-steps">Next steps <a class="anchor" href="#next-steps">#</a></h2>
+<ul><li>Run superflowd on a real cluster, with your own PostgreSQL, keys in a Secret, NetworkPolicies and a ServiceMonitor. See <a href="../install/kubernetes.html">Installation: Kubernetes</a>.</li><li>Write your own workflow with <a href="../workflows.html">Workflow files</a>.</li><li>Run your own steps on a worker: <a href="../workers.html">Add a worker</a>.</li><li>Learn what happened in step 5: <a href="../concepts.html">Concepts</a>.</li></ul>
+<footer>superflowd 1.0.0-dev documentation.</footer></main></div></body></html>

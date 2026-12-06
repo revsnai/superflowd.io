@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Distributed training - superflowd</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><div class="wrap"><div class="mbar"><a class="brand" href="../index.html">superflowd</a>
+<a class="jump" href="#site-nav">All pages &#8595;</a></div><nav id="site-nav" aria-label="Documentation"><a class="brand" href="../index.html">superflowd</a><div class="ver">1.0.0-dev</div><h4>Start here</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../glossary.html">Glossary</a></li></ul><h4>Quickstarts</h4><ul><li><a href="../quickstart/ubuntu.html">Ubuntu</a></li><li><a href="../quickstart/macos.html">macOS</a></li><li><a href="../quickstart/kubernetes.html">Kubernetes</a></li><li><a href="../quickstart/containers.html">Docker / Podman</a></li></ul><h4>Build</h4><ul><li><a href="../workflows.html">Workflow files</a></li><li><a href="../workers.html">Add a worker</a></li><li><a href="../resumable-steps.html">Resumable steps</a></li><li><a href="../control-plane.html">Child runs and messages</a></li><li><a href="../chaos.html">Chaos dry run</a></li></ul><h4>SDKs</h4><ul><li><a href="../sdk/python.html">Python</a></li><li><a href="../sdk/java.html">Java</a></li><li><a href="../sdk/go.html">Go</a></li><li><a href="../sdk/rust.html">Rust</a></li><li><a href="../worker-protocol.html">Without an SDK</a></li></ul><h4>Examples</h4><ul><li><a href="../examples/store-order.html">A shop&#x27;s order</a></li><li><a href="../examples/ci-pipeline.html">A CI pipeline</a></li><li><a class="here" href="../examples/llm-training.html">Distributed training</a></li><li><a href="../examples/agent-swarm.html">An agent swarm</a></li><li><a href="../examples/resumable-files.html">A resumable file import</a></li><li><a href="../examples/sales-analysis.html">A sales analysis</a></li></ul><h4>Solutions</h4><ul><li><a href="../solutions/file-muncher.html">File Muncher</a></li></ul><h4>Install</h4><ul><li><a href="../install/ubuntu.html">Ubuntu (.deb)</a></li><li><a href="../install/macos.html">macOS (Homebrew)</a></li><li><a href="../install/kubernetes.html">Kubernetes (Helm)</a></li><li><a href="../install/containers.html">Docker / Podman</a></li><li><a href="../install/tarball.html">Tarball</a></li></ul><h4>Operate</h4><ul><li><a href="../operations.html">Operations</a></li><li><a href="../security.html">Security</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../platforms.html">Platform notes</a></li></ul><h4>Reference</h4><ul><li><a href="../configuration.html">Configuration</a></li><li><a href="../settings.html">Settings</a></li><li><a href="../api.html">HTTP API</a></li><li><a href="../cli.html">CLI</a></li></ul><h4>Design</h4><ul><li><a href="../verification.html">Verified claims</a></li><li><a href="../children-and-deadlines.html">Specification: child runs, deadlines, streams</a></li></ul><h4>Code</h4><ul><li><a href="../classes/server.html">The server</a></li><li><a href="../classes/queue.html">The task queue</a></li><li><a href="../classes/superflowd-sdk.html">The superflowd SDK</a></li><li><a href="../classes/sdk-java.html">The Java SDK</a></li></ul><h4>About</h4><ul><li><a href="../temporal.html">Compared with Temporal</a></li><li><a href="../building.html">Building and renaming</a></li><li><a href="../release-notes.html">Release notes</a></li><li><a href="../license.html">Licence</a></li></ul></nav><main><h1 id="example-distributed-llm-training">Example: distributed LLM training <a class="anchor" href="#example-distributed-llm-training">#</a></h1><div class="toc">On this page<ul><li><a href="#what-it-shows">What it shows</a></li><li><a href="#what-youll-need">What you'll need</a></li><li><a href="#the-shape-of-the-workflow">The shape of the workflow</a></li><li><a href="#the-workflow-llm-finetunejson">The workflow: llm-finetune.json</a></li><li><a href="#the-child-llm-train-jobjson">The child: llm-train-job.json</a></li><li><a href="#the-gpu-pool">The GPU pool</a></li><li><a href="#the-trainer-rank-0-talks-to-the-parent">The trainer: rank 0 talks to the parent</a></li><li><a href="#the-monitor-steers-the-child-from-the-parent">The monitor: steers the child from the parent</a></li><li><a href="#run-it-steer-it">Run it, steer it</a></li><li><a href="#what-happens-when-things-fail">What happens when things fail</a></li><li><a href="#placing-the-ranks-no-gang-scheduling">Placing the ranks: no gang scheduling</a></li><li><a href="#what-to-take-from-it">What to take from it</a></li><li><a href="#next-steps">Next steps</a></li></ul></div>
+<p>This example fine-tunes a base model on two 8-GPU nodes, with a step that steers the training while it runs. It is for engineers who run long GPU jobs: it shows how a parent run starts the training as a child run, watches its loss, and changes its settings without restarting it.</p>
+<h2 id="what-it-shows">What it shows <a class="anchor" href="#what-it-shows">#</a></h2>
+<ul><li><strong><code>builtin.child</code>, with <code>starts</code>.</strong> The parent run starts the training job as a <a href="../glossary.html">child run</a>.</li><li><strong>Spec updates and telemetry signals.</strong> The parent steers the child with updates, and the child reports to the parent with signals.</li><li><strong>A protocol with schemas.</strong> The child's workflow file lists the updates it accepts, and the server checks each one.</li><li><strong><code>requires</code>: gpu 8.</strong> Each rank of the training takes a whole node.</li><li><strong>Idempotent steps that resume.</strong> A retried rank continues from the newest checkpoint.</li><li><strong>A 72 h deadline.</strong> Each long step sets its own <code>timeoutSeconds</code> to match.</li></ul>
+<h2 id="what-youll-need">What you'll need <a class="anchor" href="#what-youll-need">#</a></h2>
+<ul><li>A superflowd server with the settings in <a href="#the-gpu-pool">The GPU pool</a>.</li><li>Workers for the <code>com.example.ml</code> namespace: a CPU worker, and three NVIDIA nodes with 8 GPUs each.</li><li>A torchrun rendezvous endpoint, passed as the <code>rdzv</code> input (<code>host:port</code>).</li><li>Your trainer. The steps on this page call <code>Trainer</code>, your wrapper around the training processes.</li><li>An API key in <code>SUPERFLOWD_API_KEY</code>, to steer the run.</li></ul>
+<p>This page writes out the two steps that use messages: the trainer and the monitor.</p>
+<blockquote><p><strong>Note:</strong> The workflow files are written out on this page in full. They are not in the packages. The step code that talks with its run is in <code>examples/messages</code>, which the packages carry.</p></blockquote>
+<h2 id="the-shape-of-the-workflow">The shape of the workflow <a class="anchor" href="#the-shape-of-the-workflow">#</a></h2>
+<p>The data is prepared and the base model's weights fetched in parallel. Then the training runs as a child run, while a monitor step in the parent watches its loss and steers it with updates. The monitor lowers the learning rate on a spike, pauses the training, or asks for a checkpoint. Two evaluations follow, then the model is registered.</p>
+<pre><code class="language-text">llm-finetune (the parent run)
+
+  prepare ─────┬─► train ──────────┬─► eval-mmlu ───┬─► register
+  fetch-base ──┤   (builtin.child) └─► eval-gsm8k ──┘
+               └─► monitor
+                     │  updates down to the child, signals up from it
+                     ▼
+llm-train-job (the child run)
+
+  rank-0 ──┬─► finalize
+  rank-1 ──┘</code></pre>
+<p>The parent's levels:</p>
+<div class="table"><table><thead><tr><th>Level</th><th>Steps</th></tr></thead><tbody><tr><td>level 0</td><td><code>prepare</code> (cpu, 32 GB), <code>fetch-base</code> (any pool)</td></tr><tr><td>level 1, together</td><td><code>train</code> (builtin.child → llm-train-job), <code>monitor</code> (steers the child)</td></tr><tr><td>level 2</td><td><code>eval-mmlu</code> (gpu 1), <code>eval-gsm8k</code> (gpu 1)</td></tr><tr><td>level 3</td><td><code>register</code> (idempotency none)</td></tr></tbody></table></div>
+<p>The child's levels:</p>
+<div class="table"><table><thead><tr><th>Level</th><th>Steps</th></tr></thead><tbody><tr><td>the child, llm-train-job, level 0</td><td><code>rank-0</code> (gpu 8 · torchrun node 0), <code>rank-1</code> (gpu 8 · torchrun node 1)</td></tr><tr><td>level 1</td><td><code>finalize</code> (the final checkpoint)</td></tr></tbody></table></div>
+<h2 id="the-workflow-llm-finetunejson">The workflow: llm-finetune.json <a class="anchor" href="#the-workflow-llm-finetunejson">#</a></h2>
+<p>This is the parent run's file. <code>starts</code> lists the one workflow it may start as a child, and <code>train</code> is the <code>builtin.child</code> step that starts it with an initial <code>spec</code>:</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;llm-finetune&quot;,
+  &quot;name&quot;: &quot;LLM fine-tune&quot;,
+  &quot;description&quot;: &quot;Prepares data, trains on two 8-GPU nodes as a child run steered by a monitor, evaluates, registers the model&quot;,
+  &quot;timeoutMinutes&quot;: 4320,
+  &quot;starts&quot;: [&quot;llm-train-job&quot;],
+  &quot;defaults&quot;: { &quot;lr&quot;: &quot;0.0002&quot;, &quot;epochs&quot;: &quot;3&quot; },
+  &quot;inputs&quot;: {
+    &quot;base&quot;:    { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 200 },
+    &quot;dataset&quot;: { &quot;type&quot;: &quot;url&quot;, &quot;maxLength&quot;: 500 },
+    &quot;lr&quot;:      { &quot;type&quot;: &quot;number&quot; },
+    &quot;epochs&quot;:  { &quot;type&quot;: &quot;number&quot; },
+    &quot;rdzv&quot;:    { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 200, &quot;pattern&quot;: &quot;[a-z0-9.-]+:[0-9]{2,5}&quot; }
+  },
+  &quot;activities&quot;: [
+    { &quot;id&quot;: &quot;prepare&quot;, &quot;type&quot;: &quot;com.example.ml.prepare&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 7200,
+      &quot;requires&quot;: { &quot;memory_mb&quot;: 32768 },
+      &quot;config&quot;: { &quot;dataset&quot;: &quot;{{input.dataset}}&quot;, &quot;tokenizer&quot;: &quot;{{input.base}}&quot;, &quot;out&quot;: &quot;s3://ml/datasets/{{execution.id}}&quot; } },
+    { &quot;id&quot;: &quot;fetch-base&quot;, &quot;type&quot;: &quot;com.example.ml.fetch&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 3600,
+      &quot;config&quot;: { &quot;model&quot;: &quot;{{input.base}}&quot; } },
+
+    { &quot;id&quot;: &quot;train&quot;, &quot;type&quot;: &quot;builtin.child&quot;, &quot;dependsOn&quot;: [&quot;prepare&quot;, &quot;fetch-base&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 259200,
+      &quot;config&quot;: { &quot;workflow&quot;: &quot;llm-train-job&quot;,
+                  &quot;input&quot;: { &quot;base&quot;: &quot;{{steps.fetch-base.path}}&quot;, &quot;data&quot;: &quot;{{steps.prepare.uri}}&quot;,
+                             &quot;lr&quot;: &quot;{{input.lr}}&quot;, &quot;epochs&quot;: &quot;{{input.epochs}}&quot;, &quot;rdzv&quot;: &quot;{{input.rdzv}}&quot; },
+                  &quot;spec&quot;: { &quot;pause&quot;: { &quot;value&quot;: false }, &quot;checkpoint&quot;: { &quot;request&quot;: 0 } } } },
+    { &quot;id&quot;: &quot;monitor&quot;, &quot;type&quot;: &quot;com.example.ml.monitor&quot;, &quot;dependsOn&quot;: [&quot;prepare&quot;, &quot;fetch-base&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 259200,
+      &quot;config&quot;: { &quot;spike&quot;: &quot;1.5&quot; } },
+
+    { &quot;id&quot;: &quot;eval-mmlu&quot;, &quot;type&quot;: &quot;com.example.ml.eval&quot;, &quot;dependsOn&quot;: [&quot;train&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 7200,
+      &quot;requires&quot;: { &quot;accelerator&quot;: &quot;nvidia&quot;, &quot;gpu&quot;: 1 },
+      &quot;config&quot;: { &quot;checkpoint&quot;: &quot;{{steps.train.output.checkpoint}}&quot;, &quot;suite&quot;: &quot;mmlu&quot; } },
+    { &quot;id&quot;: &quot;eval-gsm8k&quot;, &quot;type&quot;: &quot;com.example.ml.eval&quot;, &quot;dependsOn&quot;: [&quot;train&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 7200,
+      &quot;requires&quot;: { &quot;accelerator&quot;: &quot;nvidia&quot;, &quot;gpu&quot;: 1 },
+      &quot;config&quot;: { &quot;checkpoint&quot;: &quot;{{steps.train.output.checkpoint}}&quot;, &quot;suite&quot;: &quot;gsm8k&quot; } },
+
+    { &quot;id&quot;: &quot;register&quot;, &quot;type&quot;: &quot;com.example.ml.register&quot;, &quot;dependsOn&quot;: [&quot;train&quot;, &quot;eval-mmlu&quot;, &quot;eval-gsm8k&quot;], &quot;timeoutSeconds&quot;: 600,
+      &quot;config&quot;: { &quot;checkpoint&quot;: &quot;{{steps.train.output.checkpoint}}&quot;,
+                  &quot;scores&quot;: { &quot;mmlu&quot;: &quot;{{steps.eval-mmlu.score}}&quot;, &quot;gsm8k&quot;: &quot;{{steps.eval-gsm8k.score}}&quot; } } }
+  ]
+}</code></pre>
+<h2 id="the-child-llm-train-jobjson">The child: llm-train-job.json <a class="anchor" href="#the-child-llm-train-jobjson">#</a></h2>
+<p>This is the child run's file. Its <code>protocol</code> lists the updates it accepts, each with a JSON schema, the query it answers, and the signals it sends:</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;llm-train-job&quot;,
+  &quot;name&quot;: &quot;LLM training job&quot;,
+  &quot;description&quot;: &quot;Data-parallel training on two 8-GPU nodes: two torchrun nodes joining one rendezvous, then the final checkpoint&quot;,
+  &quot;timeoutMinutes&quot;: 4320,
+  &quot;inputs&quot;: {
+    &quot;base&quot;:   { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 500 },
+    &quot;data&quot;:   { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 500 },
+    &quot;lr&quot;:     { &quot;type&quot;: &quot;number&quot; },
+    &quot;epochs&quot;: { &quot;type&quot;: &quot;number&quot; },
+    &quot;rdzv&quot;:   { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 200 }
+  },
+  &quot;protocol&quot;: { &quot;name&quot;: &quot;llm-train-job&quot;, &quot;version&quot;: &quot;1.0&quot;,
+    &quot;accepts&quot;: {
+      &quot;updates&quot;: {
+        &quot;lr&quot;:         { &quot;type&quot;: &quot;object&quot;, &quot;required&quot;: [&quot;value&quot;], &quot;additionalProperties&quot;: false,
+                        &quot;properties&quot;: { &quot;value&quot;: { &quot;type&quot;: &quot;number&quot;, &quot;exclusiveMinimum&quot;: 0, &quot;maximum&quot;: 0.01 } } },
+        &quot;pause&quot;:      { &quot;type&quot;: &quot;object&quot;, &quot;required&quot;: [&quot;value&quot;], &quot;additionalProperties&quot;: false,
+                        &quot;properties&quot;: { &quot;value&quot;: { &quot;type&quot;: &quot;boolean&quot; } } },
+        &quot;checkpoint&quot;: { &quot;type&quot;: &quot;object&quot;, &quot;required&quot;: [&quot;request&quot;], &quot;additionalProperties&quot;: false,
+                        &quot;properties&quot;: { &quot;request&quot;: { &quot;type&quot;: &quot;number&quot;, &quot;minimum&quot;: 0 } } }
+      },
+      &quot;queries&quot;: { &quot;status&quot;: {} } },
+    &quot;emits&quot;: { &quot;signals&quot;: { &quot;telemetry&quot;: {}, &quot;checkpointed&quot;: {} } } },
+  &quot;activities&quot;: [
+    { &quot;id&quot;: &quot;rank-0&quot;, &quot;type&quot;: &quot;com.example.ml.train&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 259200,
+      &quot;requires&quot;: { &quot;accelerator&quot;: &quot;nvidia&quot;, &quot;gpu&quot;: 8, &quot;memory_mb&quot;: 393216, &quot;isolation&quot;: &quot;container&quot; },
+      &quot;config&quot;: { &quot;rank&quot;: &quot;0&quot;, &quot;nodes&quot;: &quot;2&quot;, &quot;gpusPerNode&quot;: &quot;8&quot;, &quot;rdzv&quot;: &quot;{{input.rdzv}}&quot;, &quot;rdzvId&quot;: &quot;{{execution.id}}&quot;,
+                  &quot;base&quot;: &quot;{{input.base}}&quot;, &quot;data&quot;: &quot;{{input.data}}&quot;, &quot;lr&quot;: &quot;{{input.lr}}&quot;, &quot;epochs&quot;: &quot;{{input.epochs}}&quot;,
+                  &quot;checkpoints&quot;: &quot;s3://ml/checkpoints/{{execution.id}}&quot; } },
+    { &quot;id&quot;: &quot;rank-1&quot;, &quot;type&quot;: &quot;com.example.ml.train&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 259200,
+      &quot;requires&quot;: { &quot;accelerator&quot;: &quot;nvidia&quot;, &quot;gpu&quot;: 8, &quot;memory_mb&quot;: 393216, &quot;isolation&quot;: &quot;container&quot; },
+      &quot;config&quot;: { &quot;rank&quot;: &quot;1&quot;, &quot;nodes&quot;: &quot;2&quot;, &quot;gpusPerNode&quot;: &quot;8&quot;, &quot;rdzv&quot;: &quot;{{input.rdzv}}&quot;, &quot;rdzvId&quot;: &quot;{{execution.id}}&quot;,
+                  &quot;base&quot;: &quot;{{input.base}}&quot;, &quot;data&quot;: &quot;{{input.data}}&quot;, &quot;lr&quot;: &quot;{{input.lr}}&quot;, &quot;epochs&quot;: &quot;{{input.epochs}}&quot;,
+                  &quot;checkpoints&quot;: &quot;s3://ml/checkpoints/{{execution.id}}&quot; } },
+    { &quot;id&quot;: &quot;finalize&quot;, &quot;type&quot;: &quot;com.example.ml.finalize&quot;, &quot;dependsOn&quot;: [&quot;rank-0&quot;, &quot;rank-1&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 1800,
+      &quot;config&quot;: { &quot;checkpoints&quot;: &quot;s3://ml/checkpoints/{{execution.id}}&quot; } }
+  ]
+}</code></pre>
+<p>How the two files connect:</p>
+<ul><li><strong>The parent reads the child's result.</strong> The parent's <code>train</code> step returns the child's last step's result as <code>output</code>. So <code>{{steps.train.output.checkpoint}}</code> is what <code>finalize</code> returned.</li><li><strong>Every update is checked against the child's protocol.</strong> The monitor's updates must match these schemas. An <code>lr</code> of 0.5 is refused and changes nothing.</li></ul>
+<h2 id="the-gpu-pool">The GPU pool <a class="anchor" href="#the-gpu-pool">#</a></h2>
+<p>These settings declare the <code>com.example.ml</code> namespace, set the <a href="../glossary.html">task lease</a> to 60 s, and register one CPU worker and three GPU nodes:</p>
+<pre><code class="language-yaml">superflowd:
+  steps:
+    namespaces:
+      - {name: ml, namespace: com.example.ml}
+  queue:
+    lease: 60s                                   # a busy trainer&#x27;s heartbeat may lag
+    registry:
+      - {worker: cpu-1,  pool: cpu, namespaces: [com.example.ml], tenants: [&quot;*&quot;], memoryMb: 65536, slots: 4}
+      - {worker: h100-a, pool: h100, namespaces: [com.example.ml], tenants: [&quot;*&quot;],
+         accelerator: nvidia, gpus: 8, memoryMb: 1048576, isolation: container, slots: 1}
+      - {worker: h100-b, pool: h100, namespaces: [com.example.ml], tenants: [&quot;*&quot;],
+         accelerator: nvidia, gpus: 8, memoryMb: 1048576, isolation: container, slots: 1}
+      - {worker: h100-c, pool: h100, namespaces: [com.example.ml], tenants: [&quot;*&quot;],     # the spare
+         accelerator: nvidia, gpus: 8, memoryMb: 1048576, isolation: container, slots: 1}</code></pre>
+<p>A GPU node's worker polls with one <code>gpu</code> slot (<code>SUPERFLOWD_WORKER_SLOTS=gpu=1</code>). A task that requires GPUs runs in the <code>gpu</code> slot class, and each rank takes the whole node. The evaluations need one GPU each, and the claim never gives a worker more than its free GPUs.</p>
+<h2 id="the-trainer-rank-0-talks-to-the-parent">The trainer: rank 0 talks to the parent <a class="anchor" href="#the-trainer-rank-0-talks-to-the-parent">#</a></h2>
+<p><code>train</code> runs one torchrun node. Both ranks train, but only rank 0 talks to the parent run. Until the training is done, rank 0 repeats these steps:</p>
+<ol><li>It checks whether the run was cancelled.</li><li>It reads its inbox. An update (<code>lr</code>, <code>pause</code> or <code>checkpoint</code>) has already been checked against the protocol. The trainer applies it, and every rank applies it at the next optimizer step.</li><li>It reports the update's generation with <code>ctx.observed</code>. Only then is the update answered <code>done</code>.</li><li>It answers a <code>status</code> query with the trainer's status.</li><li>It sends each new telemetry record and each new checkpoint to the parent as a signal.</li></ol>
+<p>In the Python version, <code>Trainer</code> wraps torchrun. It resumes from the newest checkpoint under <code>checkpoints</code>, so a retried attempt continues rather than starting over.</p>
+<p>The trainer and the monitor are shown below in Python, Java, Go and Rust. The Java, Go and Rust steps are those of <code>examples/messages</code>, where a trainer that runs by the clock stands in for <code>torchrun</code>. <code>scripts/test-messages.sh</code> runs them on a real server with each language's worker.</p>
+<p><strong>Python</strong></p>
+<pre><code class="language-python">@app.activity(&quot;train&quot;, description=&quot;One torchrun node of a data-parallel training job&quot;)
+async def train(inp: TrainIn, ctx: Ctx) -&gt; TrainOut:
+    # Trainer is your wrapper around torchrun: --nnodes 2 --nproc-per-node 8 --node-rank inp.rank
+    # --rdzv-backend c10d --rdzv-endpoint inp.rdzv --rdzv-id inp.rdzvId. It resumes from the newest
+    # checkpoint under inp.checkpoints, so a retried attempt continues rather than starting over.
+    trainer = await Trainer.start(inp)
+    observed = 1
+    while not trainer.done():
+        await ctx.check_cancelled()
+        if inp.rank != &quot;0&quot;:                          # rank 0 speaks for the job
+            await trainer.wait(5)
+            continue
+        for m in await ctx.inbox(timeout=5):
+            if m[&quot;class&quot;] == &quot;update&quot;:               # lr, pause or checkpoint, already checked against the protocol
+                await trainer.control(m[&quot;name&quot;], m[&quot;body&quot;])   # every rank applies it at the next optimizer step
+                observed = max(observed, m[&quot;generation&quot;])
+                await ctx.observed(observed)         # now the update is answered &quot;done&quot;
+            elif m[&quot;class&quot;] == &quot;query&quot; and m[&quot;name&quot;] == &quot;status&quot;:
+                await ctx.send(ctx.execution, &quot;answer&quot;, &quot;status&quot;, trainer.status(), in_reply_to=m[&quot;seq&quot;])
+        for t in trainer.new_telemetry():            # {&quot;step&quot;, &quot;loss&quot;, &quot;lr&quot;, &quot;tokensPerSec&quot;}
+            await ctx.send(&quot;parent&quot;, &quot;signal&quot;, &quot;telemetry&quot;, t)
+        for c in trainer.new_checkpoints():
+            await ctx.send(&quot;parent&quot;, &quot;signal&quot;, &quot;checkpointed&quot;, {&quot;path&quot;: c.path, &quot;step&quot;: c.step})
+    return TrainOut(steps=trainer.steps, lastCheckpoint=trainer.last_checkpoint)</code></pre>
+<p><strong>Java</strong></p>
+<pre><code class="language-java">@Activity(name = &quot;train&quot;, description = &quot;One node of a training job&quot;)
+public static final class Train implements Step&lt;Train.In, Train.Out&gt; {
+
+    public record In(String rank, String steps, String lr, String checkpoints) {
+    }
+
+    public record Out(int steps, String lastCheckpoint) {
+    }
+
+    @Override
+    public Out run(In in, Ctx ctx) throws InterruptedException {
+        var trainer = StandIns.Trainer.start(in);       // your wrapper around the training processes
+        long observed = 1;
+        while (!trainer.done()) {
+            ctx.checkCancelled();
+            if (!in.rank().equals(&quot;0&quot;)) {               // rank 0 speaks for the job
+                trainer.await(Duration.ofSeconds(5));
+                continue;
+            }
+            for (Message m : ctx.inbox(trainer.beat())) {
+                switch (m) {
+                    // lr, pause or checkpoint, already checked against the protocol
+                    case Message.Update u -&gt; {
+                        trainer.control(u.name(), u.fields());
+                        observed = Math.max(observed, u.generation());
+                        ctx.observed(observed);         // now the update is answered &quot;done&quot;
+                    }
+                    case Message.Query q when q.name().equals(&quot;status&quot;) -&gt;
+                            ctx.send(Send.answer(q, trainer.status()));
+                    default -&gt; { }
+                }
+            }
+            for (Telemetry t : trainer.newTelemetry()) {
+                ctx.send(Send.signal(Send.PARENT, &quot;telemetry&quot;, t));
+            }
+            for (Checkpoint c : trainer.newCheckpoints()) {
+                ctx.send(Send.signal(Send.PARENT, &quot;checkpointed&quot;, c));
+            }
+        }
+        return new Out(trainer.steps(), trainer.lastCheckpoint());
+    }
+}</code></pre>
+<p><strong>Go</strong></p>
+<pre><code class="language-go">func train(ctx *sdk.Ctx, in TrainIn) (TrainOut, error) {
+	trainer := StartTrainer(in) // your wrapper around the training processes
+	observed := int64(1)
+	for !trainer.Done() {
+		if err := ctx.CheckCancelled(); err != nil {
+			return TrainOut{}, err
+		}
+		if in.Rank != &quot;0&quot; { // rank 0 speaks for the job
+			trainer.Wait(5 * time.Second)
+			continue
+		}
+		messages, err := ctx.Inbox(trainer.Beat())
+		if err != nil {
+			return TrainOut{}, err
+		}
+		for _, m := range messages {
+			switch {
+			case m.Class == sdk.MsgUpdate: // lr, pause or checkpoint, already checked against the protocol
+				trainer.Control(m.Name, m.Fields())
+				observed = max(observed, m.Generation)
+				_, err = ctx.Observed(observed) // now the update is answered &quot;done&quot;
+			case m.Is(sdk.MsgQuery, &quot;status&quot;):
+				_, err = ctx.Answer(m, trainer.Status())
+			}
+			if err != nil {
+				return TrainOut{}, err
+			}
+		}
+		for _, t := range trainer.NewTelemetry() {
+			if _, err := ctx.Signal(sdk.Parent, &quot;telemetry&quot;, t); err != nil {
+				return TrainOut{}, err
+			}
+		}
+		for _, c := range trainer.NewCheckpoints() {
+			if _, err := ctx.Signal(sdk.Parent, &quot;checkpointed&quot;, c); err != nil {
+				return TrainOut{}, err
+			}
+		}
+	}
+	return TrainOut{Steps: trainer.Steps, LastCheckpoint: trainer.LastCheckpoint}, nil
+}</code></pre>
+<p><strong>Rust</strong></p>
+<pre><code class="language-rust">fn train(i: TrainIn, ctx: &amp;Ctx) -&gt; Result&lt;TrainOut, StepError&gt; {
+    let mut trainer = Trainer::start(&amp;i); // your wrapper around the training processes
+    let mut observed = 1;
+    while !trainer.done() {
+        ctx.check_cancelled()?;
+        if i.rank != &quot;0&quot; {
+            trainer.wait(Duration::from_secs(5)); // rank 0 speaks for the job
+            continue;
+        }
+        for m in ctx.inbox(trainer.beat())? {
+            match m.kind() {
+                // lr, pause or checkpoint, already checked against the protocol
+                (&quot;update&quot;, name) =&gt; {
+                    trainer.control(name, &amp;m.body);
+                    observed = observed.max(m.generation);
+                    ctx.observed(observed)?; // now the update is answered &quot;done&quot;
+                }
+                (&quot;query&quot;, &quot;status&quot;) =&gt; {
+                    ctx.answer(&amp;m, trainer.status()).send()?;
+                }
+                _ =&gt; {}
+            }
+        }
+        for t in trainer.new_telemetry() {
+            ctx.signal(PARENT, &quot;telemetry&quot;, t).send()?;
+        }
+        for c in trainer.new_checkpoints() {
+            ctx.signal(PARENT, &quot;checkpointed&quot;, c).send()?;
+        }
+    }
+    Ok(TrainOut { steps: trainer.steps, last_checkpoint: trainer.last_checkpoint.clone() })
+}</code></pre>
+<h2 id="the-monitor-steers-the-child-from-the-parent">The monitor: steers the child from the parent <a class="anchor" href="#the-monitor-steers-the-child-from-the-parent">#</a></h2>
+<p><code>monitor</code> runs in the parent, in the same level as <code>train</code>. It finds the child's run id with <code>ctx.children()</code>, then reads its inbox until the child ends:</p>
+<ul><li><strong>A <code>telemetry</code> signal</strong> carries the loss. A loss above <code>spike</code> times the best loss so far is a spike, and the monitor halves the learning rate with an <code>lr</code> update. The update's key names the training step, so it applies once.</li><li><strong>A <code>pause</code> or <code>resume</code> signal</strong> comes from an operator, by API, to the parent run. The monitor turns it into a <code>pause</code> update of the child.</li><li><strong>A <code>checkpoint</code> signal</strong>, also from an operator, becomes a <code>checkpoint</code> update.</li><li><strong>An <code>exit</code></strong> means the child ended: completed, failed or cancelled. The monitor returns its status and the best loss.</li></ul>
+<p><strong>Python</strong></p>
+<pre><code class="language-python">@app.activity(&quot;monitor&quot;, description=&quot;Watches the training&#x27;s loss and steers it&quot;)
+async def monitor(inp: MonitorIn, ctx: Ctx) -&gt; MonitorOut:
+    child, best, ended = None, float(&quot;inf&quot;), None
+    while ended is None:
+        await ctx.check_cancelled()
+        child = child or next(iter(await ctx.children()), None)
+        for m in await ctx.inbox(timeout=10):
+            kind, name, body = m[&quot;class&quot;], m.get(&quot;name&quot;), m.get(&quot;body&quot;) or {}
+            if kind == &quot;exit&quot;:
+                ended = body                                    # the child ended: completed, failed or cancelled
+            elif child is None:
+                continue
+            elif kind == &quot;signal&quot; and name == &quot;telemetry&quot;:
+                if body[&quot;loss&quot;] &gt; best * float(inp.spike):      # a spike: halve the learning rate
+                    await ctx.send(child, &quot;update&quot;, &quot;lr&quot;, {&quot;value&quot;: body[&quot;lr&quot;] / 2}, key=f&quot;lr-{body[&#x27;step&#x27;]}&quot;)
+                best = min(best, body[&quot;loss&quot;])
+            elif kind == &quot;signal&quot; and name in (&quot;pause&quot;, &quot;resume&quot;):   # an operator, by API, to this run
+                await ctx.send(child, &quot;update&quot;, &quot;pause&quot;, {&quot;value&quot;: name == &quot;pause&quot;}, key=f&quot;op-{m[&#x27;seq&#x27;]}&quot;)
+            elif kind == &quot;signal&quot; and name == &quot;checkpoint&quot;:
+                await ctx.send(child, &quot;update&quot;, &quot;checkpoint&quot;, {&quot;request&quot;: m[&quot;seq&quot;]}, key=f&quot;op-{m[&#x27;seq&#x27;]}&quot;)
+    return MonitorOut(status=str(ended.get(&quot;status&quot;)), bestLoss=best)</code></pre>
+<p><strong>Java</strong></p>
+<pre><code class="language-java">@Activity(name = &quot;monitor&quot;, description = &quot;Watches the training&#x27;s loss and steers it&quot;)
+public static final class Monitor implements Step&lt;Monitor.In, Monitor.Out&gt; {
+
+    public record In(String spike) {
+    }
+
+    public record Out(String status, double bestLoss) {
+    }
+
+    @Override
+    public Out run(In in, Ctx ctx) {
+        double spike = Double.parseDouble(in.spike()), best = Double.POSITIVE_INFINITY;
+        String child = null;
+        Message.Exit ended = null;
+        while (ended == null) {
+            ctx.checkCancelled();
+            if (child == null) {
+                child = ctx.children().stream().findFirst().orElse(null);
+            }
+            for (Message m : ctx.inbox(Duration.ofSeconds(10))) {
+                if (m instanceof Message.Exit x) {
+                    ended = x;              // the child ended: completed, failed or cancelled
+                } else if (child != null &amp;&amp; m instanceof Message.Signal s) {
+                    String op = &quot;op-&quot; + s.seq();
+                    switch (s.name()) {
+                        case &quot;telemetry&quot; -&gt; {
+                            Telemetry t = s.body(Telemetry.class);
+                            if (t.loss() &gt; best * spike) {      // a spike: halve the learning rate
+                                Map&lt;String, Object&gt; half = Map.of(&quot;value&quot;, t.lr() / 2);
+                                ctx.send(Send.update(child, &quot;lr&quot;, half).key(&quot;lr-&quot; + t.step()));
+                            }
+                            best = Math.min(best, t.loss());
+                        }
+                        case &quot;pause&quot;, &quot;resume&quot; -&gt; {         // an operator, by API, to this run
+                            Map&lt;String, Object&gt; pause = Map.of(&quot;value&quot;, s.name().equals(&quot;pause&quot;));
+                            ctx.send(Send.update(child, &quot;pause&quot;, pause).key(op));
+                        }
+                        case &quot;checkpoint&quot; -&gt; {
+                            Map&lt;String, Object&gt; request = Map.of(&quot;request&quot;, s.seq());
+                            ctx.send(Send.update(child, &quot;checkpoint&quot;, request).key(op));
+                        }
+                        default -&gt; { }
+                    }
+                }
+            }
+        }
+        return new Out(ended.status(), best);
+    }
+}</code></pre>
+<p><strong>Go</strong></p>
+<pre><code class="language-go">func monitor(ctx *sdk.Ctx, in MonitorIn) (MonitorOut, error) {
+	spike, err := strconv.ParseFloat(in.Spike, 64)
+	if err != nil {
+		return MonitorOut{}, fmt.Errorf(&quot;spike is a number, not %q&quot;, in.Spike)
+	}
+	child, best, status := &quot;&quot;, math.Inf(1), &quot;&quot;
+	for status == &quot;&quot; {
+		if err := ctx.CheckCancelled(); err != nil {
+			return MonitorOut{}, err
+		}
+		if kids, _ := ctx.Children(); child == &quot;&quot; &amp;&amp; len(kids) &gt; 0 {
+			child = kids[0]
+		}
+		messages, err := ctx.Inbox(10 * time.Second)
+		if err != nil {
+			return MonitorOut{}, err
+		}
+		for _, m := range messages {
+			key := sdk.Key(fmt.Sprintf(&quot;op-%d&quot;, m.Seq))
+			switch {
+			case m.Class == sdk.MsgExit: // the child ended: completed, failed or cancelled
+				status = fmt.Sprint(m.Fields()[&quot;status&quot;])
+			case child == &quot;&quot;:
+			case m.Is(sdk.MsgSignal, &quot;telemetry&quot;):
+				var t Telemetry
+				if err = m.Decode(&amp;t); err == nil &amp;&amp; t.Loss &gt; best*spike { // a spike: halve the learning rate
+					half := map[string]any{&quot;value&quot;: t.LR / 2}
+					_, err = ctx.Update(child, &quot;lr&quot;, half, sdk.Key(fmt.Sprintf(&quot;lr-%d&quot;, t.Step)))
+				}
+				best = min(best, t.Loss)
+			// an operator, by API, to this run
+			case m.Is(sdk.MsgSignal, &quot;pause&quot;), m.Is(sdk.MsgSignal, &quot;resume&quot;):
+				_, err = ctx.Update(child, &quot;pause&quot;, map[string]any{&quot;value&quot;: m.Name == &quot;pause&quot;}, key)
+			case m.Is(sdk.MsgSignal, &quot;checkpoint&quot;):
+				_, err = ctx.Update(child, &quot;checkpoint&quot;, map[string]any{&quot;request&quot;: m.Seq}, key)
+			}
+			if err != nil {
+				return MonitorOut{}, err
+			}
+		}
+	}
+	return MonitorOut{Status: status, BestLoss: best}, nil
+}</code></pre>
+<p><strong>Rust</strong></p>
+<pre><code class="language-rust">fn monitor(i: MonitorIn, ctx: &amp;Ctx) -&gt; Result&lt;MonitorOut, StepError&gt; {
+    let spike: f64 = i.spike.parse().map_err(|_| StepError::input(&quot;spike is a number&quot;))?;
+    let (mut child, mut best, mut ended) = (None::&lt;String&gt;, f64::INFINITY, None::&lt;String&gt;);
+    while ended.is_none() {
+        ctx.check_cancelled()?;
+        if child.is_none() {
+            child = ctx.children()?.into_iter().next();
+        }
+        for m in ctx.inbox(Duration::from_secs(10))? {
+            let key = format!(&quot;op-{}&quot;, m.seq);
+            match (m.kind(), &amp;child) {
+                // the child ended: completed, failed or cancelled
+                ((&quot;exit&quot;, _), _) =&gt; ended = Some(m.body[&quot;status&quot;].as_str().unwrap_or(&quot;&quot;).to_string()),
+                (_, None) =&gt; {}
+                ((&quot;signal&quot;, &quot;telemetry&quot;), Some(child)) =&gt; {
+                    let t: Telemetry = m.decode()?;
+                    if t.loss &gt; best * spike {
+                        // a spike: halve the learning rate
+                        let half = json!({&quot;value&quot;: t.lr / 2.0});
+                        ctx.update(child, &quot;lr&quot;, half).key(format!(&quot;lr-{}&quot;, t.step)).send()?;
+                    }
+                    best = best.min(t.loss);
+                }
+                // an operator, by API, to this run
+                ((&quot;signal&quot;, name @ (&quot;pause&quot; | &quot;resume&quot;)), Some(child)) =&gt; {
+                    ctx.update(child, &quot;pause&quot;, json!({&quot;value&quot;: name == &quot;pause&quot;})).key(key).send()?;
+                }
+                ((&quot;signal&quot;, &quot;checkpoint&quot;), Some(child)) =&gt; {
+                    ctx.update(child, &quot;checkpoint&quot;, json!({&quot;request&quot;: m.seq})).key(key).send()?;
+                }
+                _ =&gt; {}
+            }
+        }
+    }
+    Ok(MonitorOut { status: ended.unwrap_or_default(), best_loss: best })
+}</code></pre>
+<h2 id="run-it-steer-it">Run it, steer it <a class="anchor" href="#run-it-steer-it">#</a></h2>
+<p>An operator never sends an update to the child directly. The API sends only signals and queries to a run, so operator commands are signals to the parent, and the monitor turns them into updates of the child's spec. See <a href="../control-plane.html#5-who-may-send-what">Who may send what</a>.</p>
+<h3 id="1-start-the-run">1. Start the run <a class="anchor" href="#1-start-the-run">#</a></h3>
+<p>Define a small helper for the API, then start a fine-tune of a base model on a dataset:</p>
+<pre><code class="language-sh">api() { curl -s -H &quot;Authorization: Bearer $SUPERFLOWD_API_KEY&quot; -H &#x27;content-type: application/json&#x27; &quot;$@&quot;; }
+F=http://127.0.0.1:7700
+ID=$(superflowctl start llm-finetune --input base=meta-llama/Llama-3.1-8B --input dataset=https://data.example.com/support.jsonl \
+       --input rdzv=rdzv.ml.internal:29400 --quiet)</code></pre>
+<p><code>lr</code> and <code>epochs</code> take their defaults from the workflow file, <code>0.0002</code> and <code>3</code>.</p>
+<h3 id="2-pause-and-resume-the-training">2. Pause and resume the training <a class="anchor" href="#2-pause-and-resume-the-training">#</a></h3>
+<p>Send <code>pause</code> and <code>resume</code> signals to the parent:</p>
+<pre><code class="language-sh"># operator commands are signals to the parent; the monitor turns them into updates of the child&#x27;s spec
+api -X POST -d &#x27;{&quot;class&quot;: &quot;signal&quot;, &quot;name&quot;: &quot;pause&quot;, &quot;key&quot;: &quot;pause-1&quot;}&#x27; $F/executions/$ID/messages
+api -X POST -d &#x27;{&quot;class&quot;: &quot;signal&quot;, &quot;name&quot;: &quot;resume&quot;, &quot;key&quot;: &quot;resume-1&quot;}&#x27; $F/executions/$ID/messages</code></pre>
+<h3 id="3-look-at-the-child">3. Look at the child <a class="anchor" href="#3-look-at-the-child">#</a></h3>
+<p>Find the child's run id, read its spec, and ask it for its status:</p>
+<pre><code class="language-sh">CHILD=$(api $F/executions/$ID/children | python3 -c &#x27;import json,sys; print(json.load(sys.stdin)[0][&quot;execution&quot;])&#x27;)
+api $F/executions/$CHILD/spec                        # {spec, generation, observed, protocol}
+api -X POST -d &#x27;{&quot;class&quot;: &quot;query&quot;, &quot;name&quot;: &quot;status&quot;, &quot;key&quot;: &quot;q-1&quot;, &quot;replyBySeconds&quot;: 30}&#x27; $F/executions/$CHILD/messages</code></pre>
+<p>The spec shows the child's desired state, its <code>generation</code>, and the generation that rank 0 has <code>observed</code>. Rank 0 answers the <code>status</code> query.</p>
+<h3 id="4-follow-the-messages">4. Follow the messages <a class="anchor" href="#4-follow-the-messages">#</a></h3>
+<p>Read the run's messages as they arrive:</p>
+<pre><code class="language-sh">api &quot;$F/executions/$ID/messages?after=0&amp;wait=25&quot;      # telemetry, checkpoints and answers, as they come</code></pre>
+<h2 id="what-happens-when-things-fail">What happens when things fail <a class="anchor" href="#what-happens-when-things-fail">#</a></h2>
+<ul><li><strong>A GPU node dies mid-epoch.</strong> Its rank's task lease lapses, and rank 0's collective fails too. Both attempts are retried (3 in all), on free nodes, and resume from the newest checkpoint. A dead worker is left out of its step's next attempt, which is why the pool keeps a spare.</li><li><strong>A superflowd server dies.</strong> Another server takes the parent and the child over. <code>train</code> waits on the same child, and the ranks' tasks are adopted, so training doesn't restart.</li><li><strong>The loss spikes.</strong> The monitor sends an <code>lr</code> update. It is applied at most once, by its key, and answered <code>done</code> only when rank 0 reports it observed.</li><li><strong>An operator pauses it.</strong> A <code>pause</code> signal to the parent becomes a <code>pause</code> update to the child. The GPUs stay held, and the run's deadline keeps counting.</li><li><strong>It runs past 72 h.</strong> No new attempt starts, and the run fails as "deadline passed". A retry in place gets a fresh deadline and resumes from the checkpoint.</li><li><strong>You cancel the parent.</strong> The child is cancelled first. Each rank hears it on its next heartbeat.</li></ul>
+<h2 id="placing-the-ranks-no-gang-scheduling">Placing the ranks: no gang scheduling <a class="anchor" href="#placing-the-ranks-no-gang-scheduling">#</a></h2>
+<p>superflowd places the two ranks as two separate tasks, so it doesn't promise they start together. To make that safe:</p>
+<ul><li>Keep the GPU pool's free nodes at least the world size.</li><li>Let torchrun's rendezvous timeout fail an attempt whose partner never came.</li><li>Keep one spare node.</li></ul>
+<p>Each step also has an explicit <code>timeoutSeconds</code>, because the 60 s default would end a training attempt after a minute.</p>
+<h2 id="what-to-take-from-it">What to take from it <a class="anchor" href="#what-to-take-from-it">#</a></h2>
+<ul><li><strong>Run a long job as a child run.</strong> The parent waits on it with one <code>builtin.child</code> step, and a server that takes the parent over waits on the same child.</li><li><strong>Steer it through a parent step.</strong> The parent changes the child's spec with updates, and the child's protocol refuses any update that doesn't fit its schema.</li><li><strong>Answer <code>done</code> only when the change took effect.</strong> A step calls <code>ctx.observed</code> after it has acted on an update.</li><li><strong>Make long steps idempotent and resumable.</strong> A retried attempt then continues from its newest checkpoint.</li><li><strong>Set the timeouts and the task lease for the job.</strong> Give every long step a <code>timeoutSeconds</code>, and lengthen <code>queue.lease</code> when a busy worker's heartbeat may lag.</li></ul>
+<h2 id="next-steps">Next steps <a class="anchor" href="#next-steps">#</a></h2>
+<ul><li><a href="../control-plane.html">Child runs and messages</a>: child runs, specs, updates, queries and protocols in full.</li><li><a href="agent-swarm.html">An agent swarm</a>: many child runs at once, sharing what they find.</li><li><a href="../resumable-steps.html">Resumable steps</a>: steps that save their position and carry on after a retry.</li><li><a href="../concepts.html#deadlines">Deadlines</a>: how a run's deadline and a step's limit are set.</li><li><a href="../configuration.html#the-registry">Configuration</a>: the registry and its pools.</li></ul>
+<footer>superflowd 1.0.0-dev documentation.</footer></main></div></body></html>

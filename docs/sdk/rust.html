@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Rust - superflowd</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><div class="wrap"><div class="mbar"><a class="brand" href="../index.html">superflowd</a>
+<a class="jump" href="#site-nav">All pages &#8595;</a></div><nav id="site-nav" aria-label="Documentation"><a class="brand" href="../index.html">superflowd</a><div class="ver">1.0.0-dev</div><h4>Start here</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../glossary.html">Glossary</a></li></ul><h4>Quickstarts</h4><ul><li><a href="../quickstart/ubuntu.html">Ubuntu</a></li><li><a href="../quickstart/macos.html">macOS</a></li><li><a href="../quickstart/kubernetes.html">Kubernetes</a></li><li><a href="../quickstart/containers.html">Docker / Podman</a></li></ul><h4>Build</h4><ul><li><a href="../workflows.html">Workflow files</a></li><li><a href="../workers.html">Add a worker</a></li><li><a href="../resumable-steps.html">Resumable steps</a></li><li><a href="../control-plane.html">Child runs and messages</a></li><li><a href="../chaos.html">Chaos dry run</a></li></ul><h4>SDKs</h4><ul><li><a href="../sdk/python.html">Python</a></li><li><a href="../sdk/java.html">Java</a></li><li><a href="../sdk/go.html">Go</a></li><li><a class="here" href="../sdk/rust.html">Rust</a></li><li><a href="../worker-protocol.html">Without an SDK</a></li></ul><h4>Examples</h4><ul><li><a href="../examples/store-order.html">A shop&#x27;s order</a></li><li><a href="../examples/ci-pipeline.html">A CI pipeline</a></li><li><a href="../examples/llm-training.html">Distributed training</a></li><li><a href="../examples/agent-swarm.html">An agent swarm</a></li><li><a href="../examples/resumable-files.html">A resumable file import</a></li><li><a href="../examples/sales-analysis.html">A sales analysis</a></li></ul><h4>Solutions</h4><ul><li><a href="../solutions/file-muncher.html">File Muncher</a></li></ul><h4>Install</h4><ul><li><a href="../install/ubuntu.html">Ubuntu (.deb)</a></li><li><a href="../install/macos.html">macOS (Homebrew)</a></li><li><a href="../install/kubernetes.html">Kubernetes (Helm)</a></li><li><a href="../install/containers.html">Docker / Podman</a></li><li><a href="../install/tarball.html">Tarball</a></li></ul><h4>Operate</h4><ul><li><a href="../operations.html">Operations</a></li><li><a href="../security.html">Security</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../platforms.html">Platform notes</a></li></ul><h4>Reference</h4><ul><li><a href="../configuration.html">Configuration</a></li><li><a href="../settings.html">Settings</a></li><li><a href="../api.html">HTTP API</a></li><li><a href="../cli.html">CLI</a></li></ul><h4>Design</h4><ul><li><a href="../verification.html">Verified claims</a></li><li><a href="../children-and-deadlines.html">Specification: child runs, deadlines, streams</a></li></ul><h4>Code</h4><ul><li><a href="../classes/server.html">The server</a></li><li><a href="../classes/queue.html">The task queue</a></li><li><a href="../classes/superflowd-sdk.html">The superflowd SDK</a></li><li><a href="../classes/sdk-java.html">The Java SDK</a></li></ul><h4>About</h4><ul><li><a href="../temporal.html">Compared with Temporal</a></li><li><a href="../building.html">Building and renaming</a></li><li><a href="../release-notes.html">Release notes</a></li><li><a href="../license.html">Licence</a></li></ul></nav><main><h1 id="rust-sdk">Rust SDK <a class="anchor" href="#rust-sdk">#</a></h1><div class="toc">On this page<ul><li><a href="#install">Install</a></li><li><a href="#the-smallest-worker">The smallest worker</a></li><li><a href="#inputs-and-outputs">Inputs and outputs</a></li><li><a href="#failing-and-retries">Failing and retries</a></li><li><a href="#cancellation">Cancellation</a></li><li><a href="#progress">Progress</a></li><li><a href="#the-idempotency-key">The idempotency key</a></li><li><a href="#running-and-stopping">Running and stopping</a></li><li><a href="#configuration">Configuration</a></li><li><a href="#messages-the-control-plane">Messages (the control plane)</a></li><li><a href="#serve-mode">Serve mode</a></li><li><a href="#testing">Testing</a></li><li><a href="#a-whole-example">A whole example</a></li><li><a href="#licence">Licence</a></li><li><a href="#see-also">See also</a></li></ul></div>
+<p><code>platform-sdk</code> is superflowd's Rust SDK, new with this product (<code>superflowd-v1/sdk/rust</code> in the repository). Use it to write a <a href="../glossary.html">worker</a> in Rust: typed steps over Serde, run with standard-library threads and no async runtime. It uses the Rust 2021 edition.</p>
+<p>A worker <strong>polls</strong> the server for tasks over HTTPS with a client certificate, using rustls on <code>ring</code>, the only dependency besides Serde. It can also serve the older step protocol.</p>
+<p>New to workers? <a href="../workers.html">Add a worker</a> walks through one end to end, from its namespace to a run.</p>
+<h2 id="install">Install <a class="anchor" href="#install">#</a></h2>
+<p>The crate is not on crates.io. Use the crate file, <code>sdk/rust/platform-sdk-0.1.0.crate</code> (a gzip tarball of the source), or the source as a path dependency. To unpack the crate file into your project:</p>
+<pre><code class="language-sh">mkdir -p vendor &amp;&amp; tar -xzf platform-sdk-0.1.0.crate -C vendor          # gives vendor/platform-sdk-0.1.0</code></pre>
+<p>Then add it, with Serde, to <code>Cargo.toml</code>:</p>
+<pre><code class="language-toml">[dependencies]
+platform-sdk = { path = &quot;vendor/platform-sdk-0.1.0&quot; }
+serde = { version = &quot;1&quot;, features = [&quot;derive&quot;] }</code></pre>
+<h2 id="the-smallest-worker">The smallest worker <a class="anchor" href="#the-smallest-worker">#</a></h2>
+<p>The hello worker (<code>examples/hello/rust/src/main.rs</code>), as the tests run it:</p>
+<pre><code class="language-rust">//! The hello worker in Rust: com.example.hello.greet and com.example.hello.split.
+//!
+//!   SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=w1.crt SUPERFLOWD_WORKER_KEY=w1.key SUPERFLOWD_WORKER_CA=ca.crt cargo run --release
+//!                                       # poll mode (&quot;superflowd config env worker&quot;)
+//!   cargo run --release                 # serve mode: 127.0.0.1:7701 (HELLO_HOST, HELLO_PORT)
+//!   cargo run --release -- --describe   # what the server reads from GET /describe
+use platform_sdk::{App, Ctx, PollerConfig, Shutdown, StepError};
+use serde::{Deserialize, Serialize};
+use std::net::TcpListener;
+
+#[derive(Deserialize)]
+struct GreetIn {
+    name: String,
+}
+
+#[derive(Serialize)]
+struct GreetOut {
+    greeting: String,
+    by: &amp;&#x27;static str,
+}
+
+#[derive(Deserialize)]
+struct SplitIn {
+    text: String,
+}
+
+#[derive(Serialize)]
+struct SplitOut {
+    items: Vec&lt;String&gt;,
+}
+
+fn main() {
+    let mut app = App::new(&quot;com.example.hello&quot;);
+    app.step(&quot;greet&quot;, &quot;Says hello to someone&quot;, |i: GreetIn, ctx: &amp;Ctx| -&gt; Result&lt;GreetOut, StepError&gt; {
+        ctx.progress(format!(&quot;greeting {}&quot;, i.name));
+        Ok(GreetOut { greeting: format!(&quot;Hello, {}!&quot;, i.name), by: &quot;rust&quot; })
+    });
+    app.step(&quot;split&quot;, &quot;Splits a comma-separated list of names&quot;, |i: SplitIn, _: &amp;Ctx| -&gt; Result&lt;SplitOut, StepError&gt; {
+        Ok(SplitOut { items: i.text.split(&#x27;,&#x27;).map(str::trim).filter(|s| !s.is_empty()).map(String::from).collect() })
+    });
+    if std::env::args().any(|a| a == &quot;--describe&quot;) {
+        return app.main();
+    }
+    if std::env::var(&quot;SUPERFLOWD_WORKER_SERVER&quot;).is_ok() {
+        let mut config = PollerConfig::from_env(&quot;SUPERFLOWD_WORKER_&quot;).unwrap_or_else(|e| {
+            eprintln!(&quot;hello worker (rust): {e}&quot;);
+            std::process::exit(2)
+        });
+        config.shutdown = Shutdown::on_signals(); // SIGTERM or Ctrl-C: give back what has not started
+        if let Err(e) = app.run_poller(config) {
+            eprintln!(&quot;hello worker (rust): {e}&quot;);
+            std::process::exit(1);
+        }
+        return;
+    }
+    let host = std::env::var(&quot;HELLO_HOST&quot;).unwrap_or_else(|_| &quot;127.0.0.1&quot;.into());
+    let port = std::env::var(&quot;HELLO_PORT&quot;).unwrap_or_else(|_| &quot;7701&quot;.into());
+    let listener = TcpListener::bind(format!(&quot;{host}:{port}&quot;)).expect(&quot;listen&quot;);
+    eprintln!(&quot;hello worker (rust) on {}&quot;, listener.local_addr().unwrap());
+    app.serve(listener);
+}
+</code></pre>
+<p>It runs in one of three ways:</p>
+<pre><code class="language-sh">SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=w1.crt SUPERFLOWD_WORKER_KEY=w1.key SUPERFLOWD_WORKER_CA=ca.crt cargo run --release
+cargo run --release                     # serve mode: 127.0.0.1:7701; HELLO_HOST=0.0.0.0 to serve other machines
+cargo run --release -- --describe</code></pre>
+<ul><li><strong>Poll mode</strong>, with <code>SUPERFLOWD_WORKER_SERVER</code> set: the worker polls the server. Its settings are the variables <code>SUPERFLOWD_WORKER_*</code> (<a href="#configuration">Configuration</a>).</li><li><strong>Serve mode</strong>, without it: the worker serves the step protocol on <code>127.0.0.1:7701</code>. Set <code>HELLO_HOST=0.0.0.0</code> to serve other machines (<a href="#serve-mode">Serve mode</a>).</li><li><strong><code>--describe</code></strong> prints what the server will read: the worker's steps and their schemas.</li></ul>
+<p>The worker needs a certificate and a registry entry on the server before it gets any task. The certificate comes from <code>superflowd worker-cert issue --worker w1 --pool P</code>, which writes three files:</p>
+<ul><li><code>w1.key</code>: the worker's key (EC P-256, PKCS#8);</li><li><code>w1.crt</code>: its certificate;</li><li><code>ca.crt</code>: the CA that the server's certificate is checked against.</li></ul>
+<p>The server gives tasks only to a worker its registry lists. Add the worker with <code>superflowd worker register</code>, with its pool, its capacity, and the tenants and namespaces it serves (see <a href="../configuration.html#the-registry">Configuration</a>).</p>
+<h2 id="inputs-and-outputs">Inputs and outputs <a class="anchor" href="#inputs-and-outputs">#</a></h2>
+<p>To register a step, make an app for the <a href="../concepts.html#namespaces">namespace</a> and add a closure to it: <code>App::new(&quot;com.example.billing&quot;)</code>, then <code>app.step(&quot;charge&quot;, &quot;description&quot;, |input: In, ctx: &amp;Ctx| ...)</code>. This registers the step <code>com.example.billing.charge</code>.</p>
+<ul><li>The types are <code>In: Deserialize</code> and <code>Out: Serialize</code>. The input is deserialized from the rendered config, and the output serialized as the step's result.</li><li><code>step</code> advertises the input schema <code>{&quot;type&quot;: &quot;object&quot;}</code>. <code>step_with_schema</code> takes explicit input and output JSON Schemas.</li><li><code>ctx.workflow</code>, <code>ctx.tenant</code> and <code>ctx.requested_by</code> say who the call is for.</li><li>There is no context API client: make your own HTTP calls.</li></ul>
+<h2 id="failing-and-retries">Failing and retries <a class="anchor" href="#failing-and-retries">#</a></h2>
+<p>A step returns <code>Result&lt;Out, StepError&gt;</code>. To fail it, return one of these:</p>
+<div class="table"><table><thead><tr><th>Return</th><th>Kind</th><th>Retried</th></tr></thead><tbody><tr><td><code>StepError::failed(..)</code>, or any <code>String</code> or <code>&amp;str</code> via <code>?</code> or <code>.into()</code></td><td><code>failed</code></td><td>yes</td></tr><tr><td><code>StepError::input(..)</code></td><td><code>input</code></td><td>no: the step fails at once</td></tr><tr><td><code>StepError::permanent(..)</code></td><td><code>permanent</code>, for a failure another attempt would only repeat</td><td>no: the step fails at once</td></tr><tr><td><code>StepError::cancelled()</code></td><td><code>cancelled</code></td><td>no, when the run was cancelled (<a href="../worker-protocol.html#the-contract">Worker protocol</a>)</td></tr></tbody></table></div>
+<ul><li>A panic is caught, and fails the attempt.</li><li>An unknown type, or an input that does not deserialize into <code>In</code>, fails with the kind <code>input</code> before the step runs.</li><li><code>input</code> and <code>permanent</code> fail the step at once. Every other error is retried.</li></ul>
+<p>The worker sends each outcome (<code>complete</code>, or <code>fail</code> with the step's kind) again over transient errors.</p>
+<h2 id="cancellation">Cancellation <a class="anchor" href="#cancellation">#</a></h2>
+<p><code>ctx.cancelled()</code> turns true when:</p>
+<ul><li>the server cancels the run, or times the attempt out (poll mode);</li><li>the worker's shutdown grace period is over;</li><li>the task lease is lost (<code>409</code>). The step is then cancelled, and nothing is reported.</li></ul>
+<p>A long step checks <code>ctx.cancelled()</code> between units of work, or calls <code>ctx.check_cancelled()?</code>.</p>
+<h2 id="progress">Progress <a class="anchor" href="#progress">#</a></h2>
+<p><code>ctx.progress(...)</code> records a line in the run's event log, as <code>activity_progress</code>. In poll mode the line goes with the task's next heartbeat, about a second later. In serve mode it goes to the server at once.</p>
+<h2 id="the-idempotency-key">The idempotency key <a class="anchor" href="#the-idempotency-key">#</a></h2>
+<p><code>ctx.idempotency_key()</code> is <code>execution:activity</code>, and <code>execution:activity:item</code> for each <code>forEach</code> item after the first. It is the same for every attempt of the step: use it as the <a href="../concepts.html#idempotency">idempotency key</a> of anything the step must not do twice, and mark the step <code>&quot;idempotency&quot;: &quot;idempotent&quot;</code> in the workflow file.</p>
+<p>The parts are fields too: <code>ctx.execution</code>, <code>ctx.activity</code>, <code>ctx.attempt</code> (from 1) and <code>ctx.item</code> (the <code>forEach</code> item, from 0).</p>
+<h2 id="running-and-stopping">Running and stopping <a class="anchor" href="#running-and-stopping">#</a></h2>
+<p><code>app.run_poller(PollerConfig { .. })</code> runs the worker until its shutdown is triggered (see <a href="../worker-protocol.html">Worker protocol</a>):</p>
+<pre><code class="language-rust">app.run_poller(PollerConfig {
+    server: &quot;https://superflowd.example:7443&quot;.into(),
+    cert: &quot;w1.crt&quot;.into(), key: &quot;w1.key&quot;.into(), ca: &quot;ca.crt&quot;.into(),
+    slots: Slots { cpu: 4, gpu: 1, sandbox: 0 },
+    memory_mb: 8192,
+    shutdown: Shutdown::on_signals(),
+    ..Default::default()            // wait_seconds: 25, grace: 30 s
+})?;</code></pre>
+<p><code>run_poller</code> returns an error only for a bad configuration: the URL, or a certificate or key that does not load. It retries a server it cannot reach. The certificate, key and CA files are read again when they change.</p>
+<div class="table"><table><thead><tr><th>Field</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>slots</code></td><td>one <code>cpu</code> slot</td><td>How many steps of each class run at once.</td></tr><tr><td><code>memory_mb</code></td><td>1024</td><td>What its steps may use together.</td></tr><tr><td><code>wait_seconds</code></td><td>25</td><td>The long poll.</td></tr><tr><td><code>grace</code></td><td>30 s</td><td>How long running steps may go on after a shutdown.</td></tr><tr><td><code>shutdown</code></td><td></td><td>What stops the worker (below).</td></tr></tbody></table></div>
+<p><strong>Slots.</strong> There are <code>cpu</code>, <code>gpu</code> and <code>sandbox</code> slots, one thread each. <code>&quot;cpu=2,gpu=1&quot;.parse::&lt;Slots&gt;()</code> reads the <code>SUPERFLOWD_WORKER_SLOTS</code> form. A task runs in a slot of its class: <code>gpu</code> when it needs a GPU, <code>sandbox</code> under <code>sandbox</code> or <code>vm</code> isolation, and <code>cpu</code> otherwise. A claimed task goes to a free slot of its class.</p>
+<p><strong>Claims.</strong> The worker claims only what it can start at once: one task per free slot. It polls for no more:</p>
+<ul><li><code>max</code> is its free slots, and <code>classes</code> the classes with one;</li><li><code>free_mem</code> is <code>memory_mb</code> minus the <code>demand.memory_mb</code> of what it holds;</li><li><code>free_gpu</code> is its free <code>gpu</code> slots.</li></ul>
+<p>This matters because a step's <code>steps.timeout</code> runs from when its task was queued. A task held behind a long step would use that time up, while another worker might be free. An answer can bring more tasks of one class than asked for: a task of a class with no free slot is released at once. One long poll is outstanding at a time. Errors back off with jitter, and a <code>429</code> waits its <code>Retry-After</code>.</p>
+<p><strong>Heartbeats.</strong> Every task the worker holds is heartbeaten at least every <code>lease_seconds / 3</code>, and about a second after a step's progress, which goes with it. <code>cancel: true</code> in the answer turns <code>ctx.cancelled()</code> on.</p>
+<p><strong>Shutdown.</strong> Trigger it from your own code with <code>Shutdown::new()</code> and <code>shutdown.trigger()</code>. Or use <code>Shutdown::on_signals()</code> for SIGTERM and Ctrl-C, where a second signal exits at once. On shutdown, the worker:</p>
+<ol><li>stops polling;</li><li>releases the tasks it has not started;</li><li>lets running ones finish within <code>grace</code>, while heartbeating them;</li><li>turns their <code>ctx.cancelled()</code> on, and returns.</li></ol>
+<p>A worker killed outright reports nothing. Its task leases expire, and the server ends its tasks as lost.</p>
+<p><strong>Readiness.</strong> <code>config.status</code> (<code>PollStatus::is_polling</code>) is what a readiness check reads. Pass a clone in and keep one.</p>
+<p><strong>A runner of your own.</strong> <code>platform_sdk::run_poller(runner, config)</code> does the same with a <code>Runner</code> of your own instead of an <code>App</code>.</p>
+<h2 id="configuration">Configuration <a class="anchor" href="#configuration">#</a></h2>
+<p>In poll mode, the worker's settings are the variables <code>SUPERFLOWD_WORKER_*</code> (<a href="../configuration.html#workers">Configuration</a>). <code>PollerConfig::from_env(&quot;SUPERFLOWD_WORKER_&quot;)</code> reads them, as the hello worker does:</p>
+<pre><code class="language-rust">let config = PollerConfig::from_env(&quot;SUPERFLOWD_WORKER_&quot;)?;</code></pre>
+<div class="table"><table><thead><tr><th>Variable</th><th>Default</th></tr></thead><tbody><tr><td><code>SUPERFLOWD_WORKER_SERVER</code>, <code>SUPERFLOWD_WORKER_CERT</code>, <code>SUPERFLOWD_WORKER_KEY</code>, <code>SUPERFLOWD_WORKER_CA</code></td><td>required</td></tr><tr><td><code>SUPERFLOWD_WORKER_SLOTS</code></td><td><code>cpu=4</code></td></tr><tr><td><code>SUPERFLOWD_WORKER_MEMORY_MB</code></td><td><code>1024</code></td></tr><tr><td><code>SUPERFLOWD_WORKER_WAIT</code></td><td><code>25s</code></td></tr><tr><td><code>SUPERFLOWD_WORKER_GRACE</code></td><td><code>30s</code></td></tr></tbody></table></div>
+<p>They are the <code>worker</code> namespace of the server's settings file, as <code>superflowd config env worker</code> prints it. When one of the four required variables is missing, <code>from_env</code> returns an error naming it. <code>from_env</code> doesn't listen for signals. The hello worker sets <code>config.shutdown = Shutdown::on_signals()</code> after it, so that SIGTERM or Ctrl-C stops it.</p>
+<h2 id="messages-the-control-plane">Messages (the control plane) <a class="anchor" href="#messages-the-control-plane">#</a></h2>
+<p>A step that a polling worker runs reaches its run's messages on <code>ctx</code> (<a href="../control-plane.html">Control plane</a>): what a parent run and its child runs say to each other, and what a step reports of its use.</p>
+<div class="table"><table><thead><tr><th>Call</th><th>What</th></tr></thead><tbody><tr><td><code>ctx.inbox(wait)?</code></td><td>the messages that arrived since the last call, oldest first. With none waiting, a long poll of up to <code>wait</code>. None when nothing came, or as soon as the step is cancelled</td></tr><tr><td><code>ctx.signal(to, name, body)</code>, <code>ctx.update(child, name, body)</code>, <code>ctx.query(child, name, body)</code>, <code>ctx.request(name, body)</code>, <code>ctx.answer(&amp;query, body)</code></td><td>a message about to be sent; <code>to</code> is a child's run id or <code>PARENT</code>, <code>body</code> anything <code>Serialize</code> (<code>()</code> for none). <code>.key(k)</code> gives the idempotency key, <code>.reply_by(d)</code> says when an answer is due, and <code>.send()?</code> sends it. Returns <code>Sent { seq, outcome, generation, reason }</code>; <code>refused()</code> means the server did not take it</td></tr><tr><td><code>ctx.observed(generation)?</code></td><td>reports that the step has acted on its run's spec up to <code>generation</code>: the updates it covers are answered <code>done</code></td></tr><tr><td><code>ctx.children()?</code></td><td>this run's children's ids (none until one has started)</td></tr><tr><td><code>ctx.usage(input_tokens, output_tokens)?</code>, <code>ctx.usage_cost(input_tokens, output_tokens, cost, calls)?</code></td><td>reports what the step just used, such as one model call. The totals are what is sent, so a report sent twice counts once. Returns <code>Used</code>; <code>over</code> means a budget above the run was passed and that run was cancelled</td></tr></tbody></table></div>
+<p>A step reads its inbox and acts on each message by its kind:</p>
+<pre><code class="language-rust">for m in ctx.inbox(Duration::from_secs(5))? {
+    match m.kind() {
+        (&quot;update&quot;, name) =&gt; {                       // already checked against the child&#x27;s protocol
+            apply(name, &amp;m.body);
+            ctx.observed(m.generation)?;            // now the update is answered &quot;done&quot;
+        }
+        (&quot;query&quot;, &quot;status&quot;) =&gt; {
+            ctx.answer(&amp;m, status()).send()?;
+        }
+        (&quot;exit&quot;, _) =&gt; ended = m.body[&quot;status&quot;].as_str().map(String::from),   // a child run ended
+        _ =&gt; {}
+    }
+}</code></pre>
+<ul><li><code>m.body</code> is a <code>serde_json::Value</code>, and <code>m.decode::&lt;T&gt;()?</code> reads it into a type of yours.</li><li>A message that is built and never sent is a warning when you compile (<code>#[must_use]</code>).</li><li>A cancel ends a wait in <code>inbox</code> at once.</li><li>In serve mode there are no messages: the calls return a <code>StepError</code>.</li></ul>
+<p><code>examples/messages/rust</code> has five steps that use these calls. <code>scripts/test-messages.sh rust</code> runs them on a real server.</p>
+<h2 id="serve-mode">Serve mode <a class="anchor" href="#serve-mode">#</a></h2>
+<p>Serve mode runs the step protocol <code>platform-sdk/1</code>, for a worker the config lists with a <code>url</code>. It has no authentication, so prefer polling (see <a href="../worker-protocol.html#serve-mode-the-step-protocol">Worker protocol</a>).</p>
+<ul><li><code>app.main()</code> prints the description with <code>--describe</code>, or serves <code>$PLATFORM_STEP_HOST:$PLATFORM_STEP_PORT</code>. The host is <code>127.0.0.1</code> by default.</li><li><code>app.serve(listener)</code> serves a <code>TcpListener</code> you made, as the hello worker does without <code>SUPERFLOWD_WORKER_SERVER</code>.</li></ul>
+<p>In serve mode, progress lines go to the server at once, and <code>ctx.cancelled()</code> stays false.</p>
+<h2 id="testing">Testing <a class="anchor" href="#testing">#</a></h2>
+<p>The Rust SDK has no fake context. Test a step's logic as a plain function, and the whole worker against a real server, as <code>scripts/test-store.sh rust</code> does.</p>
+<h2 id="a-whole-example">A whole example <a class="anchor" href="#a-whole-example">#</a></h2>
+<p><code>examples/store/rust</code> is a shop's order with seven steps written with this SDK: rules on an input, a payment taken once by its key, a step that stops when the run is cancelled. The same workflow file runs with the same steps in the other languages, and <code>scripts/test-store.sh rust</code> runs the example's checks against this one. The example's page: <a href="../examples/store-order.html">A shop's order</a>.</p>
+<h2 id="licence">Licence <a class="anchor" href="#licence">#</a></h2>
+<p>This SDK is under the MIT licence: see <a href="../license.html">Licence</a>.</p>
+<h2 id="see-also">See also <a class="anchor" href="#see-also">#</a></h2>
+<ul><li><a href="../workers.html">Add a worker</a>: a worker from its namespace to a run, with its certificate and registry entry.</li><li><a href="../configuration.html#workers">Configuration</a>: the worker's settings, in the settings file and as variables.</li><li><a href="../worker-protocol.html">Worker protocol</a>: what the SDK does on the wire.</li><li>The other SDKs, with the same sections: <a href="python.html">Python</a>, <a href="java.html">Java</a>, <a href="go.html">Go</a>.</li></ul>
+<footer>superflowd 1.0.0-dev documentation.</footer></main></div></body></html>
