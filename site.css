@@ -272,24 +272,6 @@ h1 em, h2 em { font-family: var(--font-serif); font-style: italic; font-weight: 
 .mini dt { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; color: var(--heading); font-variant-numeric: tabular-nums; }
 .mini dd { font-size: 13.5px; color: var(--muted); line-height: 1.45; }
 
-/* ---- the File Muncher: its agent network, four stages left to right, the dossier under them ---- */
-.net { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 40px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 30px 32px 24px; }
-.net-col { position: relative; display: grid; gap: 9px; align-content: start; min-width: 0; }
-.net-col + .net-col::before { content: ""; position: absolute; left: -32px; top: 8px; width: 22px; height: 1px; background: var(--line-2); }
-.net-col + .net-col::after { content: ""; position: absolute; left: -11px; top: 4px; border: 4px solid transparent; border-left-color: var(--line-2); border-right: 0; }
-.net .node { display: block; }
-.net .node small { display: block; margin-top: 2px; line-height: 1.45; }
-.net em, .net-key em { font: 500 11px var(--font-mono); font-style: normal; color: var(--accent); white-space: nowrap; }
-.net .node em { margin-left: 4px; }
-.node.det { border-style: dashed; }
-.net-base { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; border: 1px solid rgba(102, 212, 157, 0.5); background: var(--ok-soft); border-radius: 9px; padding: 11px 14px; font-size: 14.5px; line-height: 1.5; color: var(--fg-2); }
-.net-base b { font: 600 13.5px var(--font-mono); color: var(--heading); }
-.net-key { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
-.net-key em { margin-right: 6px; }
-.sw.core { background: var(--accent-soft); border: 1px solid rgba(142, 169, 255, 0.6); }
-.sw.det { background: var(--bg); border: 1px dashed var(--line-2); }
-.net + .split { margin-top: 56px; }
-.measured > .fine { margin-top: -4px; }
 /* ---- verified ---- */
 .evidence { background: var(--code-bg); border: 1px solid var(--line-2); border-radius: 14px; font-family: var(--font-mono); min-width: 0; }
 .ev-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 18px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--muted); letter-spacing: 0.04em; }
@@ -333,6 +315,9 @@ h1 em, h2 em { font-family: var(--font-serif); font-style: italic; font-weight: 
 
 /* ---- use cases ---- */
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.cards.five { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.cards.five > .card { grid-column: span 2; }
+.cards.five > .card:nth-child(n+4) { grid-column: span 3; }
 .card { display: flex; flex-direction: column; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 26px; color: inherit; }
 .card:hover { text-decoration: none; border-color: rgba(142, 169, 255, 0.6); transform: translateY(-2px); }
 .card p { color: var(--fg-2); font-size: 16px; }
@@ -441,11 +426,11 @@ details.eng[open] > summary { border-bottom: 1px solid var(--line); border-radiu
   .hero-in, .split, .split.install { grid-template-columns: minmax(0, 1fr); gap: 44px; }
   .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .arch { padding: 26px 22px 28px; }
-  .net { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 26px 22px 22px; }
-  .net-col:nth-child(3)::before, .net-col:nth-child(3)::after { display: none; }
   .split.rev > :first-child { order: 2; }
   .pillars, .cards { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-  .pillars:not(.pains), .cards.six, .proofs.grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pillars:not(.pains), .cards.five, .proofs.grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cards.five > .card, .cards.five > .card:nth-child(n+4) { grid-column: auto; }
+  .cards.five > .card:last-child { grid-column: 1 / -1; }
   .feats.two, .eng-ticks { grid-template-columns: minmax(0, 1fr); }
   .feats.two > div:nth-last-child(2) { border-bottom: 0; }
   .steps.three { grid-template-columns: minmax(0, 1fr); gap: 30px; }
@@ -474,9 +459,6 @@ details.eng[open] > summary { border-bottom: 1px solid var(--line); border-radiu
   .chain li { gap: 5px; padding: 1px 6px 1px 5px; }
   .chain li:not(:last-child)::after { right: -11px; }
   .arch { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 20px 16px; }
-  .net { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 20px 16px; }
-  .net-col + .net-col::before, .net-col + .net-col::after { display: none; }
-  .net + .split { margin-top: 40px; }
   .steps { grid-template-columns: minmax(0, 1fr); gap: 26px; }
   .dag { flex-wrap: wrap; }
   .wire { justify-self: center; width: 1px; height: 34px; margin: 6px 0; }
@@ -492,7 +474,7 @@ details.eng[open] > summary { border-bottom: 1px solid var(--line); border-radiu
   .match li span { grid-column: 1 / -1; grid-row: 2; }
   .closing { padding: 84px 0; }
   .codewin pre { font-size: 12.5px; padding: 16px; }
-  .pillars:not(.pains), .cards.six, .proofs.grid3 { grid-template-columns: minmax(0, 1fr); }
+  .pillars:not(.pains), .cards.five, .proofs.grid3 { grid-template-columns: minmax(0, 1fr); }
   details.eng { margin-top: 36px; }
   details.eng > summary { padding: 14px 16px; }
   .eng-body { padding: 20px 16px 22px; }

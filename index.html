@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@1,400;1,500&display=swap">
-<link rel="stylesheet" href="site.css?v=4131763fc1">
+<link rel="stylesheet" href="site.css?v=c8a37ea779">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
@@ -23,7 +23,6 @@
       <a href="#how">How it works</a>
       <a href="#uses">Use cases</a>
       <a href="#agents">AI agents</a>
-      <a href="#muncher">File Muncher</a>
       <a href="#security">Security</a>
       <a href="docs/index.html">Docs</a>
     </nav>
@@ -38,7 +37,6 @@
         <a href="#console">Try it live</a>
         <a href="#durable">Never lose work</a>
         <a href="#agents">AI agents</a>
-        <a href="#muncher">File Muncher</a>
         <a href="#security">Security and proof</a>
         <a href="#operate">Running it</a>
         <a href="#compare">How it compares</a>
@@ -317,7 +315,7 @@ started hello 42d576c8-d895-4731-9493-1099e68cdf4a
   <div class="wrap">
     <p class="eyebrow">Use cases</p>
     <h2 class="wide">If it has steps, and it has to finish, it fits.</h2>
-    <div class="cards six">
+    <div class="cards five">
       <a class="card" href="docs/examples/store-order.html">
         <span class="dag"><i>cart</i><b>→</b><i>reserve</i><b>→</b><i>charge</i><b>→</b><i>ship</i></span>
         <h3>Orders and payments</h3>
@@ -337,12 +335,6 @@ started hello 42d576c8-d895-4731-9493-1099e68cdf4a
         <h3>Teams of AI agents</h3>
         <p>Agents that work in parallel on shared notes, under one budget for the whole team, with risky code in a sandbox.</p>
         <span class="more">The agents that ran <span aria-hidden="true">→</span></span>
-      </a>
-      <a class="card" href="#muncher">
-        <span class="dag"><i>read</i><b>→</b><i>understand</i><b>→</b><i>analyse</i><b>→</b><i>check</i></span>
-        <h3>Analysing a folder of data</h3>
-        <p>File Muncher turns a folder of your files into checked findings: every number tested again before it is published.</p>
-        <span class="more">Meet File Muncher <span aria-hidden="true">↓</span></span>
       </a>
       <a class="card" href="docs/examples/ci-pipeline.html">
         <span class="dag"><i>test</i><b>→</b><i>build ×3</i><b>→</b><i>approve</i><b>→</b><i>deploy</i></span>
@@ -370,7 +362,7 @@ started hello 42d576c8-d895-4731-9493-1099e68cdf4a
       run, stop a server, switch a machine off, and watch the work carry on. Each button also shows the command and the
       API call an engineer would use for the same thing.</p>
     <div class="consoleframe">
-      <iframe id="console-frame" src="console/?v=9c55106ff5" title="A simulated superflowd console: runs, the queue and the cluster" loading="lazy"></iframe>
+      <iframe id="console-frame" src="console/?v=1866c9e6b8" title="A simulated superflowd console: runs, the queue and the cluster" loading="lazy"></iframe>
     </div>
     <p class="console-alt"><a class="more" href="guide/#console">Open the console full screen, in the user guide <span aria-hidden="true">→</span></a></p>
     <h3 class="tries-title">Things to try</h3>
@@ -511,98 +503,8 @@ started hello 42d576c8-d895-4731-9493-1099e68cdf4a
   </div>
 </section>
 
-<!-- ============================== muncher ============================== -->
-<section class="band alt" id="muncher">
-  <div class="wrap">
-    <p class="eyebrow">Commercial solution · File Muncher</p>
-    <h2 class="wide">A folder of files in. Findings you can trust out.</h2>
-    <p class="sub">File Muncher is a team of AI agents built on superflowd. Give it a folder of your organisation's data
-      files (CSV exports, JSON, logs, data-lake files, in whatever formats they came in). It works out what each file is and how
-      they fit together, answers your questions, and publishes a finding only after it has checked it against the data
-      again. It runs in your cloud, reads your storage, and uses the AI model you choose.</p>
-
-    <div class="net" role="img" aria-label="The File Muncher's agent network in four stages. One: every file is read and its types checked, one child run per file, with no model. Two: a Cartographer maps how the data is built, Investigators settle each open question, a Coordinator settles each round, and the facts become clean working views. Three: an Analyst answers the owner's questions, a Miner looks for patterns, and a synthesis ranks the insights. Four: a Skeptic re-tests each insight, every number is looked up again, an Editor writes the pages and an Auditor checks each page. Every agent reads and writes one dossier, in which each fact cites the query that confirmed it.">
-      <div class="net-col">
-        <span class="arch-cap">1 · Read every file</span>
-        <div class="node det">Profiler <em>× file</em><small>what each file is, and what each column really holds</small></div>
-        <div class="node det">Loader<small>everything in one database, ready to query</small></div>
-      </div>
-      <div class="net-col">
-        <span class="arch-cap">2 · Understand the data</span>
-        <div class="node core">Cartographer<small>how the files fit: what a row means, keys, duplicates, total rows</small></div>
-        <div class="node core">Investigators <em>× question</em><small>each open question settled with evidence</small></div>
-        <div class="node core">Coordinator<small>decides each round on evidence, not assertion</small></div>
-        <div class="node det">Contract<small>clean working views for everything after</small></div>
-      </div>
-      <div class="net-col">
-        <span class="arch-cap">3 · Analyse</span>
-        <div class="node core">Analyst<small>your questions, answered with queries</small></div>
-        <div class="node core">Miner <em>× task</em><small>drivers, segments, trends, anomalies</small></div>
-        <div class="node core">Synthesis<small>insights ranked, follow-up questions</small></div>
-      </div>
-      <div class="net-col">
-        <span class="arch-cap">4 · Check, then publish</span>
-        <div class="node core">Skeptic<small>tries to disprove each insight</small></div>
-        <div class="node det">Number check<small>every number found again in its results</small></div>
-        <div class="node core">Editor<small>the pages, with charts drawn from the results</small></div>
-        <div class="node core">Auditor<small>reads each page against the facts</small></div>
-      </div>
-      <div class="net-base"><b>The dossier</b><span>Every fact cites the query that confirmed it. Agents never talk to
-        each other directly: they read and write the dossier, and superflowd decides who runs when.</span></div>
-      <div class="net-key" aria-hidden="true"><span><i class="sw core"></i>an AI agent</span><span><i class="sw det"></i>no AI: plain, checked code</span><span><em>× n</em> one for each</span></div>
-    </div>
-
-    <div class="split">
-      <dl class="feats">
-        <div><dt>Understands the data before analysing it</dt><dd>Duplicate rows, totals mixed in with the detail, units
-          hidden in column names, mixed currencies: File Muncher finds out how the data is built first,
-          and every later step works on clean views of it.</dd></div>
-        <div><dt>Evidence, not assertion</dt><dd>Every claim is tested with a query against the data. Only what a query
-          confirms becomes a fact. What no query can settle stays an assumption, and the report says so.</dd></div>
-        <div><dt>A skeptic before anything is published</dt><dd>Each insight is tested again, group by group, and a
-          finding that only looks true because of how the data was built is dropped.</dd></div>
-        <div><dt>Every number checked, every page audited</dt><dd>Each number on a page is looked up again in the
-          results it came from, and an auditor reads every page against the facts before you do.</dd></div>
-        <div><dt>Your data stays yours</dt><dd>Files stay in your own S3-compatible storage. The model sees summaries and
-          totals, and example rows only if you allow it. Use your own model, so no other service sees the data, or a
-          frontier model. The choice is yours.</dd></div>
-      </dl>
-      <figure class="measured">
-        <figcaption>
-          <span class="tag ok">measured</span>
-          <b>Seven datasets with hidden traps</b>
-          <span>Public and synthetic data, each with a list of what a careful analyst must find (duplicate rows, totals
-            among the detail rows, units in column names, mixed currencies, outcomes that leak the answer) and of what
-            no finding may claim. One run each, every agent on one self-hosted 27B model.</span>
-        </figcaption>
-        <dl class="mini">
-          <div><dt>41 of 42</dt><dd>traps found. The same model working alone found 14.</dd></div>
-          <div><dt>0</dt><dd>false claims, against 3 for the model alone</dd></div>
-          <div><dt>7 of 7</dt><dd>runs completed, one of them nine files in nine formats</dd></div>
-          <div><dt>69 min</dt><dd>for all seven, with 1.92 million tokens</dd></div>
-        </dl>
-        <p class="fine">Since File Muncher moved onto superflowd, two of the seven have run again in full: every trap
-          found, no false claim.</p>
-        <a class="more" href="docs/solutions/file-muncher.html">How File Muncher works, and how it was measured <span aria-hidden="true">→</span></a>
-      </figure>
-    </div>
-
-    <div class="fit">
-      <h3>What you get from a run</h3>
-      <ul class="ticks">
-        <li>A website of the findings: what each file is, how the data fits together, and each insight with its evidence.</li>
-        <li>A studio where your people upload a folder, start a run, follow its progress and read the insights.</li>
-        <li>A report in Markdown and JSON, and your data cleaned into a database you can keep querying.</li>
-        <li>CSV and other delimited text in any dialect and encoding, plain or compressed; JSON; Parquet, Avro, ORC and Arrow.</li>
-        <li>Each file, each open question and each analysis task as a run of its own, with a limit on how many run at once.</li>
-        <li>Every query the model writes checked before it runs: read-only, with no access to files or the network.</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
 <!-- ============================== security and proof ============================== -->
-<section class="band" id="security">
+<section class="band alt" id="security">
   <div class="wrap">
     <p class="eyebrow">Security and proof</p>
     <h2 class="wide">Safe by design, and checked by more than tests.</h2>
@@ -674,7 +576,7 @@ started hello 42d576c8-d895-4731-9493-1099e68cdf4a
 </section>
 
 <!-- ============================== running it ============================== -->
-<section class="band alt" id="operate">
+<section class="band" id="operate">
   <div class="wrap">
     <p class="eyebrow">Running it</p>
     <h2 class="wide">Easy to run. Ready to grow.</h2>
@@ -774,7 +676,7 @@ chaos: server-stop: 5 of 5 as expected
 </section>
 
 <!-- ============================== compare ============================== -->
-<section class="band" id="compare">
+<section class="band alt" id="compare">
   <div class="wrap">
     <p class="eyebrow">How it compares</p>
     <h2 class="wide">More reliable than scripts. Less to run than the alternatives.</h2>
@@ -804,7 +706,7 @@ chaos: server-stop: 5 of 5 as expected
 </section>
 
 <!-- ============================== install ============================== -->
-<section class="band alt" id="install">
+<section class="band" id="install">
   <div class="wrap">
     <p class="eyebrow">Get started</p>
     <h2 class="wide">Three ways in, depending on who you are.</h2>
@@ -919,7 +821,6 @@ sudo superflowctl events "$id" --follow --timeout 120s</code></pre>
       <a href="#console">Try it live</a>
       <a href="#durable">Never lose work</a>
       <a href="#agents">AI agents</a>
-      <a href="#muncher">File Muncher</a>
       <a href="#security">Security and proof</a>
       <a href="#operate">Running it</a>
       <a href="#compare">How it compares</a>
@@ -931,7 +832,6 @@ sudo superflowctl events "$id" --follow --timeout 120s</code></pre>
       <a href="docs/quickstart/ubuntu.html">Quickstart</a>
       <a href="docs/workflows.html">Workflow files</a>
       <a href="docs/control-plane.html">The control plane</a>
-      <a href="docs/solutions/file-muncher.html">File Muncher</a>
     </nav>
     <nav aria-label="Reference">
       <h4>Reference</h4>
