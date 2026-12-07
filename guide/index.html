@@ -355,9 +355,10 @@ p.more { margin: 18px 0 0; font-size: 15px; color: var(--muted); }
     simulated cluster in your browser. Then install superflowd on Ubuntu, run a workflow, and write a workflow and a worker
     of your own. Each part ends with links to the full detail in the <a href="../docs/index.html">documentation</a>,
     and the <a href="../docs/glossary.html">glossary</a> defines every term.</div>
-  <div class="note"><b>Where to get it.</b> Every package is on the
-    <a href="https://github.com/revsnai/superflowd/releases">release on GitHub</a>: tarballs for Linux and macOS, amd64
-    and arm64, a <code>.deb</code> for Ubuntu, an installer, and their checksums.</div>
+  <div class="note"><b>Early access.</b> The packages are not public yet, so the install steps below will work once
+    the <a href="https://github.com/revsnai/superflowd/releases">release on GitHub</a> is. It has tarballs for Linux
+    and macOS and <code>.deb</code> packages for Ubuntu, amd64 and arm64, an installer, and their checksums. The
+    console on this page works now.</div>
 </section>
 
 <section id="how">
@@ -595,10 +596,11 @@ p.more { margin: 18px 0 0; font-size: 15px; color: var(--muted); }
 
 <section id="install">
   <h2>1. Install</h2>
-  <p><b>You need</b> Ubuntu 22.04 or 24.04 on amd64, and <code>sudo</code>. PostgreSQL goes on the same machine. It
+  <p><b>You need</b> Ubuntu 22.04 or 24.04, and <code>sudo</code>. PostgreSQL goes on the same machine. It
     takes about five minutes. The package bundles its own Java runtime and comes from the
-    <a href="https://github.com/revsnai/superflowd/releases">release on GitHub</a>. On arm64 or macOS, the installer on
-    the <a href="../#install">front page</a> installs the tarball instead.</p>
+    <a href="https://github.com/revsnai/superflowd/releases">release on GitHub</a>. The commands are for amd64: on
+    arm64, use <code>superflowd_1.0.0-dev_arm64.deb</code>. On macOS, the installer on the
+    <a href="../#install">front page</a> installs the tarball instead.</p>
   <p>Install the package and PostgreSQL, create the database, and start the server:</p>
   <div class="code"><div class="code-bar"><span class="lang">sh</span></div><pre>sudo apt-get update
 sudo apt-get install -y curl

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>superflowd: run workflows that outlive the server that ran them</title>
-<meta name="description" content="superflowd runs your business processes step by step (orders, payments, data imports, reports, AI agents) and records every step before it happens. When a server fails halfway, another carries on from the last recorded step. It needs only PostgreSQL.">
+<title>superflowd: the last tool for enterprise background work automation</title>
+<meta name="description" content="superflowd is the last tool for enterprise background work automation. It runs the background work your business depends on (orders, payments, data imports, reports, AI agents) step by step, and records every step before it happens. When a server fails halfway, another carries on from the last recorded step. It runs on your own machines, and needs only PostgreSQL.">
 <link rel="icon" href="favicon.svg?v=d0aeb3301a" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -54,10 +54,10 @@
 <section class="hero">
   <div class="wrap hero-in">
     <div class="hero-copy">
-      <p class="eyebrow">Workflow engine · runs on PostgreSQL</p>
+      <p class="eyebrow">The last tool for enterprise background work automation</p>
       <h1>Run workflows that outlive <em>the server that ran them.</em></h1>
-      <p class="lede">Orders, payments, data imports, nightly reports, AI agents: superflowd runs each one step by step,
-        and records every step before it happens. If a machine fails halfway, another picks up from the last recorded
+      <p class="lede">Orders, payments, data imports, nightly reports, AI agents: the background work your business
+        runs on. superflowd runs each one step by step, and records every step before it happens. If a machine fails halfway, another picks up from the last recorded
         step. Nothing is lost, and nothing is quietly done twice.</p>
       <div class="cta-row">
         <a class="btn btn-primary" href="#console">Try it live</a>
@@ -353,7 +353,7 @@ started hello 42d576c8-d895-4731-9493-1099e68cdf4a
       run, stop a server, switch a machine off, and watch the work carry on. Each button also shows the command and the
       API call an engineer would use for the same thing.</p>
     <div class="consoleframe">
-      <iframe id="console-frame" src="console/?v=1866c9e6b8" title="A simulated superflowd console: runs, the queue and the cluster" loading="lazy"></iframe>
+      <iframe id="console-frame" src="console/?v=0994cad283" title="A simulated superflowd console: runs, the queue and the cluster" loading="lazy"></iframe>
     </div>
     <p class="console-alt"><a class="more" href="guide/#console">Open the console full screen, in the user guide <span aria-hidden="true">→</span></a></p>
     <h3 class="tries-title">Things to try</h3>
@@ -711,7 +711,7 @@ chaos: server-stop: 5 of 5 as expected
       <a class="card" href="guide/">
         <span class="path-n">2</span>
         <h3>Read the user guide</h3>
-        <p>A walk through how it works, three complete examples, and every setting, with the console to try as you read.</p>
+        <p>The short path for your engineers: how it works, a first run, then a workflow and a worker of their own, with the console to try as they read.</p>
         <span class="more">Open the guide <span aria-hidden="true">→</span></span>
       </a>
       <a class="card" href="#setup">
@@ -723,7 +723,8 @@ chaos: server-stop: 5 of 5 as expected
     </div>
 
     <div class="setup" id="setup">
-      <p class="sub">Every package is on <a href="https://github.com/revsnai/superflowd/releases">GitHub</a>, with its own
+      <p class="sub"><b>Early access.</b> The packages are not public yet, so these commands will download once the
+        <a href="https://github.com/revsnai/superflowd/releases">release on GitHub</a> is. Each package has its own
         Java runtime. The installer works on Linux and macOS, amd64 or arm64; on Ubuntu, the <code>.deb</code> runs it as
         a service. The server's command is <code>superflowd</code>, and its client is <code>superflowctl</code>.</p>
       <div class="split install">
@@ -740,7 +741,7 @@ curl -fsSL https://raw.githubusercontent.com/revsnai/superflowd/main/install.sh 
   | sh
 superflowd version
 <i class="c"># then PostgreSQL 14 or newer: "Installation: tarball" in the docs sets it up</i></code></pre>
-          <pre role="tabpanel" id="ip-ubuntu" aria-labelledby="it-ubuntu" tabindex="0" hidden><code><i class="c"># Ubuntu 22.04 or 24.04, amd64, as a service, with its own Java runtime.</i>
+          <pre role="tabpanel" id="ip-ubuntu" aria-labelledby="it-ubuntu" tabindex="0" hidden><code><i class="c"># Ubuntu 22.04 or 24.04, as a service, with its own Java runtime. On arm64: superflowd_1.0.0-dev_arm64.deb</i>
 u=https://github.com/revsnai/superflowd/releases/download/v1.0.0-dev
 curl -fsSLO $u/superflowd_1.0.0-dev_amd64.deb
 sudo apt-get install -y ./superflowd_1.0.0-dev_amd64.deb postgresql
@@ -773,7 +774,7 @@ sudo superflowctl events "$id" --follow --timeout 120s</code></pre>
             <div><dt><code>superflowd</code></dt><dd>the server, its migrations, the worker registry and its certificate authority</dd></div>
             <div><dt><code>superflowctl</code></dt><dd>start, list, follow, cancel and retry runs from a terminal</dd></div>
             <div><dt>SDKs</dt><dd>Python, Java, Go and Rust libraries for writing workers</dd></div>
-            <div><dt>Packages</dt><dd>tarballs for Linux and macOS, amd64 and arm64, and a <code>.deb</code> for Ubuntu, each with its own Java runtime; the installer; <code>SHA256SUMS</code> for all of them, on the <a href="https://github.com/revsnai/superflowd/releases">release</a></dd></div>
+            <div><dt>Packages</dt><dd>tarballs for Linux and macOS and <code>.deb</code> packages for Ubuntu, amd64 and arm64, each with its own Java runtime; a container image, a Helm chart and a Homebrew tap; the installer; <code>SHA256SUMS</code> for all of them, on the <a href="https://github.com/revsnai/superflowd/releases">release</a></dd></div>
           </dl>
           <p class="next">Then the database: <a href="docs/install/tarball.html">Installation: tarball</a> after the installer, the <a href="docs/quickstart/ubuntu.html">Ubuntu quickstart</a> after the <code>.deb</code>. The <a href="guide/#install">user guide</a> walks through the Ubuntu install, a first run, and the restart that a run survives.</p>
         </div>
@@ -801,7 +802,7 @@ sudo superflowctl events "$id" --follow --timeout 120s</code></pre>
   <div class="wrap foot-in">
     <div class="foot-brand">
       <a class="brand" href="./" aria-label="superflowd home"><i>super</i>flow<span>d</span></a>
-      <p>Multi-step work that finishes. Built on PostgreSQL.</p>
+      <p>The last tool for enterprise background work automation.</p>
       <p class="fine">The server's command is <code>superflowd</code>, and its client is <code>superflowctl</code>. Version 1.0.0-dev.</p>
     </div>
     <nav aria-label="Product">
