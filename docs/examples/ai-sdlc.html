@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark"><title>AI software delivery - superflowd</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><div class="wrap"><div class="mbar"><a class="brand" href="../index.html">superflowd</a>
+<a class="jump" href="#site-nav">All pages &#8595;</a></div><nav id="site-nav" aria-label="Documentation"><a class="brand" href="../index.html">superflowd</a><div class="ver">1.0.0-dev</div><h4>Start here</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../glossary.html">Glossary</a></li></ul><h4>Quickstarts</h4><ul><li><a href="../quickstart/ubuntu.html">Ubuntu</a></li><li><a href="../quickstart/macos.html">macOS</a></li><li><a href="../quickstart/kubernetes.html">Kubernetes</a></li><li><a href="../quickstart/containers.html">Docker / Podman</a></li></ul><h4>Build</h4><ul><li><a href="../workflows.html">Workflow files</a></li><li><a href="../workers.html">Add a worker</a></li><li><a href="../resumable-steps.html">Resumable steps</a></li><li><a href="../control-plane.html">Child runs and messages</a></li><li><a href="../chaos.html">Chaos dry run</a></li></ul><h4>SDKs</h4><ul><li><a href="../sdk/python.html">Python</a></li><li><a href="../sdk/java.html">Java</a></li><li><a href="../sdk/go.html">Go</a></li><li><a href="../sdk/rust.html">Rust</a></li><li><a href="../worker-protocol.html">Without an SDK</a></li></ul><h4>Examples</h4><ul><li><a href="../examples/store-order.html">A shop&#x27;s order</a></li><li><a href="../examples/ci-pipeline.html">A CI pipeline</a></li><li><a href="../examples/ci-buildbarn.html">CI with Buildbarn</a></li><li><a href="../examples/llm-training.html">Distributed training</a></li><li><a href="../examples/agent-swarm.html">An agent swarm</a></li><li><a class="here" href="../examples/ai-sdlc.html">AI software delivery</a></li><li><a href="../examples/resumable-files.html">A resumable file import</a></li><li><a href="../examples/sales-analysis.html">A sales analysis</a></li></ul><h4>Install</h4><ul><li><a href="../install/ubuntu.html">Ubuntu (.deb)</a></li><li><a href="../install/macos.html">macOS (Homebrew)</a></li><li><a href="../install/kubernetes.html">Kubernetes (Helm)</a></li><li><a href="../install/containers.html">Docker / Podman</a></li><li><a href="../install/tarball.html">Tarball</a></li></ul><h4>Operate</h4><ul><li><a href="../operations.html">Operations</a></li><li><a href="../security.html">Security</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../platforms.html">Platform notes</a></li></ul><h4>Reference</h4><ul><li><a href="../configuration.html">Configuration</a></li><li><a href="../settings.html">Settings</a></li><li><a href="../api.html">HTTP API</a></li><li><a href="../cli.html">CLI</a></li></ul><h4>Design</h4><ul><li><a href="../verification.html">Verified claims</a></li><li><a href="../children-and-deadlines.html">Specification: child runs, deadlines, streams</a></li></ul><h4>Code</h4><ul><li><a href="../classes/server.html">The server</a></li><li><a href="../classes/queue.html">The task queue</a></li><li><a href="../classes/superflowd-sdk.html">The superflowd SDK</a></li><li><a href="../classes/sdk-java.html">The Java SDK</a></li></ul><h4>About</h4><ul><li><a href="../temporal.html">Compared with Temporal</a></li><li><a href="../building.html">Building from source</a></li><li><a href="../release-notes.html">Release notes</a></li><li><a href="../license.html">Licence</a></li></ul></nav><main><h1 id="example-ai-software-delivery">Example: AI software delivery <a class="anchor" href="#example-ai-software-delivery">#</a></h1><div class="toc">On this page<ul><li><a href="#what-it-shows">What it shows</a></li><li><a href="#what-youll-need">What you'll need</a></li><li><a href="#the-life-cycle">The life cycle</a></li><li><a href="#the-phases">The phases</a></li><li><a href="#the-gates">The gates</a></li><li><a href="#the-workflow-ai-sdlcjson">The workflow: ai-sdlc.json</a></li><li><a href="#the-child-runs">The child runs</a></li><li><a href="#the-dossier">The dossier</a></li><li><a href="#probes">Probes</a></li><li><a href="#the-agents-loop">The agents' loop</a></li><li><a href="#build-test-and-review">Build, test and review</a></li><li><a href="#the-approval-and-the-change-branch">The approval, and the change branch</a></li><li><a href="#versioning">Versioning</a></li><li><a href="#deploy-and-rollback">Deploy and rollback</a></li><li><a href="#operate-and-learn">Operate and learn</a></li><li><a href="#the-model">The model</a></li><li><a href="#the-sample-project">The sample project</a></li><li><a href="#the-worker-one-pool">The worker: one pool</a></li><li><a href="#run-it">Run it</a></li><li><a href="#what-happens-when-things-fail">What happens when things fail</a></li><li><a href="#what-this-example-does-not-prove">What this example does not prove</a></li><li><a href="#what-to-take-from-it">What to take from it</a></li><li><a href="#next-steps">Next steps</a></li></ul></div>
+<p>This example takes an issue through the whole software development life cycle with an agent network that superflowd runs. It is for engineers who want AI agents to change, release and deploy code under rules they can check. Every claim an agent makes is decided by recorded commands, not by the agent.</p>
+<p>The example is an outline. Every phase, from intake to the closing report, is a real step with a clear contract and a simple reference implementation that works. You replace each reference implementation with your own tools. The step's type is the seam, so the workflow stays the same.</p>
+<h2 id="what-it-shows">What it shows <a class="anchor" href="#what-it-shows">#</a></h2>
+<ul><li><strong>The whole life cycle as one fixed graph.</strong> Thirteen phases in thirty steps: intake, requirements, understanding the code, design, plan, implementation, build, test, review, docs, release, deploy and a closing report.</li><li><strong>A contract per phase.</strong> <a href="#the-phases">The phases</a> table lists what each phase reads from the dossier, what it writes, what the reference implementation does, and what a real adopter puts there instead.</li><li><strong>Four gates that wait for a person.</strong> Clarification, design review, approval and promotion each wait for a signal. A gate with nothing to decide passes at once. A cancel at any gate rejects the change.</li><li><strong>Evidence decides.</strong> A claim is confirmed or refuted only by the probes it cites. The version bump is decided the same way, from an API diff and the tests, never by the model alone.</li><li><strong>Deploy with automatic rollback.</strong> Staging, a smoke test, promotion, production behind a <code>current</code> symlink, a health watch, and a rollback when the watch fails.</li><li><strong>superflowd's features where they fit:</strong> <code>children</code> with two failure policies, a token <code>budget</code>, deadlines, <code>retry</code> blocks, <code>requires</code>, signals, and the <a href="ci-pipeline.html">CI example's approval gate</a>.</li><li><strong>A FakeModel.</strong> The example runs end to end with scripted answers, and with no model server.</li></ul>
+<h2 id="what-youll-need">What you'll need <a class="anchor" href="#what-youll-need">#</a></h2>
+<ul><li>A superflowd server with the settings in <a href="#the-worker-one-pool">The worker: one pool</a>.</li><li>A Linux machine for the worker, with git, a JDK (<code>javac</code>, <code>java</code>, <code>javap</code> and <code>jar</code>), bubblewrap (<code>bwrap</code>), coreutils' <code>timeout</code>, Python 3.10 or newer and the <a href="../sdk/python.html">Python SDK</a>. The example was run with javac 25, git 2.43 and Python 3.12.</li><li>A git repository on that machine to change. <code>examples/ai-sdlc/setup-sample.sh</code> makes one from the example's sample project, and tags it <code>v1.0.0</code>.</li><li>The JUnit Platform Console Standalone jar 1.11.4. <code>examples/ai-sdlc/fetch-junit.sh</code> fetches it.</li><li>A model with an OpenAI-compatible chat-completions API, or the FakeModel.</li><li>An API key in <code>SUPERFLOWD_API_KEY</code>, to send the gates their signals.</li></ul>
+<blockquote><p><strong>Note:</strong> The example is in <code>examples/ai-sdlc</code> of the source tree. It is not in the packages.</p></blockquote>
+<h2 id="the-life-cycle">The life cycle <a class="anchor" href="#the-life-cycle">#</a></h2>
+<p>The parent run is one fixed graph of thirty steps, one per <a href="../glossary.html">level</a>. Two of them start child runs. The numbers are the phases:</p>
+<pre><code class="language-text">ai-sdlc (the parent run)
+
+ 1 intake ── 2 requirements ── 3 index ── cartographer ── investigate-1 ── coordinate-1 ── investigate-2 ── coordinate-2
+                                                               │                               │                │
+                                                ai-sdlc-investigate × questions   ai-sdlc-investigate × questions │
+                                                                                                                │
+ ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ └ 2 clarify* ── 4 design ── design-review* ── 5 plan ── 6 implement ── integrate ── 7 build ── 8 test ── skeptic
+                                                             │
+                                               ai-sdlc-implement × tasks, 2 at a time
+
+ ── 9 audit ── review ── approve* ── 10 deliver ── docs ── 11 release ── 12 stage ── promote* ── deploy ── rollback
+ ── 13 teardown ── close ── report                                                 (* a gate: waits for a signal)</code></pre>
+<h2 id="the-phases">The phases <a class="anchor" href="#the-phases">#</a></h2>
+<p>Each phase reads from the run's dossier and writes its own section. The reference implementation is the code in <code>examples/ai-sdlc/worker</code>. The last column says what a real adopter would put in its place. "Model" means the step asks the model, and "no model" means it is deterministic code.</p>
+<div class="table"><table><thead><tr><th>Phase</th><th>Steps</th><th>Reads from the dossier</th><th>Writes</th><th>Reference implementation</th><th>An adopter puts there</th></tr></thead><tbody><tr><td>1. Intake</td><td><code>intake</code></td><td>the issue file at the base</td><td><code>issue</code>, <code>triage</code></td><td>Rules refuse a closed issue, a duplicate title, an issue too short to act on, or a question. A model judges kind, priority, size and scope.</td><td>Your issue tracker's triage, labels and duplicate search.</td></tr><tr><td>2. Requirements</td><td><code>requirements</code>, <code>clarify</code></td><td><code>issue</code>, <code>triage</code>, the questions left after phase 3</td><td><code>requirements</code>, <code>clarification</code></td><td>A model writes acceptance criteria as testable statements, and the questions only a person can answer. <code>clarify</code> waits for the answers.</td><td>Your product owner's acceptance criteria, in the tracker.</td></tr><tr><td>3. Understand the code</td><td><code>index</code>, <code>cartographer</code>, <code>investigate-1</code>, <code>coordinate-1</code>, <code>investigate-2</code>, <code>coordinate-2</code></td><td><code>issue</code>, <code>requirements</code>, <code>map</code>, <code>facts</code></td><td><code>map</code>, <code>baseline</code>, <code>facts</code>, <code>questions</code>, <code>assumptions</code></td><td>The Indexer maps the code and runs the base's suite. Agents test hypotheses with probes in two rounds.</td><td>A code index (a language server, Sourcegraph), and your own agents.</td></tr><tr><td>4. Design</td><td><code>design</code>, <code>design-review</code></td><td><code>issue</code>, <code>triage</code>, <code>requirements</code>, <code>facts</code>, <code>questions</code></td><td><code>design</code></td><td>A model writes a design note: approach, files, alternatives, risks, test plan, and a proposed bump. A bug gets one paragraph. The review waits for a feature, size L, or more than 3 files.</td><td>Your design-doc template and architecture review.</td></tr><tr><td>5. Plan</td><td><code>plan</code></td><td><code>requirements</code>, <code>design</code>, <code>facts</code>, <code>questions</code>, <code>assumptions</code></td><td><code>plan</code></td><td>A model splits the change into tasks, each with JUnit acceptance tests.</td><td>Your planner, or tickets in the tracker.</td></tr><tr><td>6. Implement</td><td><code>implement</code>, <code>integrate</code></td><td><code>plan</code>, <code>facts</code></td><td>task branches, <code>implementation</code>, <code>integration</code></td><td>An Implementer per task edits its worktree until its acceptance tests pass, and commits. The Integrator merges the task branches.</td><td>Your coding agent, in your CI's sandbox.</td></tr><tr><td>7. Build and static checks</td><td><code>build</code></td><td><code>integration</code></td><td><code>build</code></td><td>No model. <code>javac -Xlint:all -Werror</code>, a style check, a secrets scan, a dependency and licence check, SAST patterns, and the public API's diff, each a recorded probe.</td><td>Your build, a formatter, Gitleaks, a dependency scanner, SonarQube or Semgrep.</td></tr><tr><td>8. Test</td><td><code>test</code>, <code>skeptic</code></td><td><code>integration</code>, <code>implementation</code></td><td><code>tests</code>, <code>skeptic</code></td><td>No model in <code>test</code>: the whole suite, a check that each changed main class is named by a changed test, and existing tests whose assertions changed. The Skeptic writes adversarial tests.</td><td>Your test suite in CI, line coverage (JaCoCo), mutation testing.</td></tr><tr><td>9. Review</td><td><code>audit</code>, <code>review</code>, <code>approve</code></td><td><code>plan</code>, <code>facts</code>, <code>requirements</code>, <code>design</code>, the diff</td><td><code>audit</code>, <code>review</code>, <code>approval</code></td><td>Deterministic audit checks with a model's reading. A model's code review at file and line, where a blocker fails the step. <code>approve</code> waits for a person.</td><td>Your pull request review, CODEOWNERS and branch protection.</td></tr><tr><td>10. Docs</td><td><code>deliver</code>, <code>docs</code></td><td>everything, for <code>CHANGE.md</code></td><td>the change branch, <code>delivery</code>, <code>docs</code></td><td><code>deliver</code> makes the change branch with <code>CHANGE.md</code>. <code>docs</code> writes the CHANGELOG entry from the confirmed claims, and a model edits the README when users see a change.</td><td>Your docs pipeline and release-notes tool.</td></tr><tr><td>11. Release</td><td><code>release</code></td><td><code>build</code>, <code>tests</code>, <code>triage</code>, <code>design</code>, <code>approval</code></td><td><code>release</code></td><td>No model. The version from the evidence, claimed atomically. <code>VERSION</code>, the CHANGELOG, <code>release.json</code>, a jar with its SHA-256, and a pre-release tag.</td><td>semantic-release, your artifact repository, signing.</td></tr><tr><td>12. Deploy</td><td><code>stage</code>, <code>promote</code>, <code>deploy</code>, <code>rollback</code></td><td><code>release</code></td><td><code>deploy</code></td><td>Local processes. Staging with a smoke test over HTTP, the <code>promote</code> gate, production behind an atomic symlink, a health watch, and a rollback when the watch fails.</td><td>Your CD system: Argo CD, Spinnaker, Helm, Argo Rollouts for the watch and the rollback.</td></tr><tr><td>13. Operate and learn</td><td><code>teardown</code>, <code>close</code>, <code>report</code></td><td>everything, and the run's event log</td><td><code>operate</code>, the closed issue</td><td>Stops the run's processes. Metrics per phase, the issue moved to <code>issues/closed/</code> in the branch, and a retrospective.</td><td>Your observability, the tracker's close, and your incident review.</td></tr></tbody></table></div>
+<h3 id="why-one-workflow">Why one workflow <a class="anchor" href="#why-one-workflow">#</a></h3>
+<p>The phases are steps of one workflow, not a child run each. There are three reasons:</p>
+<ul><li><strong>A gate waits in the run that gets the signal.</strong> A person signals the run they started. A gate inside a child run would need its child's id.</li><li><strong>One event log holds every phase.</strong> The closing report reads lead times from it.</li><li><strong>Child runs are used where they earn their place.</strong> The Investigators and the Implementers fan out, one child run per question or task, with their own failure policies.</li></ul>
+<h2 id="the-gates">The gates <a class="anchor" href="#the-gates">#</a></h2>
+<p>A gate is a step that waits for a <a href="../control-plane.html">signal</a> sent to the run. A gate with nothing to decide completes at once, and says why. superflowd has no way to skip a step by a condition, so the gate step runs and returns <code>&quot;needed&quot;: false</code>.</p>
+<div class="table"><table><thead><tr><th>Gate</th><th>Signal</th><th>Body</th><th>Passes at once when</th><th>Waits when</th></tr></thead><tbody><tr><td><code>clarify</code></td><td><code>clarify</code></td><td><code>{&quot;by&quot;: ..., &quot;answers&quot;: {&quot;r1&quot;: ...}}</code>, an answer for every open question</td><td>no question is open after the investigation</td><td>a requirement question no investigation settled, or an unsettled investigation question</td></tr><tr><td><code>design-review</code></td><td><code>design-approve</code></td><td><code>{&quot;by&quot;: ...}</code></td><td>a bug or chore of size S or M, touching 3 files or fewer</td><td>a feature, size L, or more than <code>AISDLC_DESIGN_FILES</code> (3) files</td></tr><tr><td><code>approve</code></td><td><code>approve</code></td><td><code>{&quot;by&quot;: ...}</code>, and <code>{&quot;bump&quot;: ...}</code> when the bump is held</td><td>never</td><td>always</td></tr><tr><td><code>promote</code></td><td><code>promote</code></td><td><code>{&quot;by&quot;: ...}</code></td><td>never</td><td>always</td></tr></tbody></table></div>
+<p>Every gate shares this code in <code>worker/worker.py</code>:</p>
+<pre><code class="language-python">async def wait_for(ctx: Any, run: str, repo: Path, name: str, waiting: str,
+                   accept: Callable[[dict[str, Any]], str | None] | None = None) -&gt; dict[str, Any]:
+    &quot;&quot;&quot;A gate: waits for the signal `name` sent to the run, and returns its body. `accept` may refuse a body (it
+    returns why), and the gate keeps waiting. A cancel rejects: the run&#x27;s work branches, worktrees and processes go.&quot;&quot;&quot;
+    rd = run_dir(run)
+    ctx.progress(f&quot;waiting for {name}: {waiting}&quot;)
+    while True:
+        if await ctx.cancelled():
+            stopped = deploy.stop_all(rd)
+            gone = await gitwork.clean_run(repo, run, rd)
+            ctx.progress(f&quot;rejected: removed {len(gone[&#x27;branches&#x27;])} branches and {len(gone[&#x27;worktrees&#x27;])} worktrees, &quot;
+                         f&quot;stopped {len(stopped)} processes&quot;)
+            raise Cancelled(f&quot;rejected at the gate {name}&quot;)
+        for msg in await ctx.inbox(timeout=10):          # signals sent to this run by the API
+            if msg.get(&quot;class&quot;) == &quot;signal&quot; and msg.get(&quot;name&quot;) == name:
+                body = msg.get(&quot;body&quot;) if isinstance(msg.get(&quot;body&quot;), dict) else {}
+                problem = accept(body) if accept else None
+                if problem:
+                    ctx.progress(f&quot;{name} refused: {problem}; still waiting&quot;)
+                    continue
+                return body</code></pre>
+<ul><li><strong>A signal for another gate is ignored.</strong> Each gate takes only its own signal's name.</li><li><strong>A body that is not enough is refused,</strong> and the gate keeps waiting. <code>clarify</code> needs an answer for every open question. <code>approve</code> needs a bump when the bump is held.</li><li><strong>A cancel rejects.</strong> The gate stops the run's processes, and removes its work branches and worktrees, before the run ends cancelled.</li></ul>
+<h2 id="the-workflow-ai-sdlcjson">The workflow: ai-sdlc.json <a class="anchor" href="#the-workflow-ai-sdlcjson">#</a></h2>
+<p>The whole file follows:</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;ai-sdlc&quot;,
+  &quot;name&quot;: &quot;AI software delivery&quot;,
+  &quot;description&quot;: &quot;An agent network takes an issue through the software development life cycle: intake, requirements, understanding, design, plan, implementation, build, test, review, docs, release, deploy and a closing report&quot;,
+  &quot;timeoutMinutes&quot;: 720,
+  &quot;starts&quot;: [&quot;ai-sdlc-investigate&quot;, &quot;ai-sdlc-implement&quot;],
+  &quot;budget&quot;: { &quot;tokens&quot;: 600000 },
+  &quot;retry&quot;: { &quot;attempts&quot;: 3, &quot;firstDelay&quot;: &quot;5s&quot;, &quot;maxDelay&quot;: &quot;1m&quot; },
+  &quot;defaults&quot;: { &quot;base&quot;: &quot;main&quot; },
+  &quot;inputs&quot;: {
+    &quot;repo&quot;:  { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 300, &quot;pattern&quot;: &quot;/[A-Za-z0-9._/-]+&quot; },
+    &quot;issue&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 60, &quot;pattern&quot;: &quot;[A-Za-z0-9._-]+&quot; },
+    &quot;base&quot;:  { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 100, &quot;pattern&quot;: &quot;[A-Za-z0-9._/-]+&quot; }
+  },
+  &quot;activities&quot;: [
+    { &quot;id&quot;: &quot;intake&quot;, &quot;type&quot;: &quot;com.example.aisdlc.intake&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 600,
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot;, &quot;issue&quot;: &quot;{{input.issue}}&quot;,
+                  &quot;base&quot;: &quot;{{input.base}}&quot; } },
+
+    { &quot;id&quot;: &quot;requirements&quot;, &quot;type&quot;: &quot;com.example.aisdlc.requirements&quot;, &quot;dependsOn&quot;: [&quot;intake&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 1200,
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot; } },
+
+    { &quot;id&quot;: &quot;index&quot;, &quot;type&quot;: &quot;com.example.aisdlc.index&quot;, &quot;dependsOn&quot;: [&quot;requirements&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 600, &quot;requires&quot;: { &quot;isolation&quot;: &quot;container&quot;, &quot;memory_mb&quot;: 1024 },
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot; } },
+
+    { &quot;id&quot;: &quot;cartographer&quot;, &quot;type&quot;: &quot;com.example.aisdlc.cartographer&quot;, &quot;dependsOn&quot;: [&quot;index&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 2400, &quot;requires&quot;: { &quot;isolation&quot;: &quot;container&quot;, &quot;memory_mb&quot;: 1024 },
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot; } },
+
+    { &quot;id&quot;: &quot;investigate-1&quot;, &quot;type&quot;: &quot;builtin.child&quot;, &quot;dependsOn&quot;: [&quot;cartographer&quot;], &quot;timeoutSeconds&quot;: 3600,
+      &quot;config&quot;: { &quot;workflow&quot;: &quot;ai-sdlc-investigate&quot;, &quot;children&quot;: &quot;{{steps.cartographer.questions}}&quot;,
+                  &quot;input&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot; },
+                  &quot;maxParallel&quot;: 2, &quot;onChildFailure&quot;: &quot;continue&quot; } },
+
+    { &quot;id&quot;: &quot;coordinate-1&quot;, &quot;type&quot;: &quot;com.example.aisdlc.coordinate&quot;, &quot;dependsOn&quot;: [&quot;investigate-1&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 1800,
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;round&quot;: 1, &quot;findings&quot;: &quot;{{steps.investigate-1}}&quot; } },
+
+    { &quot;id&quot;: &quot;investigate-2&quot;, &quot;type&quot;: &quot;builtin.child&quot;, &quot;dependsOn&quot;: [&quot;coordinate-1&quot;], &quot;timeoutSeconds&quot;: 3600,
+      &quot;config&quot;: { &quot;workflow&quot;: &quot;ai-sdlc-investigate&quot;, &quot;children&quot;: &quot;{{steps.coordinate-1.questions}}&quot;,
+                  &quot;input&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot; },
+                  &quot;maxParallel&quot;: 2, &quot;onChildFailure&quot;: &quot;continue&quot; } },
+
+    { &quot;id&quot;: &quot;coordinate-2&quot;, &quot;type&quot;: &quot;com.example.aisdlc.coordinate&quot;, &quot;dependsOn&quot;: [&quot;investigate-2&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 600,
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;round&quot;: 2, &quot;findings&quot;: &quot;{{steps.investigate-2}}&quot;, &quot;last&quot;: true } },
+
+    { &quot;id&quot;: &quot;clarify&quot;, &quot;type&quot;: &quot;com.example.aisdlc.clarify&quot;, &quot;dependsOn&quot;: [&quot;coordinate-2&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 7200,
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot; } },
+
+    { &quot;id&quot;: &quot;design&quot;, &quot;type&quot;: &quot;com.example.aisdlc.design&quot;, &quot;dependsOn&quot;: [&quot;clarify&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 1800,
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot; } },
+
+    { &quot;id&quot;: &quot;design-review&quot;, &quot;type&quot;: &quot;com.example.aisdlc.design-review&quot;, &quot;dependsOn&quot;: [&quot;design&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 7200,
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot; } },
+
+    { &quot;id&quot;: &quot;plan&quot;, &quot;type&quot;: &quot;com.example.aisdlc.plan&quot;, &quot;dependsOn&quot;: [&quot;design-review&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 1800,
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot; } },
+
+    { &quot;id&quot;: &quot;implement&quot;, &quot;type&quot;: &quot;builtin.child&quot;, &quot;dependsOn&quot;: [&quot;plan&quot;], &quot;timeoutSeconds&quot;: 7200,
+      &quot;config&quot;: { &quot;workflow&quot;: &quot;ai-sdlc-implement&quot;, &quot;children&quot;: &quot;{{steps.plan.tasks}}&quot;,
+                  &quot;input&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot; },
+                  &quot;maxParallel&quot;: 2, &quot;onChildFailure&quot;: &quot;one_for_all&quot; } },
+
+    { &quot;id&quot;: &quot;integrate&quot;, &quot;type&quot;: &quot;com.example.aisdlc.integrate&quot;, &quot;dependsOn&quot;: [&quot;implement&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 900, &quot;retry&quot;: { &quot;attempts&quot;: 1 },
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot; } },
+
+    { &quot;id&quot;: &quot;build&quot;, &quot;type&quot;: &quot;com.example.aisdlc.build&quot;, &quot;dependsOn&quot;: [&quot;integrate&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 900, &quot;retry&quot;: { &quot;attempts&quot;: 1 },
+      &quot;requires&quot;: { &quot;isolation&quot;: &quot;container&quot;, &quot;memory_mb&quot;: 1024 },
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot;, &quot;commit&quot;: &quot;{{steps.integrate.commit}}&quot; } },
+
+    { &quot;id&quot;: &quot;test&quot;, &quot;type&quot;: &quot;com.example.aisdlc.test&quot;, &quot;dependsOn&quot;: [&quot;integrate&quot;, &quot;build&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 900, &quot;retry&quot;: { &quot;attempts&quot;: 1 },
+      &quot;requires&quot;: { &quot;isolation&quot;: &quot;container&quot;, &quot;memory_mb&quot;: 1024 },
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot;, &quot;commit&quot;: &quot;{{steps.integrate.commit}}&quot; } },
+
+    { &quot;id&quot;: &quot;skeptic&quot;, &quot;type&quot;: &quot;com.example.aisdlc.skeptic&quot;, &quot;dependsOn&quot;: [&quot;integrate&quot;, &quot;test&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 2400, &quot;requires&quot;: { &quot;isolation&quot;: &quot;container&quot;, &quot;memory_mb&quot;: 1024 },
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot;, &quot;commit&quot;: &quot;{{steps.integrate.commit}}&quot; } },
+
+    { &quot;id&quot;: &quot;audit&quot;, &quot;type&quot;: &quot;com.example.aisdlc.audit&quot;, &quot;dependsOn&quot;: [&quot;integrate&quot;, &quot;skeptic&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 1800,
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot;, &quot;commit&quot;: &quot;{{steps.integrate.commit}}&quot; } },
+
+    { &quot;id&quot;: &quot;review&quot;, &quot;type&quot;: &quot;com.example.aisdlc.review&quot;, &quot;dependsOn&quot;: [&quot;integrate&quot;, &quot;audit&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 1800,
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot;, &quot;commit&quot;: &quot;{{steps.integrate.commit}}&quot; } },
+
+    { &quot;id&quot;: &quot;approve&quot;, &quot;type&quot;: &quot;com.example.aisdlc.approve&quot;,
+      &quot;dependsOn&quot;: [&quot;integrate&quot;, &quot;build&quot;, &quot;test&quot;, &quot;skeptic&quot;, &quot;audit&quot;, &quot;review&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 7200,
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot;,
+                  &quot;summary&quot;: &quot;{{input.issue}} on {{steps.integrate.branch}}: suite {{steps.test.passed}} passed; skeptic {{steps.skeptic.stands}} stand, {{steps.skeptic.falls}} fall, {{steps.skeptic.untested}} untested; audit {{steps.audit.warn}} warn; review {{steps.review.major}} major, {{steps.review.minor}} minor&quot; } },
+
+    { &quot;id&quot;: &quot;deliver&quot;, &quot;type&quot;: &quot;com.example.aisdlc.deliver&quot;, &quot;dependsOn&quot;: [&quot;integrate&quot;, &quot;approve&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 600,
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot;, &quot;commit&quot;: &quot;{{steps.integrate.commit}}&quot;,
+                  &quot;approvedBy&quot;: &quot;{{steps.approve.approvedBy}}&quot; } },
+
+    { &quot;id&quot;: &quot;docs&quot;, &quot;type&quot;: &quot;com.example.aisdlc.docs&quot;, &quot;dependsOn&quot;: [&quot;deliver&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 1200,
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot; } },
+
+    { &quot;id&quot;: &quot;release&quot;, &quot;type&quot;: &quot;com.example.aisdlc.release&quot;, &quot;dependsOn&quot;: [&quot;docs&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 900, &quot;requires&quot;: { &quot;isolation&quot;: &quot;container&quot;, &quot;memory_mb&quot;: 1024 },
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot; } },
+
+    { &quot;id&quot;: &quot;stage&quot;, &quot;type&quot;: &quot;com.example.aisdlc.stage&quot;, &quot;dependsOn&quot;: [&quot;release&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 300, &quot;retry&quot;: { &quot;attempts&quot;: 1 },
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot; } },
+
+    { &quot;id&quot;: &quot;promote&quot;, &quot;type&quot;: &quot;com.example.aisdlc.promote&quot;, &quot;dependsOn&quot;: [&quot;stage&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 7200,
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot; } },
+
+    { &quot;id&quot;: &quot;deploy&quot;, &quot;type&quot;: &quot;com.example.aisdlc.deploy&quot;, &quot;dependsOn&quot;: [&quot;promote&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 300, &quot;retry&quot;: { &quot;attempts&quot;: 1 },
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot; } },
+
+    { &quot;id&quot;: &quot;rollback&quot;, &quot;type&quot;: &quot;com.example.aisdlc.rollback&quot;, &quot;dependsOn&quot;: [&quot;deploy&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 300,
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot; } },
+
+    { &quot;id&quot;: &quot;teardown&quot;, &quot;type&quot;: &quot;com.example.aisdlc.teardown&quot;, &quot;dependsOn&quot;: [&quot;rollback&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 120,
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot; } },
+
+    { &quot;id&quot;: &quot;close&quot;, &quot;type&quot;: &quot;com.example.aisdlc.close&quot;, &quot;dependsOn&quot;: [&quot;teardown&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 600, &quot;retry&quot;: { &quot;attempts&quot;: 1 },
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{execution.id}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot; } },
+
+    { &quot;id&quot;: &quot;report&quot;, &quot;type&quot;: &quot;builtin.echo&quot;, &quot;dependsOn&quot;: [&quot;approve&quot;, &quot;release&quot;, &quot;promote&quot;, &quot;close&quot;],
+      &quot;config&quot;: { &quot;message&quot;: &quot;{{input.issue}} released as {{steps.promote.tag}} and closed&quot;,
+                  &quot;approvedBy&quot;: &quot;{{steps.approve.approvedBy}}&quot;, &quot;promotedBy&quot;: &quot;{{steps.promote.promotedBy}}&quot;,
+                  &quot;bump&quot;: &quot;{{steps.release.bump}}&quot;, &quot;sha256&quot;: &quot;{{steps.release.sha256}}&quot;,
+                  &quot;tokens&quot;: &quot;{{steps.close.tokens}}&quot; } }
+  ]
+}</code></pre>
+<p>What the file sets, and why:</p>
+<ul><li><strong><code>run</code> is the parent's id.</strong> Every step and every child gets <code>{{execution.id}}</code> of the parent run. A child run has an id of its own, so the parent's id is how it finds the dossier.</li><li><strong>The order is a chain.</strong> Each step depends on the one before. A step also depends on every step whose result it reads, as <code>approve</code> reads six.</li><li><strong>The fan-outs.</strong> <code>children</code> is a list a step returned: the Cartographer's questions, the Coordinator's, or the Planner's tasks. <code>input</code> adds the run and the repository to every child. The full list of settings is in <a href="../control-plane.html#fan-out-children">Fan-out</a>.</li><li><strong>Two failure policies.</strong> An Investigator that fails leaves its question unsettled, so its fan-out uses <code>continue</code>. A task that can't be made green dooms the change, so the Implementers use <code>one_for_all</code>. The others are cancelled, and the step fails.</li><li><strong><code>starts</code></strong> lists the two child workflows. Without it, the server refuses to load the file.</li><li><strong><code>budget</code></strong> caps the tokens of the whole run tree: the parent and every child run, by what their model calls report (<a href="../control-plane.html#8-usage-and-budgets">Usage and budgets</a>). A run over it is cancelled.</li><li><strong>The deadlines.</strong> The run has 12 h. Each step has its own <code>timeoutSeconds</code>, and a fan-out's limit is its children's deadline. Each gate waits up to 2 h an attempt.</li><li><strong><code>retry</code>.</strong> At the top of the file, a step gets 3 attempts, 5 s apart and then longer. A failed model call or a model's invalid answer is tried again. <code>integrate</code>, <code>build</code>, <code>test</code>, <code>stage</code>, <code>deploy</code> and <code>close</code> get one attempt, since a conflict, a failed check or a red suite would only repeat (<a href="../workflows.html#retries">Retries</a>).</li><li><strong><code>requires</code>.</strong> The steps that run code (the base's tests, the probes, an agent's edits, the build) ask for <code>container</code> isolation and 1024 MB (<a href="../workflows.html#requires"><code>requires</code></a>). The children inherit the parent's isolation floor.</li></ul>
+<h3 id="idempotency-step-by-step">Idempotency, step by step <a class="anchor" href="#idempotency-step-by-step">#</a></h3>
+<p>Every worker step is marked <code>idempotent</code>. This is what makes it so:</p>
+<div class="table"><table><thead><tr><th>Step</th><th>When it runs again</th></tr></thead><tbody><tr><td><code>intake</code></td><td>It writes the dossier anew. No later step has run yet.</td></tr><tr><td><code>requirements</code>, <code>cartographer</code>, <code>design</code>, <code>plan</code>, <code>review</code></td><td>They replace their own sections of the dossier, and record their probes again under the same ids. A real model may answer differently the second time.</td></tr><tr><td><code>index</code>, <code>build</code>, <code>test</code></td><td>They replace their own sections, and record their probes again.</td></tr><tr><td><code>investigate</code></td><td>It writes only its probe records. Its result goes to the parent.</td></tr><tr><td><code>coordinate</code></td><td>It drops the questions it asked in an earlier attempt and asks again. It adds no assumption twice.</td></tr><tr><td><code>implement</code></td><td>Its branch is <code>ai/work/&lt;run&gt;/&lt;task&gt;</code>, and its commit carries the trailers <code>AISDLC-Run</code> and <code>AISDLC-Step</code>. When the branch's head has them and the task's result was saved, the step returns that result. Otherwise it starts the branch from the base again.</td></tr><tr><td><code>integrate</code></td><td>It makes the integration branch from the base again, and merges again.</td></tr><tr><td><code>skeptic</code>, <code>audit</code></td><td>They read, and write only their own section. The Skeptic's worktree is detached, so it never commits.</td></tr><tr><td>the gates</td><td>They wait again.</td></tr><tr><td><code>deliver</code>, <code>docs</code>, <code>close</code></td><td>Each finds its own commit on the change branch by its trailers, and does not commit twice.</td></tr><tr><td><code>release</code></td><td>It finds this run's version claim, its release commit and its pre-release tag. It builds the jar again, byte for byte, and checks the digest against <code>release.json</code>.</td></tr><tr><td><code>stage</code>, <code>deploy</code>, <code>rollback</code></td><td>They stop the run's process of that name before they start it again.</td></tr><tr><td><code>teardown</code></td><td>It stops what is still recorded. Nothing recorded is not an error.</td></tr></tbody></table></div>
+<p>A <code>builtin.child</code> step is idempotent whatever its file says. A retried fan-out finds its children by their ids.</p>
+<h2 id="the-child-runs">The child runs <a class="anchor" href="#the-child-runs">#</a></h2>
+<p>An Investigator is a run of <code>ai-sdlc-investigate.json</code>. Its inputs are one element of the questions list, laid over the run and the repository:</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;ai-sdlc-investigate&quot;,
+  &quot;name&quot;: &quot;AI software delivery: an Investigator&quot;,
+  &quot;description&quot;: &quot;One open question about the code, settled by probes or left unsettled&quot;,
+  &quot;timeoutMinutes&quot;: 60,
+  &quot;retry&quot;: { &quot;attempts&quot;: 3, &quot;firstDelay&quot;: &quot;5s&quot;, &quot;maxDelay&quot;: &quot;1m&quot; },
+  &quot;inputs&quot;: {
+    &quot;run&quot;:      { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 64, &quot;pattern&quot;: &quot;[A-Za-z0-9-]{8,64}&quot; },
+    &quot;repo&quot;:     { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 300, &quot;pattern&quot;: &quot;/[A-Za-z0-9._/-]+&quot; },
+    &quot;qid&quot;:      { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 3, &quot;pattern&quot;: &quot;q[0-9]{1,2}&quot; },
+    &quot;question&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 300 },
+    &quot;round&quot;:    { &quot;type&quot;: &quot;string&quot;, &quot;values&quot;: [&quot;1&quot;, &quot;2&quot;] }
+  },
+  &quot;activities&quot;: [
+    { &quot;id&quot;: &quot;investigate&quot;, &quot;type&quot;: &quot;com.example.aisdlc.investigate&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;,
+      &quot;timeoutSeconds&quot;: 2400, &quot;requires&quot;: { &quot;isolation&quot;: &quot;container&quot;, &quot;memory_mb&quot;: 1024 },
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{input.run}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot;, &quot;qid&quot;: &quot;{{input.qid}}&quot;,
+                  &quot;question&quot;: &quot;{{input.question}}&quot;, &quot;round&quot;: &quot;{{input.round}}&quot; } }
+  ]
+}</code></pre>
+<p>An Implementer is a run of <code>ai-sdlc-implement.json</code>. The Planner's tasks are <code>{&quot;task&quot;: &quot;t1&quot;}</code>, and the Implementer reads the rest of its task from the dossier:</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;ai-sdlc-implement&quot;,
+  &quot;name&quot;: &quot;AI software delivery: an Implementer&quot;,
+  &quot;description&quot;: &quot;One task of the plan, in its own worktree and branch, until its acceptance tests are green; then committed&quot;,
+  &quot;timeoutMinutes&quot;: 120,
+  &quot;retry&quot;: { &quot;attempts&quot;: 2, &quot;firstDelay&quot;: &quot;10s&quot; },
+  &quot;inputs&quot;: {
+    &quot;run&quot;:  { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 64, &quot;pattern&quot;: &quot;[A-Za-z0-9-]{8,64}&quot; },
+    &quot;repo&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 300, &quot;pattern&quot;: &quot;/[A-Za-z0-9._/-]+&quot; },
+    &quot;task&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 3, &quot;pattern&quot;: &quot;t[0-9]{1,2}&quot; }
+  },
+  &quot;activities&quot;: [
+    { &quot;id&quot;: &quot;implement&quot;, &quot;type&quot;: &quot;com.example.aisdlc.implement&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;,
+      &quot;timeoutSeconds&quot;: 3600, &quot;requires&quot;: { &quot;isolation&quot;: &quot;container&quot;, &quot;memory_mb&quot;: 1024 },
+      &quot;config&quot;: { &quot;run&quot;: &quot;{{input.run}}&quot;, &quot;repo&quot;: &quot;{{input.repo}}&quot;, &quot;task&quot;: &quot;{{input.task}}&quot; } }
+  ]
+}</code></pre>
+<h2 id="the-dossier">The dossier <a class="anchor" href="#the-dossier">#</a></h2>
+<p>The dossier is <code>runs/&lt;run&gt;/dossier.json</code> under the worker's <code>AISDLC_WORK</code>. It is the agents' only shared memory. Agents never talk to each other. The parent run's steps read and write it one at a time. A child run reads it, and returns what it found, and the next step of the parent writes that in.</p>
+<p>It has a section per phase: the issue and its triage, the requirements, the repository map, the facts with their probes, the questions, the assumptions, the clarification, the design, the plan, and what each later step found. The probe records are beside it, in <code>runs/&lt;run&gt;/probes/&lt;owner&gt;.jsonl</code>, one file for each step or child.</p>
+<p>Each role is given only some sections:</p>
+<div class="table"><table><thead><tr><th>Role</th><th>Sections</th></tr></thead><tbody><tr><td>Triager</td><td>the issue, and the titles of the other issues</td></tr><tr><td>Analyst</td><td>the issue, the triage</td></tr><tr><td>Cartographer</td><td>the issue, the requirements, the map, the baseline, the facts</td></tr><tr><td>Investigator</td><td>the issue, the map, the confirmed facts, its question</td></tr><tr><td>Coordinator</td><td>the issue, the facts, the questions</td></tr><tr><td>Designer</td><td>the issue, the triage, the requirements, the files and the likely locations, the facts, the questions, the assumptions, the clarification</td></tr><tr><td>Planner</td><td>the issue, the requirements, the design, the files and the likely locations, the facts, the questions, the assumptions, the clarification</td></tr><tr><td>Implementer</td><td>the issue, the confirmed facts, its task</td></tr><tr><td>Skeptic</td><td>the issue, the plan, the implementations' claims, the diff</td></tr><tr><td>Auditor</td><td>the issue, the plan, the facts, the assumptions, the checks, the diff</td></tr><tr><td>Code Reviewer</td><td>the issue, the requirements, the design, the plan, the diff</td></tr><tr><td>Technical Writer</td><td>the issue, the triage, the design, the plan, the CHANGELOG entry, the README</td></tr></tbody></table></div>
+<h3 id="the-evidence-rules">The evidence rules <a class="anchor" href="#the-evidence-rules">#</a></h3>
+<p>A fact's status is worked out from the probes it cites, in <code>worker/dossier.py</code>:</p>
+<pre><code class="language-python">def status_of(cited: list[str], probes: dict[str, dict[str, Any]]) -&gt; str:
+    &quot;&quot;&quot;confirmed, refuted or unsettled: what the cited probes show, and nothing else.&quot;&quot;&quot;
+    verdicts = [probes[p][&quot;verdict&quot;] if p in probes else &quot;no-result&quot; for p in cited]
+    if not verdicts:
+        return &quot;unsettled&quot;
+    if &quot;fails&quot; in verdicts:
+        return &quot;refuted&quot;
+    if all(v == &quot;holds&quot; for v in verdicts):
+        return &quot;confirmed&quot;
+    return &quot;unsettled&quot;</code></pre>
+<ul><li><strong>A fact is confirmed only when every probe it cites holds.</strong> One that cites no probe, a probe nobody ran, or a probe with no result is unsettled.</li><li><strong>The Coordinator works every status out again</strong> from the probe records on disk. It does not take an Investigator's word for it.</li><li><strong>A question is settled</strong> only by an answer that cites at least one confirmed fact. An Investigator that says it answered, with no confirmed fact, leaves the question unsettled.</li><li><strong>An unsettled question is reported.</strong> After the second round it becomes an assumption, in the plan and in <code>CHANGE.md</code>, until a person answers it at the clarification gate.</li></ul>
+<h2 id="probes">Probes <a class="anchor" href="#probes">#</a></h2>
+<p>A probe is how an agent tests a hypothesis. It is a deterministic command, run in the task's worktree, and recorded. The model plans a probe as JSON: a kind, its arguments and an expectation.</p>
+<div class="table"><table><thead><tr><th>Kind</th><th>Command</th><th>Planned by</th></tr></thead><tbody><tr><td><code>grep</code></td><td><code>grep -rnIE</code> of a pattern under a path</td><td>a model</td></tr><tr><td><code>list</code></td><td><code>git ls-files</code> of a path</td><td>a model</td></tr><tr><td><code>read</code></td><td><code>sed -n START,ENDp</code> of a file</td><td>a model</td></tr><tr><td><code>symbol</code></td><td><code>grep</code> for a class, record or method by name, under <code>src</code></td><td>a model</td></tr><tr><td><code>command</code></td><td>an argv the model writes, checked against the allow-list</td><td>a model</td></tr><tr><td><code>compile</code></td><td><code>javac</code> of every <code>.java</code> file under <code>src</code></td><td>a model, or the Indexer</td></tr><tr><td><code>tests</code></td><td><code>javac</code>, then the JUnit console launcher, of named tests or all of them</td><td>a model, or the Indexer, an Implementer, the <code>test</code> step and the Skeptic</td></tr></tbody></table></div>
+<p>The expectation says what the result must show: <code>ok</code>, <code>fails</code>, <code>contains</code> a text, <code>absent</code> a text, <code>tests-pass</code> or <code>tests-fail</code>. Code compares the result with it, and gives the probe its verdict: <code>holds</code>, <code>fails</code> or <code>no-result</code>.</p>
+<ul><li><strong>Refused, stopped or over the budget:</strong> <code>no-result</code>.</li><li><strong>A test that doesn't compile tested nothing.</strong> For <code>tests-pass</code> it is <code>no-result</code>. For <code>tests-fail</code> it holds.</li><li><strong>Output cut at the limit</strong> can't show that a text is absent, so <code>contains</code> and <code>absent</code> give <code>no-result</code>.</li></ul>
+<p>The deterministic phases record their work as probes too, so their verdicts are evidence like an agent's. A command the worker builds itself (<code>lint</code>, <code>api</code>, <code>package</code>) runs locked down like any probe. A check the worker's own code makes (<code>style</code>, <code>secrets</code>, <code>dependencies</code>, <code>sast</code>, <code>test-touch</code>, <code>changed-tests</code>, <code>api-diff</code>, <code>http</code>) is recorded with what it checked and its output. These don't count against the probe budget.</p>
+<h3 id="run-locked-down">Run locked down <a class="anchor" href="#run-locked-down">#</a></h3>
+<p>A command the model writes must start with a read-only query tool. <code>worker/probes.py</code> checks it before it runs:</p>
+<pre><code class="language-python">def check_command(argv: list[str], allowed: set[str] = QUERY_TOOLS) -&gt; None:
+    &quot;&quot;&quot;Refuses a command whose tool is not allowed, or whose arguments could write, run or leave the worktree.&quot;&quot;&quot;
+    if not argv:
+        raise ProbeRefused(&quot;an empty command&quot;)
+    tool = argv[0]
+    if tool not in allowed:
+        raise ProbeRefused(f&quot;{tool!r} is not an allowed probe command (allowed: {&#x27;, &#x27;.join(sorted(allowed))})&quot;)
+    for arg in argv[1:]:
+        check_path(arg)
+    if tool == &quot;git&quot;:
+        if len(argv) &lt; 2 or argv[1] not in GIT_READ_ONLY:
+            raise ProbeRefused(f&quot;git {argv[1] if len(argv) &gt; 1 else &#x27;&#x27;} is not a read-only git command&quot;)
+        if any(a == f or a.startswith(f + &quot;=&quot;) for a in argv[2:] for f in GIT_REFUSED_FLAGS):
+            raise ProbeRefused(&quot;a git option that writes or runs something&quot;)</code></pre>
+<p>The tools are <code>cat</code>, <code>git</code>, <code>grep</code>, <code>head</code>, <code>ls</code>, <code>sed</code> and <code>wc</code>. <code>git</code> may only run <code>ls-files</code>, <code>grep</code>, <code>log</code>, <code>show</code>, <code>diff</code> and <code>blame</code>. <code>sed</code> may only print lines. No argument may be an absolute path, leave the worktree through <code>..</code>, or name <code>.git</code>. <code>javac</code> and <code>java</code> run only in the compile and test probes, which the worker builds itself.</p>
+<p>Every probe then runs in bubblewrap:</p>
+<div class="table"><table><thead><tr><th>Limit</th><th>How</th></tr></thead><tbody><tr><td>No network</td><td><code>--unshare-net</code>: the probe sees only a loopback interface.</td></tr><tr><td>What it can read</td><td>The system directories (<code>/usr</code>, <code>/etc</code> and the like), the worktree, the repository's <code>.git</code>, and the JUnit jar's directory, all read-only. The home directory is not there.</td></tr><tr><td>What it can write</td><td>Its own build directory, and a fresh <code>/tmp</code>.</td></tr><tr><td>Its environment</td><td><code>PATH</code>, <code>LANG</code> and <code>HOME</code> only.</td></tr><tr><td>Its processes</td><td>Its own PID namespace and session. It is killed when the process that started it dies.</td></tr><tr><td>Time</td><td><code>AISDLC_PROBE_SECONDS</code> (120 s by default). Past that, its process group is killed.</td></tr><tr><td>Output</td><td>The first <code>AISDLC_PROBE_OUTPUT</code> bytes (16000 by default). The record says how many bytes were dropped.</td></tr><tr><td>Memory</td><td><code>AISDLC_PROBE_WRAP</code> goes before bubblewrap, such as <code>systemd-run --user --scope -q -p MemoryMax=1G</code>.</td></tr><tr><td>How many</td><td><code>AISDLC_PROBE_BUDGET</code> probes a step (12 by default). The rest are recorded as skipped.</td></tr></tbody></table></div>
+<p>Every probe is recorded with its id, its owner, the hypothesis, the command, the expectation, the exit code, the output, the time and the verdict. A refused probe is recorded too, with the reason.</p>
+<h2 id="the-agents-loop">The agents' loop <a class="anchor" href="#the-agents-loop">#</a></h2>
+<p>The Cartographer and the Investigators run the same loop inside their step. The first model call returns hypotheses, each with its probes. This function runs them, and makes each hypothesis a fact whose status its probes decide:</p>
+<pre><code class="language-python">async def probe_hypotheses(p: Prober, hyps: list[Hypothesis], prefix: str, round_: int,
+                           by: str) -&gt; tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    &quot;&quot;&quot;Runs each hypothesis&#x27;s probes (within the budget), and makes each hypothesis a fact whose status its probes
+    decide. Returns (facts, probe records).&quot;&quot;&quot;
+    facts = []
+    for h in hyps:
+        ids = []
+        for spec in h.probes:
+            rec = await p.run(h.claim, spec)
+            ids.append(rec[&quot;id&quot;])
+        facts.append(dossier.fact(f&quot;{prefix}.{h.id}&quot;, h.claim, ids, {r[&quot;id&quot;]: r for r in p.records}, by,
+                                  about=h.about, round_=round_))
+    return facts, p.records</code></pre>
+<p>The second model call sees the facts and the start of each probe's output. It writes the summary, the locations and the questions (the Cartographer), or the answer and the facts it cites (an Investigator). It can't change a status. A Cartographer's question may name the requirement question it would settle (<code>&quot;answers&quot;: &quot;r1&quot;</code>), so the clarification gate knows which requirement questions the code answered.</p>
+<p>The other agents' loops have the same shape:</p>
+<ul><li><strong>An Implementer</strong> asks for edits: replace a text that occurs exactly once in a file, or create a file. It applies them in its worktree, and runs the task's acceptance tests. When they fail, the output goes back to the model, up to <code>AISDLC_EDIT_ROUNDS</code> tries (3). Each try starts again from the base. When the tests pass, it runs two more probes:<ul><li><strong>red:</strong> the acceptance tests against the base's code, with the task's tests. They must fail, or the tests don't test the change.</li><li><strong>suite:</strong> the whole suite with the change.</li></ul></li></ul>
+<p>The second model call writes the claims, each citing <code>green</code>, <code>red</code> or <code>suite</code>. The probes decide their status. Then the Implementer commits, and removes its worktree. The branch stays.</p>
+<ul><li><strong>The Skeptic</strong> asks for adversarial test classes, each for one claim. Each runs as a <code>tests</code> probe in a detached worktree of the integration commit. A claim stands when one of its tests holds and none fails, falls when one fails, and is untested otherwise. The second call writes a summary.</li><li><strong>The one-call agents</strong> (the Triager, the Analyst, the Designer, the Code Reviewer and the Technical Writer) ask once. Code checks what they say where it can. A duplicate the Triager names must be a real issue, a review comment must point at a changed line, and a README edit must apply exactly.</li></ul>
+<h3 id="the-models-answers">The model's answers <a class="anchor" href="#the-models-answers">#</a></h3>
+<p>Every answer must be one JSON object that fits the step's Pydantic model. <code>worker/model.py</code> gives an answer that doesn't fit one repair turn:</p>
+<pre><code class="language-python">async def ask(ctx: Any, model: Model, schema: type[T], system: str, user: str) -&gt; T:
+    &quot;&quot;&quot;One model call whose answer must fit `schema`, with one repair turn.&quot;&quot;&quot;
+    messages = [{&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: system + &quot;\n\nAnswer with one JSON object that fits this JSON Schema, &quot;
+                 &quot;and nothing else:\n&quot; + json.dumps(schema.model_json_schema())},
+                {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: user}]
+    reply = await model.complete(messages)
+    await report(ctx, reply)
+    try:
+        return parse(reply.text, schema)
+    except (ValueError, ValidationError) as e:
+        problem = str(e)[:1500]
+    ctx.progress(f&quot;the answer did not fit {schema.__name__}: one repair turn&quot;)
+    messages += [{&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: reply.text},
+                 {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;REPAIR\nYour answer did not fit the schema:\n&quot; + problem
+                  + &quot;\nAnswer again with the whole JSON object only.&quot;}]
+    reply = await model.complete(messages)
+    await report(ctx, reply)
+    try:
+        return parse(reply.text, schema)
+    except (ValueError, ValidationError) as e:
+        raise ModelOutputInvalid(f&quot;{schema.__name__}: the answer did not fit after a repair turn: {str(e)[:500]}&quot;)</code></pre>
+<p><code>report</code> sends each call's tokens with <code>ctx.usage</code>. When the answer says the budget is passed, the step stops with <code>Cancelled</code>. A second answer that doesn't fit fails the attempt, and the step's <code>retry</code> block decides what follows. Each step also records its tokens in the run's <code>metrics.jsonl</code>, for the closing report.</p>
+<h2 id="build-test-and-review">Build, test and review <a class="anchor" href="#build-test-and-review">#</a></h2>
+<p><strong>The Integrator</strong> makes <code>ai/work/&lt;run&gt;/integration</code> from the base, and merges each task's branch into it with <code>git merge --no-ff</code>. A merge that conflicts fails the step, with no retry, and the message names the task, its branch and the files. The step then removes its worktree and the integration branch.</p>
+<p><strong>The build</strong> compiles the integration commit's main code and runs the static checks in <code>worker/checks.py</code>. Each is a recorded probe, and any one that fails blocks the change:</p>
+<div class="table"><table><thead><tr><th>Check</th><th>What it does</th><th>Probe kind</th></tr></thead><tbody><tr><td>lint</td><td><code>javac -Xlint:all -Werror</code> of <code>src/main</code></td><td><code>lint</code></td></tr><tr><td>style</td><td>changed <code>.java</code> files: no tab, no trailing space, at most 120 columns, a final newline, no wildcard import</td><td><code>style</code></td></tr><tr><td>secrets</td><td>added lines: an AWS key id, a private key, a GitHub token, a hard-coded password, secret, API key or token</td><td><code>secrets</code></td></tr><tr><td>dependencies</td><td>main code imports only the JDK and its own package, no build file declares dependencies, and the one test jar has its pinned SHA-256 and an allowed licence (EPL-2.0)</td><td><code>dependencies</code></td></tr><tr><td>SAST</td><td>added lines of main code: running a process, deserializing objects, opening access by reflection, SQL built by concatenation, TLS checks touched</td><td><code>sast</code></td></tr><tr><td>public API</td><td><code>javap -public</code> of the base's classes and the change's, and the difference</td><td><code>api</code>, <code>api-diff</code></td></tr></tbody></table></div>
+<p>The sample has no dependency beyond JUnit, which only its tests use. The dependency check says so, and checks the jar's digest.</p>
+<p><strong>The <code>test</code> step</strong> runs the whole suite on the integration commit, and two checks:</p>
+<ul><li><strong>Test touch.</strong> Every changed main class must be named in a test file the change adds or changes. This is not line coverage. The JDK has no coverage tool, and JaCoCo is not available offline, so the check is a deterministic stand-in that says which test touches which class.</li><li><strong>Changed tests.</strong> An existing test method whose body changed, or that is gone, marks a behaviour change. Added tests don't count. It does not fail the step. It holds the version bump for a person (<a href="#versioning">Versioning</a>).</li></ul>
+<p>A red suite fails the step, and the message names the failed tests. A changed main class with no test fails it too.</p>
+<p><strong>The Auditor's checks</strong> compare the base with the integration commit:</p>
+<div class="table"><table><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody><tr><td>files outside the plan</td><td>warn</td></tr><tr><td>deleted tests: a test file deleted, or fewer <code>@Test</code> methods in a file</td><td>block</td></tr><tr><td>changed tests: a test method gone, with no fewer tests in its file</td><td>warn</td></tr><tr><td>secrets in added lines: an AWS key id, a private key, a GitHub token, a hard-coded password, secret, API key or token</td><td>block</td></tr><tr><td>files outside <code>src/</code></td><td>warn</td></tr></tbody></table></div>
+<p>A check that blocks fails the step, so the change never reaches the gate. One model call then reads the diff, and its notes are marked "not checked".</p>
+<p><strong>The code review</strong> asks a model for comments, each at a file and a line, with a severity: <code>note</code>, <code>minor</code>, <code>major</code> or <code>blocker</code>. Code checks that each comment points at a line of a changed file. A blocker that does fails the step.</p>
+<h2 id="the-approval-and-the-change-branch">The approval, and the change branch <a class="anchor" href="#the-approval-and-the-change-branch">#</a></h2>
+<p>The <code>approve</code> gate shows the evidence and the version bump. A cancel rejects the change, and the gate removes the run's branches and worktrees before it ends. This is the <a href="ci-pipeline.html#the-approval-gate">CI example's gate</a>, with <code>wait_for</code> doing the waiting:</p>
+<pre><code class="language-python">@app.activity(&quot;approve&quot;, description=&quot;Waits for a person to approve the change; a cancel rejects it&quot;)
+async def approve(inp: ApproveIn, ctx: Ctx) -&gt; dict:
+    ctx = Metered(ctx, inp.run, &quot;approve&quot;)
+    repo, rd = allowed_repo(inp.repo), run_dir(inp.run)
+    dec = bump_decision(dossier.load(rd))
+
+    def classified(body: dict[str, Any]) -&gt; str | None:
+        if dec[&quot;held&quot;] and body.get(&quot;bump&quot;) not in versioning.LEVELS:
+            return &#x27;this change needs a bump classification: {&quot;bump&quot;: &quot;major&quot;|&quot;minor&quot;|&quot;patch&quot;}&#x27;
+        return None</code></pre>
+<p>After the approval, <code>deliver</code> makes the branch <code>ai/&lt;issue&gt;-&lt;first 8 characters of the run&#x27;s id&gt;</code> at the integration commit. It commits <code>CHANGE.md</code> on it, then removes the run's worktrees and its <code>ai/work/&lt;run&gt;/</code> branches. The change stays on its branch, for a person to merge or to open a pull request from.</p>
+<p><code>CHANGE.md</code> lists the triage, the acceptance criteria, the design note, the tasks, the whole suite's result, every claim with its status, the Skeptic's verdict and its probes, every fact with its probes, the questions, the assumptions, the build and test checks, the audit, the review comments, the version bump with its reasons, and every probe it cites with its command.</p>
+<p>Then <code>docs</code> commits the CHANGELOG entry under <code>## [Unreleased]</code>, and the README edits when a user would see the change. The entry is written from the dossier's confirmed claims only, in the section the bump's reasons give:</p>
+<ul><li><strong>Removed:</strong> the public API the change removed or changed.</li><li><strong>Added:</strong> a feature's claims, and the public API it added.</li><li><strong>Changed:</strong> the claims of a change that alters existing tests (a behaviour change).</li><li><strong>Fixed:</strong> the claims of any other change.</li></ul>
+<p>An unsettled claim is never written as a fact. A claim that cites only the whole suite says that nothing else broke, so it is left out.</p>
+<h2 id="versioning">Versioning <a class="anchor" href="#versioning">#</a></h2>
+<p>The release follows <a href="https://semver.org">Semantic Versioning</a>. An AI makes the change, so the bump is decided by evidence, never by the model alone. <code>worker/versioning.py</code> holds the rules, and the <code>release</code> step applies them.</p>
+<h3 id="the-bump">The bump <a class="anchor" href="#the-bump">#</a></h3>
+<p>The bump is the highest of these levels (<code>patch</code> &lt; <code>minor</code> &lt; <code>major</code>). Each is a reason, with the probe that shows it:</p>
+<div class="table"><table><thead><tr><th>Reason</th><th>Level</th><th>From</th></tr></thead><tbody><tr><td><code>api-diff</code></td><td><code>major</code> when a public type or member is removed or its signature changed, <code>minor</code> when one is added, else <code>patch</code></td><td>the <code>build</code> step's <code>api-diff</code> probe</td></tr><tr><td><code>type floor</code></td><td><code>minor</code> for a feature, else <code>patch</code></td><td>the triage</td></tr><tr><td><code>model proposal</code></td><td>what the design note proposes</td><td>the Designer. It can raise the bump, never lower it.</td></tr><tr><td><code>changed tests</code></td><td>held for a person</td><td>the <code>test</code> step's <code>changed-tests</code> probe</td></tr><tr><td><code>human classification</code></td><td>what the <code>approve</code> signal's <code>bump</code> says</td><td>a person, only when the bump is held</td></tr></tbody></table></div>
+<p>When an existing test's assertions changed, the change alters behaviour that someone relied on. The bump is then held at the <code>approve</code> gate, and the gate's message says so. The approve signal must carry the person's classification:</p>
+<pre><code class="language-sh">curl -s -X POST -H &quot;Authorization: Bearer $SUPERFLOWD_API_KEY&quot; -H &#x27;content-type: application/json&#x27; \
+  -d &#x27;{&quot;class&quot;: &quot;signal&quot;, &quot;name&quot;: &quot;approve&quot;, &quot;body&quot;: {&quot;by&quot;: &quot;ada@example.com&quot;, &quot;bump&quot;: &quot;minor&quot;}, &quot;key&quot;: &quot;approve-1&quot;}&#x27; \
+  http://127.0.0.1:7700/executions/$ID/messages</code></pre>
+<p>The classification sets only the behaviour change's reason. A person can raise or lower that one reason, but the bump stays at least what the API diff and the type floor say. When no test changed, a <code>bump</code> in the signal is ignored, and the gate says so.</p>
+<p>This is the decision, from <code>worker/versioning.py</code>:</p>
+<pre><code class="language-python">    level = &quot;patch&quot;
+    for r in reasons:
+        if r[&quot;level&quot;]:
+            level = higher(level, r[&quot;level&quot;])
+    return {&quot;level&quot;: level, &quot;held&quot;: held, &quot;reasons&quot;: reasons}</code></pre>
+<h3 id="the-0x-rule">The 0.x rule <a class="anchor" href="#the-0x-rule">#</a></h3>
+<p>While the major version is 0, a breaking change bumps the minor version (SemVer section 4). So <code>0.4.2</code> with a removed method becomes <code>0.5.0</code>. The sample starts at <code>1.0.0</code>, so the runs on this page show the normal rules. A unit test covers the 0.x rule.</p>
+<h3 id="the-version-claimed-at-release-time">The version, claimed at release time <a class="anchor" href="#the-version-claimed-at-release-time">#</a></h3>
+<p>The next version is worked out when the release runs, not when the change is planned:</p>
+<ol><li>The highest final tag <code>vX.Y.Z</code> reachable from the run's base (<code>main</code> by default) is the start. Pre-release tags don't count. With no tag, the base's <code>VERSION</code> file is the start.</li><li>The bump gives the candidate.</li><li>The step claims it by creating <code>refs/aisdlc/versions/vX.Y.Z</code> with <code>git update-ref</code> and an all-zero old value. That fails if the ref exists, so two runs can't claim one version.</li><li>A candidate that is claimed, or already tagged, moves on to the next at the same level. The step tries 5 times (<code>AISDLC_VERSION_TRIES</code>).</li></ol>
+<p>A claim is an annotated tag object whose message carries <code>AISDLC-Run</code> and <code>AISDLC-Step</code>. A repeat of the step finds its own claim, and reuses it. A claimed version is never given again, so a release that was rolled back burns its version. The next run takes the next one.</p>
+<p>The release tag <code>vX.Y.Z</code> waits for promotion, so the claim is a ref of its own rather than the tag.</p>
+<h3 id="pre-releases-until-a-person-promotes">Pre-releases, until a person promotes <a class="anchor" href="#pre-releases-until-a-person-promotes">#</a></h3>
+<p>An AI build is a pre-release until a person promotes it:</p>
+<div class="table"><table><thead><tr><th>Stage</th><th>Version</th><th>Tag</th></tr></thead><tbody><tr><td>staging</td><td><code>X.Y.Z-ai.&lt;run8&gt;+run.&lt;run8&gt;.model.&lt;model&gt;</code></td><td><code>vX.Y.Z-ai.&lt;run8&gt;</code>, made by <code>release</code></td></tr><tr><td>production</td><td><code>X.Y.Z</code></td><td><code>vX.Y.Z</code>, made by <code>promote</code> after the signal</td></tr></tbody></table></div>
+<p><code>&lt;run8&gt;</code> is the first 8 characters of the run's id, and <code>&lt;model&gt;</code> is <code>AISDLC_MODEL</code> with every character outside <code>[0-9A-Za-z-]</code> replaced by <code>-</code>. A pre-release sorts below its release. The build metadata after <code>+</code> does not count in the order. Both tags point at the same release commit, and staging and production run the same jar, byte for byte. The version a process reports on <code>/health</code> comes from <code>SHOP_VERSION</code>, which the deploy sets.</p>
+<h3 id="what-the-release-commits">What the release commits <a class="anchor" href="#what-the-release-commits">#</a></h3>
+<p>The <code>release</code> step commits on the change branch:</p>
+<ul><li><code>VERSION</code>, with the new version.</li><li><code>CHANGELOG.md</code>, with <code>## [Unreleased]</code> moved under <code>## [X.Y.Z] - &lt;date&gt;</code>.</li><li><code>release.json</code>, the provenance: the version and the pre-release, the issue, the run, the base and change commits, the bump with each reason and its probe, the model's name, a SHA-256 of each role's prompt, the worker's version and the SHA-256 of its sources, the SHA-256 of each workflow file, and the jar's name and SHA-256.</li></ul>
+<p>The jar <code>shop-X.Y.Z.jar</code> holds the main classes, a manifest with <code>Main-Class</code> and <code>Implementation-Version</code>, and <code>META-INF/release.json</code>. That copy has every field but the jar's own digest, which can't be inside the jar. <code>jar --date</code> sets every entry's time from the change commit, so a rebuild gives the same bytes. The digest is also in <code>shop-X.Y.Z.jar.sha256</code> beside the jar, and in the release tag's message.</p>
+<p>A different model or a changed prompt never changes the product's version. It changes <code>release.json</code>, where a reader can see it.</p>
+<h2 id="deploy-and-rollback">Deploy and rollback <a class="anchor" href="#deploy-and-rollback">#</a></h2>
+<p>The deploy phase runs the sample's jar as local processes. It stands in for your CD system.</p>
+<ul><li><strong>An environment is a directory.</strong> <code>releases/&lt;version&gt;/shop.jar</code> holds each release, and <code>current</code> is a symlink to one of them. A switch makes a new symlink beside <code>current</code> and renames it over <code>current</code>, so a reader sees the old release or the new one, never neither.</li><li><strong>Staging is the run's own,</strong> under the run's directory. <code>stage</code> installs the pre-release, checks its digest, starts it on a free port with <code>-Xmx64m</code>, and smoke-tests it over HTTP: <code>/health</code> must report the pre-release's version, and <code>/price?sku=pen&amp;cents=200&amp;qty=3</code> must answer 600 cents. A failed smoke test stops staging and fails the step.</li><li><strong>Production is shared</strong> by runs, under <code>AISDLC_DEPLOY/production</code>, so its <code>current</code> is what the next run rolls back to.</li><li><strong><code>promote</code> waits for its signal,</strong> then tags the release <code>vX.Y.Z</code>.</li><li><strong><code>deploy</code></strong> installs the release in production, switches <code>current</code>, and starts it. It then watches <code>/health</code> <code>AISDLC_WATCH_PROBES</code> times (5) over <code>AISDLC_WATCH_SECONDS</code> (10 s). Each answer is a recorded probe. A watch that fails does not fail the step. The step returns <code>&quot;healthy&quot;: false</code>.</li><li><strong><code>rollback</code></strong> reads that result. When production is healthy it completes at once, "not needed". Otherwise it switches <code>current</code> back to the previous release, starts it, and checks its <code>/health</code>. With no previous release, it removes <code>current</code> and leaves production stopped.</li></ul>
+<p>superflowd has no compensation step and no step that runs only on failure, so the rollback is a step that always runs and acts on the deploy's outcome.</p>
+<p>Every process a run starts is recorded by PID in the run's <code>procs/&lt;name&gt;.json</code>, and stopped by its process group:</p>
+<ul><li><strong>by <code>teardown</code>,</strong> at the end of the run;</li><li><strong>by a gate,</strong> when the run is cancelled there;</li><li><strong>by <code>stage</code>, <code>deploy</code> and <code>rollback</code>,</strong> when they fail or are cancelled.</li></ul>
+<p>Each process also runs under <code>timeout</code> (<code>AISDLC_DEPLOY_TTL</code>, 900 s), so a worker that dies can't leave one running for longer. In this example "production" is a process of the run, so <code>teardown</code> stops it too. A real production outlives the run, and your CD system owns it.</p>
+<p><code>AISDLC_FAULT_PRODUCTION=health</code> on the worker makes the next production start answer 503 on <code>/health</code>. It is for testing the rollback only. The rollback's own start never gets it.</p>
+<h2 id="operate-and-learn">Operate and learn <a class="anchor" href="#operate-and-learn">#</a></h2>
+<p><code>close</code> writes the run's report, <code>runs/&lt;run&gt;/report.md</code>, and the dossier's <code>operate</code> section:</p>
+<ul><li><strong>Lead time per phase:</strong> the seconds the phase's steps took, from <code>activity_requested</code> to <code>activity_completed</code> in the run's event log. The worker reads the log from the HTTP API when it has <code>AISDLC_SUPERFLOWD_URL</code> and <code>AISDLC_SUPERFLOWD_KEY_FILE</code>. Without them, the lead times are "n/a".</li><li><strong>Tokens per phase:</strong> from the usage each step reported (<code>metrics.jsonl</code>).</li><li><strong>Retries and repair turns per phase:</strong> attempts after the first, and "one repair turn" lines, from the event log.</li><li><strong>Probes per phase:</strong> run, refused and skipped.</li></ul>
+<p>When production is healthy, <code>close</code> moves <code>issues/&lt;issue&gt;.md</code> to <code>issues/closed/</code> on the change branch, with a note of the release. It then writes a short retrospective: the triage, whether a clarification was needed, the questions, the repair turns and retries, the Skeptic's verdicts, the review, the release and the production outcome.</p>
+<p>When the release was rolled back, <code>close</code> still writes the report, and then fails the run. The issue stays open, and the message says which release production runs.</p>
+<h2 id="the-model">The model <a class="anchor" href="#the-model">#</a></h2>
+<p>Every agent asks one model, set by the worker's environment. The example's files name no model server:</p>
+<div class="table"><table><thead><tr><th>Variable</th><th>What it does</th></tr></thead><tbody><tr><td><code>AISDLC_MODEL</code></td><td>The model's name. <code>fake</code> selects the FakeModel. It also goes into the pre-release's build metadata and <code>release.json</code>.</td></tr><tr><td><code>AISDLC_MODEL_URL</code></td><td>The base URL of an OpenAI-compatible API, such as <code>http://127.0.0.1:8000/v1</code>. The worker posts to <code>/chat/completions</code> under it, at temperature 0.</td></tr><tr><td><code>AISDLC_MODEL_KEY_FILE</code></td><td>A file holding an API key, sent as a bearer token. Optional.</td></tr><tr><td><code>AISDLC_MODEL_TIMEOUT</code></td><td>How long one call may take, in seconds. Default: 600.</td></tr></tbody></table></div>
+<p>By default the model is your own inference (BYOI): a model served on your machines, so no other service sees the code. A hosted model receives what the agents send: the issue, the dossier's sections, probe output and diffs.</p>
+<p>The FakeModel (<code>worker/fake_model.py</code>) answers from a script, keyed by the prompt's role, phase, issue and round or task. It has scripts for the sample's three issues:</p>
+<ul><li><strong><code>BUG-1</code>:</strong> a real fix, so every phase goes green, with a patch bump. The Planner's first answer is missing a field on purpose, so the run shows the repair turn.</li><li><strong><code>FEAT-2</code>:</strong> a feature, so the design review waits. It adds a public constant, so the API diff gives a minor bump.</li><li><strong><code>AMB-3</code>:</strong> one Investigator settles its question, and another leaves its question unsettled. That question is about the Analyst's question for the owner, so the clarification gate waits. The fix replaces a test that pinned the old rounding, so the bump is held at the approval.</li></ul>
+<p>For any other issue, the FakeModel fails the step. Its token counts are estimates, at 4 characters a token.</p>
+<h2 id="the-sample-project">The sample project <a class="anchor" href="#the-sample-project">#</a></h2>
+<p><code>examples/ai-sdlc/sample</code> is a small order-pricing service in Java: <code>LineItem</code>, <code>PriceCalculator</code>, <code>OrderService</code>, and <code>Main</code>, an HTTP endpoint on <code>127.0.0.1</code> built on the JDK's <code>com.sun.net.httpserver</code>. It has ten JUnit 5 tests, a <code>VERSION</code> file and a <code>CHANGELOG.md</code>. It has no build tool. A probe compiles it with <code>javac</code> and runs it with the JUnit Platform Console Standalone jar, in about a second.</p>
+<p><code>Main</code> answers two requests:</p>
+<div class="table"><table><thead><tr><th>Request</th><th>Answer</th></tr></thead><tbody><tr><td><code>GET /health</code></td><td><code>ok &lt;version&gt;</code>, where the version is <code>SHOP_VERSION</code>, else the jar's, else <code>dev</code>. With <code>SHOP_FAULT=health</code>, 503.</td></tr><tr><td><code>GET /price?sku=pen&amp;cents=200&amp;qty=10</code></td><td>the line's price as JSON: <code>{&quot;sku&quot;: &quot;pen&quot;, &quot;quantity&quot;: 10, &quot;cents&quot;: ...}</code></td></tr></tbody></table></div>
+<p><code>fetch-junit.sh &lt;dir&gt;</code> fetches the JUnit jar, version 1.11.4, from Maven Central. The jar's SHA-256 is pinned in the script. A jar with another digest is deleted, and the script fails.</p>
+<p>The sample has three issues, in <code>sample/issues/</code>:</p>
+<div class="table"><table><thead><tr><th>Issue</th><th>What it is</th></tr></thead><tbody><tr><td><code>BUG-1</code></td><td>A bug with a failing scenario: a line of exactly 10 items gets no bulk discount.</td></tr><tr><td><code>FEAT-2</code></td><td>A small feature: free shipping on orders of 50.00 or more.</td></tr><tr><td><code>AMB-3</code></td><td>Ambiguous on purpose: "discounts are rounded wrong", where the code rounds half to even and a test pins it.</td></tr></tbody></table></div>
+<p>The bug is in <code>PriceCalculator</code>:</p>
+<pre><code class="language-java">    /** A line&#x27;s price, with the bulk discount when the line is big enough. */
+    public long linePriceCents(LineItem item) {
+        long total = item.totalCents();
+        if (item.quantity() &gt; BULK_QUANTITY) {
+            total -= percentOf(total, BULK_DISCOUNT_PERCENT);
+        }
+        return total;
+    }</code></pre>
+<p>The source tree holds no <code>.git</code> for the sample. <code>setup-sample.sh &lt;dir&gt;</code> copies it to a new directory, commits it on <code>main</code>, and tags that commit <code>v1.0.0</code>, the release the versions count from.</p>
+<h2 id="the-worker-one-pool">The worker: one pool <a class="anchor" href="#the-worker-one-pool">#</a></h2>
+<p>These settings declare the example's namespace and register one worker in the pool <code>aisdlc</code>. Its machine holds the repositories it may change:</p>
+<pre><code class="language-yaml">superflowd:
+  database:
+    url: jdbc:postgresql://127.0.0.1:5432/superflowd
+    username: superflowd
+    passwordFile: db-password
+
+  workflows:
+    dirs: [workflows]
+
+  steps:
+    namespaces:
+      - {name: aisdlc, namespace: com.example.aisdlc}     # no url: polling workers claim its steps
+
+  queue:
+    registry:
+      - {worker: aisdlc-1, pool: aisdlc, namespaces: [com.example.aisdlc], tenants: [&quot;*&quot;],
+         os: linux, arch: amd64, isolation: container, memoryMb: 4096, slots: 4}</code></pre>
+<p>This is <code>examples/ai-sdlc/superflowd.yaml</code>, without its opening comment. The registry entry says <code>isolation: container</code> because the worker runs every probe in bubblewrap. All the steps run on this one worker, because the dossier, the worktrees, the release and the processes are on its disk.</p>
+<h3 id="run-the-worker">Run the worker <a class="anchor" href="#run-the-worker">#</a></h3>
+<p>The worker reads the server's address and its certificate from the variables <code>SUPERFLOWD_WORKER_*</code> (<a href="../sdk/python.html#configuration">Configuration</a>). The model's variables are in <a href="#the-model">The model</a>. These say what it may change, how it runs probes, and how it deploys:</p>
+<div class="table"><table><thead><tr><th>Variable</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>AISDLC_REPOS</code></td><td>none</td><td>The repositories this worker may change, separated by commas. A run that names another fails at once.</td></tr><tr><td><code>AISDLC_WORK</code></td><td><code>work/</code> beside <code>worker.py</code></td><td>Where each run keeps its dossier, probe records, worktrees, release and staging.</td></tr><tr><td><code>AISDLC_DEPLOY</code></td><td><code>deploy/</code> under <code>AISDLC_WORK</code></td><td>Where production's releases and its <code>current</code> symlink are.</td></tr><tr><td><code>AISDLC_JUNIT_JAR</code></td><td>none</td><td>The JUnit console jar. Without it, compile and test probes are refused, and the dependency check fails.</td></tr><tr><td><code>AISDLC_JAVA</code>, <code>AISDLC_JAVAC</code>, <code>AISDLC_JAVAP</code>, <code>AISDLC_JAR</code></td><td><code>java</code>, <code>javac</code>, <code>javap</code>, <code>jar</code></td><td>The JDK's commands. The compiler and the tests run with a 256 MB heap, the sample's processes with 64 MB.</td></tr><tr><td><code>AISDLC_SANDBOX</code></td><td><code>bwrap</code></td><td><code>none</code> runs probes without bubblewrap, for development only.</td></tr><tr><td><code>AISDLC_PROBE_WRAP</code></td><td>empty</td><td>A command each probe runs under, split as a shell splits it.</td></tr><tr><td><code>AISDLC_PROBE_SECONDS</code>, <code>AISDLC_PROBE_OUTPUT</code>, <code>AISDLC_PROBE_BUDGET</code></td><td>120, 16000, 12</td><td>A probe's time and output limits, and how many probes a step may run.</td></tr><tr><td><code>AISDLC_EDIT_ROUNDS</code></td><td>3</td><td>How many tries an Implementer gets.</td></tr><tr><td><code>AISDLC_DESIGN_FILES</code></td><td>3</td><td>A design that touches more files than this waits for the design review.</td></tr><tr><td><code>AISDLC_VERSION_TRIES</code></td><td>5</td><td>How many versions the release tries to claim.</td></tr><tr><td><code>AISDLC_WATCH_PROBES</code>, <code>AISDLC_WATCH_SECONDS</code></td><td>5, 10</td><td>The production health watch: how many <code>/health</code> probes, over how long.</td></tr><tr><td><code>AISDLC_DEPLOY_TTL</code></td><td>900</td><td>The most seconds a sample process may run.</td></tr><tr><td><code>AISDLC_FAULT_PRODUCTION</code></td><td>empty</td><td><code>health</code> makes the next production start fail its health watch. For testing the rollback only.</td></tr><tr><td><code>AISDLC_SUPERFLOWD_URL</code>, <code>AISDLC_SUPERFLOWD_KEY_FILE</code></td><td>empty</td><td>The superflowd HTTP API and a file with an API key, for the closing report's lead times.</td></tr><tr><td><code>AISDLC_WORKFLOWS</code></td><td><code>workflows/</code> beside <code>worker/</code></td><td>The workflow files whose digests go into <code>release.json</code>.</td></tr></tbody></table></div>
+<p>To run the worker with the FakeModel, each probe under a 1 GB memory limit:</p>
+<pre><code class="language-sh">SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=aisdlc-1.crt SUPERFLOWD_WORKER_KEY=aisdlc-1.key \
+  SUPERFLOWD_WORKER_CA=ca.crt AISDLC_REPOS=/srv/repos/shop \
+  AISDLC_JUNIT_JAR=lib/junit-platform-console-standalone-1.11.4.jar AISDLC_MODEL=fake \
+  AISDLC_PROBE_WRAP=&quot;systemd-run --user --scope -q -p MemoryMax=1G&quot; python3 worker/worker.py</code></pre>
+<p>The certificate comes from <code>superflowd worker-cert issue --worker aisdlc-1 --pool aisdlc</code>.</p>
+<p>The worker's tests run each step with <code>platform_sdk.testing</code>, the FakeModel and the sample repository. They need git, bubblewrap, a JDK and pytest:</p>
+<pre><code class="language-sh">cd worker &amp;&amp; AISDLC_JUNIT_JAR=../lib/junit-platform-console-standalone-1.11.4.jar python3 -m pytest -q tests</code></pre>
+<p>They test the allow-list, a probe stopped at its time limit, output cut at its limit, the sandbox's network and environment, the evidence rules, worktrees, the Integrator's conflict, a red suite, the Auditor's checks, the repair turn, the usage reports, intake's rules and a refused duplicate, the gates that pass at once and the ones that wait, the static checks with a lint warning and a secret, the API diff, the versioning rules with the 0.x rule, a removed public method (major), a changed test assertion held for a person, a version claimed by another run, the release's tags and digest, a broken build's failed smoke test, a rollback after a failed health watch, the metrics, and <code>BUG-1</code> through every phase.</p>
+<h2 id="run-it">Run it <a class="anchor" href="#run-it">#</a></h2>
+<p>The output below is from one session on one machine, with the FakeModel: four runs on one sample repository. The placement events are left out.</p>
+<h3 id="1-start-a-run-for-a-bug">1. Start a run for a bug <a class="anchor" href="#1-start-a-run-for-a-bug">#</a></h3>
+<p>To fetch the jar, make the sample repository, and start a run for <code>BUG-1</code>:</p>
+<pre><code class="language-sh">bash fetch-junit.sh lib
+bash setup-sample.sh /srv/repos/shop
+ID=$(superflowctl start ai-sdlc --input repo=/srv/repos/shop --input issue=BUG-1 --quiet)
+superflowctl events &quot;$ID&quot; --follow &amp;</code></pre>
+<p>The events show each phase's progress. The run reached the approval in 12 s. Both gates before it passed at once:</p>
+<pre><code class="language-text">  25 20:18:18.847  activity_progress    index  BUG-1 at ccc7329905d8: 13 files, 42 symbols, base suite 10 passed, 0 failed
+  34 20:18:19.003  activity_progress    cartographer  4 probes: carto.h1 confirmed, carto.h2 confirmed, carto.h3 confirmed, carto.h4 confirmed
+  73 20:18:19.613  activity_progress    clarify  not needed: no question is open after the investigation
+  82 20:18:19.641  activity_progress    design  design note for a bug: 2 files, 1 risks, proposes a patch bump
+  91 20:18:19.662  activity_progress    design-review  not needed: a bug of size S, 2 files
+ 100 20:18:19.692  activity_progress    plan  the answer did not fit Plan: one repair turn
+ 117 20:18:23.078  activity_progress    integrate  ai/work/fe0c3585/integration at 7fe5cb37adb6: 2 files changed, 11 insertions(+), 1 deletion(-)
+ 126 20:18:24.417  activity_progress    build  5 of 5 checks hold; API: 0 removed or changed, 0 added (build.p5)
+ 135 20:18:25.481  activity_progress    test  suite 12 passed, 0 failed (test.p1); test touch holds; 0 existing tests changed
+ 144 20:18:27.533  activity_progress    skeptic  claims: {&#x27;stands&#x27;: 2, &#x27;falls&#x27;: 0, &#x27;untested&#x27;: 0}
+ 153 20:18:27.579  activity_progress    audit  checks {&#x27;pass&#x27;: 5, &#x27;warn&#x27;: 0, &#x27;block&#x27;: 0}; 1 notes from the reading
+ 162 20:18:27.623  activity_progress    review  review comments {&#x27;note&#x27;: 1, &#x27;minor&#x27;: 0, &#x27;major&#x27;: 0, &#x27;blocker&#x27;: 0}; 0 not anchored to a changed line
+ 171 20:18:28.701  activity_progress    approve  waiting for approve: BUG-1 on ai/work/fe0c3585/integration: suite 12 passed; skeptic 2 stand, 0 fall, 0 untested; audit 0 warn; review 0 major, 0 minor; bump patch: api-diff patch (build.p5), type floor patch, model proposal patch</code></pre>
+<h3 id="2-approve-then-promote">2. Approve, then promote <a class="anchor" href="#2-approve-then-promote">#</a></h3>
+<p>The approval is a signal named <code>approve</code>, sent to the run:</p>
+<pre><code class="language-sh">curl -s -X POST -H &quot;Authorization: Bearer $SUPERFLOWD_API_KEY&quot; -H &#x27;content-type: application/json&#x27; \
+  -d &#x27;{&quot;class&quot;: &quot;signal&quot;, &quot;name&quot;: &quot;approve&quot;, &quot;body&quot;: {&quot;by&quot;: &quot;ada@example.com&quot;}, &quot;key&quot;: &quot;approve-1&quot;}&#x27; \
+  http://127.0.0.1:7700/executions/$ID/messages</code></pre>
+<p>The run makes the change branch, the docs and the release, and puts the pre-release on staging. Then it waits for <code>promote</code>:</p>
+<pre><code class="language-text"> 181 20:18:28.971  activity_progress    deliver  ai/BUG-1-fe0c3585 at cc480ba01caf; removed 2 work branches
+ 190 20:18:29.028  activity_progress    docs  CHANGELOG: Fixed 1; README: 0 edits; 69bd879b6b76
+ 199 20:18:29.634  activity_progress    release  1.0.0 -&gt; 1.0.1 (patch); v1.0.1-ai.fe0c3585 at 7eded5c73359; shop-1.0.1.jar SHA-256 82fd5094d9b5aad604a287f7a4b3469fb19abeaf722134ccaaa6788b6e1dc08c; v1.0.1: claimed
+ 208 20:18:29.970  activity_progress    stage  1.0.1-ai.fe0c3585+run.fe0c3585.model.fake on staging at http://127.0.0.1:63941 (pid 2004217): smoke 2 of 2 hold
+ 217 20:18:31.036  activity_progress    promote  waiting for promote: 1.0.1-ai.fe0c3585+run.fe0c3585.model.fake on staging at http://127.0.0.1:63941, smoke 2 passed; promote releases it as v1.0.1 to production</code></pre>
+<p>At this point the repository has the tags <code>v1.0.0</code> and <code>v1.0.1-ai.fe0c3585</code>. Send <code>promote</code> the same way, with <code>&quot;name&quot;: &quot;promote&quot;</code> and a key of its own. The run tags <code>v1.0.1</code>, deploys it, watches it, stops its processes and completes:</p>
+<pre><code class="language-text"> 218 20:18:32.996  activity_progress    promote  promoted by ops@example.com: v1.0.1 at 7eded5c73359
+ 227 20:18:34.059  activity_progress    deploy  production: current none -&gt; 1.0.1; started pid 2004291 on port 14171; watching /health 5 times, 2 s apart
+ 228 20:18:41.316  activity_progress    deploy  production 1.0.1: healthy: deploy.p1 holds, deploy.p2 holds, deploy.p3 holds, deploy.p4 holds, deploy.p5 holds
+ 237 20:18:41.343  activity_progress    rollback  not needed: 1.0.1 is healthy
+ 246 20:18:42.069  activity_progress    teardown  stopped 2 processes: production pid 2004291 (1.0.1), staging pid 2004217 (1.0.1-ai.fe0c3585)
+ 263 20:18:42.158  execution_completed  COMPLETED</code></pre>
+<p><code>superflowctl usage &quot;$ID&quot;</code> shows what the model calls reported, for the run and for its tree:</p>
+<pre><code class="language-text">this run:      15866 tokens (14517 in, 1349 out), cost 0.0000, 13 call(s)
+with its tree: 22835 tokens (21000 in, 1835 out), cost 0.0000, 17 call(s)
+budget:        600000 tokens</code></pre>
+<h3 id="3-read-the-release">3. Read the release <a class="anchor" href="#3-read-the-release">#</a></h3>
+<p>The change branch has six commits on <code>main</code>:</p>
+<pre><code class="language-text">23d01e7 close BUG-1: released in v1.0.1
+7eded5c release 1.0.1
+69bd879 docs: BUG-1 in the CHANGELOG
+cc480ba BUG-1: A line of exactly 10 items gets no bulk discount
+7fe5cb3 merge t1
+326e868 t1: Apply the bulk discount at exactly 10 items</code></pre>
+<p>The fix is <code>&gt;=</code> in place of <code>&gt;</code>, and two tests. <code>git tag -n1</code> lists the release and its pre-release, and <code>sha256sum</code> of the jar matches the digest the release recorded:</p>
+<pre><code class="language-text">v1.0.0          shop 1.0.0
+v1.0.1          shop 1.0.1, promoted by ops@example.com
+v1.0.1-ai.fe0c3585 shop 1.0.1-ai.fe0c3585+run.fe0c3585.model.fake: the AI pre-release, for staging
+82fd5094d9b5aad604a287f7a4b3469fb19abeaf722134ccaaa6788b6e1dc08c  shop-1.0.1.jar</code></pre>
+<p>The CHANGELOG on the branch has the entry, from the one confirmed claim that is about the change:</p>
+<pre><code class="language-text">## [Unreleased]
+
+## [1.0.1] - 2026-12-07
+
+### Fixed
+
+- A line of exactly 10 items gets the 10% bulk discount (10 x 2.00 costs 18.00) (BUG-1)</code></pre>
+<p><code>release.json</code> begins:</p>
+<pre><code class="language-text">{
+ &quot;version&quot;: &quot;1.0.1&quot;,
+ &quot;prerelease&quot;: &quot;1.0.1-ai.fe0c3585+run.fe0c3585.model.fake&quot;,
+ &quot;issue&quot;: &quot;BUG-1&quot;,
+ &quot;run&quot;: &quot;fe0c3585-8084-44e7-989f-00018362cd73&quot;,
+ &quot;base&quot;: &quot;ccc7329905d83c30a3a3864d552b566d360ebf87&quot;,
+ &quot;change&quot;: &quot;7fe5cb37adb658598ac9b774abec76b5f19ec695&quot;,
+ &quot;bump&quot;: {
+  &quot;level&quot;: &quot;patch&quot;,
+  &quot;held&quot;: false,
+  &quot;reasons&quot;: [
+   {
+    &quot;source&quot;: &quot;api-diff&quot;,
+    &quot;level&quot;: &quot;patch&quot;,
+    &quot;probe&quot;: &quot;build.p5&quot;,
+    &quot;detail&quot;: &quot;0 removed or changed, 0 added&quot;
+   },</code></pre>
+<p>The issue is now <code>issues/closed/BUG-1.md</code> on the branch. The run's <code>report.md</code> has the metrics per phase. The lead time of a phase with a gate includes the time a person took:</p>
+<pre><code class="language-text">| Phase | Lead time (s) | Tokens | Retries | Repair turns | Probes | Refused | Skipped |
+|---|---|---|---|---|---|---|---|
+| 1 intake | 0.46 | 432 | 0 | 0 | 0 | 0 | 0 |
+| 2 requirements | 0.05 | 657 | 0 | 0 | 0 | 0 | 0 |
+| 3 understand | 2.27 | 8620 | 0 | 0 | 9 | 0 | 0 |
+| 4 design | 0.03 | 1325 | 0 | 0 | 0 | 0 | 0 |
+| 5 plan | 0.02 | 3010 | 0 | 1 | 0 | 0 | 0 |
+| 6 implement | 3.37 | 3329 | 0 | 0 | 3 | 0 | 0 |
+| 7 build | 1.32 | 0 | 0 | 0 | 9 | 0 | 0 |
+| 8 test | 3.09 | 1813 | 0 | 0 | 5 | 0 | 0 |
+| 9 review | 1.34 | 2559 | 0 | 0 | 0 | 0 | 0 |
+| 10 docs | 0.1 | 1090 | 0 | 0 | 0 | 0 | 0 |
+| 11 release | 0.6 | 0 | 0 | 0 | 1 | 0 | 0 |
+| 12 deploy | 11.68 | 0 | 0 | 0 | 7 | 0 | 0 |
+| 13 operate | 0.72 | 0 | 0 | 0 | 0 | 0 | 0 |</code></pre>
+<h3 id="4-a-feature-waits-for-its-design-review">4. A feature waits for its design review <a class="anchor" href="#4-a-feature-waits-for-its-design-review">#</a></h3>
+<p><code>FEAT-2</code> is a feature, so the design review waits for the signal <code>design-approve</code>:</p>
+<pre><code class="language-text">  82 20:18:44.644  activity_progress    design  design note for a feature: 2 files, 1 risks, proposes a minor bump
+  91 20:18:45.718  activity_progress    design-review  waiting for design-approve: a feature: Free shipping from 50.00 after the coupon&#x27;s discount, decided in OrderService.quote.
+  92 20:18:46.401  activity_progress    design-review  design approved by lead@example.com
+ 126 20:18:50.966  activity_progress    build  5 of 5 checks hold; API: 0 removed or changed, 1 added (build.p5)
+ 171 20:18:54.218  activity_progress    approve  waiting for approve: FEAT-2 on ai/work/4f6f2a44/integration: suite 12 passed; skeptic 1 stand, 0 fall, 2 untested; audit 0 warn; review 0 major, 0 minor; bump minor: api-diff minor (build.p5), type floor minor, model proposal minor
+ 199 20:18:55.287  activity_progress    release  1.0.0 -&gt; 1.1.0 (minor); v1.1.0-ai.4f6f2a44 at 9f6ba0b6e42b; shop-1.1.0.jar SHA-256 33fd894391c7e12445d4e19a494d01bedcf8fc8715467d8f2b66aa8b4802fa54; v1.1.0: claimed
+ 227 20:18:59.647  activity_progress    deploy  production: current 1.0.1 -&gt; 1.1.0; started pid 2005784 on port 9283; watching /health 5 times, 2 s apart
+ 263 20:19:07.742  execution_completed  COMPLETED</code></pre>
+<p>The API diff found one public constant added, so the bump is minor. <code>FEAT-2</code>'s branch starts from <code>main</code>, where the highest release tag is <code>v1.0.0</code>, so its release is <code>1.1.0</code>. Its CHANGELOG entry lists the feature's two confirmed claims and the new API, and the Technical Writer's README edit is on the branch:</p>
+<pre><code class="language-text">### Added
+
+- An order of 50.00 or more after its discount ships free (FEAT-2)
+- An order under 50.00 after its discount still pays 4.99 (FEAT-2)
+- API: `shop.OrderService: public static final long FREE_SHIPPING_FROM_CENTS`</code></pre>
+<h3 id="5-an-ambiguous-issue-a-clarification-a-held-bump-and-a-reject">5. An ambiguous issue: a clarification, a held bump, and a reject <a class="anchor" href="#5-an-ambiguous-issue-a-clarification-a-held-bump-and-a-reject">#</a></h3>
+<p><code>AMB-3</code> says "make discounts round the normal way". The Analyst asks the owner which rounding they want (<code>r1</code>). The Investigators confirm that <code>percentOf</code> rounds half to even and that a test pins it. No probe can say what the owner wants, so the question about <code>r1</code> stays unsettled, and the clarification gate waits:</p>
+<pre><code class="language-text">  16 20:19:07.954  activity_progress    requirements  2 acceptance criteria, 1 questions for a person
+  68 20:19:10.564  activity_progress    coordinate-2  round 2: questions {&#x27;settled&#x27;: 2, &#x27;unsettled&#x27;: 1, &#x27;open&#x27;: 0}; facts {&#x27;confirmed&#x27;: 9, &#x27;refuted&#x27;: 0, &#x27;unsettled&#x27;: 1, &#x27;superseded&#x27;: 0}; next round: 0 questions
+  77 20:19:11.625  activity_progress    clarify  waiting for clarify: 1 open: r1 Which rounding does the shop&#x27;s owner want for discounts: half up (0.125 is 0.13) or half to even (0.125 is 0.12, as today)?</code></pre>
+<p>The answer is a signal named <code>clarify</code>, with an answer for each open question:</p>
+<pre><code class="language-sh">curl -s -X POST -H &quot;Authorization: Bearer $SUPERFLOWD_API_KEY&quot; -H &#x27;content-type: application/json&#x27; \
+  -d &#x27;{&quot;class&quot;: &quot;signal&quot;, &quot;name&quot;: &quot;clarify&quot;, &quot;body&quot;: {&quot;by&quot;: &quot;owner@example.com&quot;, &quot;answers&quot;: {&quot;r1&quot;: &quot;Half up: 0.125 is 0.13.&quot;}}, &quot;key&quot;: &quot;clarify-1&quot;}&#x27; \
+  http://127.0.0.1:7700/executions/$ID/messages</code></pre>
+<p>The answer replaces the unsettled assumption, and the run goes on to the approval. The fix replaces the test that pinned half-to-even rounding, so the bump is held for a person:</p>
+<pre><code class="language-text">  78 20:19:11.961  activity_progress    clarify  answered by owner@example.com: r1
+  96 20:19:12.011  activity_progress    design-review  not needed: a bug of size S, 2 files
+ 139 20:19:17.457  activity_progress    test  suite 10 passed, 0 failed (test.p1); test touch holds; 1 existing tests changed
+ 175 20:19:19.634  activity_progress    approve  waiting for approve: AMB-3 on ai/work/7c6df484/integration: suite 10 passed; skeptic 1 stand, 0 fall, 1 untested; audit 1 warn; review 0 major, 1 minor; bump HELD: existing tests changed, so this is a behaviour change. Classify it in the approve signal: {&quot;bump&quot;: &quot;major&quot;|&quot;minor&quot;|&quot;patch&quot;}. ...</code></pre>
+<p>To reject the change, cancel the run with <code>superflowctl cancel &quot;$ID&quot;</code>. The gate removes the run's branches before the run ends cancelled. <code>deliver</code> never runs:</p>
+<pre><code class="language-text"> 177 20:19:23.639  activity_progress    approve  cancel requested: the worker is told on its next heartbeat
+ 178 20:19:28.611  activity_progress    approve  rejected: removed 2 branches and 0 worktrees, stopped 0 processes
+ 180 20:19:28.617  execution_cancelled  CANCELLED: cancelled by superflowctl</code></pre>
+<p>The repository is left with <code>main</code> and the first two runs' change branches, no worktree but its own, and no process.</p>
+<h3 id="6-a-failed-health-watch-and-the-rollback">6. A failed health watch, and the rollback <a class="anchor" href="#6-a-failed-health-watch-and-the-rollback">#</a></h3>
+<p>The last run takes <code>BUG-1</code> again, from <code>FEAT-2</code>'s change branch (<code>--input base=ai/FEAT-2-4f6f2a44</code>), with the worker restarted with <code>AISDLC_FAULT_PRODUCTION=health</code>. The highest release reachable from that base is <code>v1.1.0</code>, so the release is <code>1.1.1</code>. Staging passes its smoke test. In production, <code>/health</code> answers 503, and the rollback restores <code>1.1.0</code>:</p>
+<pre><code class="language-text"> 199 20:19:54.828  activity_progress    release  1.1.0 -&gt; 1.1.1 (patch); v1.1.1-ai.999c542d at b72631e43eb5; shop-1.1.1.jar SHA-256 4e515c14a777b226be7a038df9e9613da343d8acf9ccd805045d758d90b46721; v1.1.1: claimed
+ 218 20:19:58.168  activity_progress    promote  promoted by ops@example.com: v1.1.1 at b72631e43eb5
+ 227 20:19:59.228  activity_progress    deploy  production: current 1.1.0 -&gt; 1.1.1; started pid 2008512 on port 40409; watching /health 5 times, 2 s apart
+ 228 20:20:06.479  activity_progress    deploy  production 1.1.1: UNHEALTHY: deploy.p1 fails, deploy.p2 fails, deploy.p3 fails, deploy.p4 fails, deploy.p5 fails
+ 237 20:20:07.180  activity_progress    rollback  rolled back: current 1.1.1 -&gt; 1.1.0; pid 2008861 on port 26955: /health 200 (rollback.p1)
+ 246 20:20:08.003  activity_progress    teardown  stopped 2 processes: production pid 2008861 (1.1.0), staging pid 2008446 (1.1.1-ai.999c542d)
+ 257 20:20:08.059  execution_failed     FAILED: activity &#x27;com.example.aisdlc.close:close&#x27; failed: on aisdlc-1: v1.1.1 was not released: production was rolled back to 1.1.0. BUG-1 stays open; v1.1.1 is burned.</code></pre>
+<p>The run failed, and says why. Production's <code>current</code> points at <code>releases/1.1.0</code> again. The tag <code>v1.1.1</code> and the claim <code>refs/aisdlc/versions/v1.1.1</code> stay, so no later run releases <code>1.1.1</code> again. The report's retrospective ends with "production: rolled back to 1.1.0; v1.1.1 is burned, the next run takes the next version".</p>
+<h2 id="what-happens-when-things-fail">What happens when things fail <a class="anchor" href="#what-happens-when-things-fail">#</a></h2>
+<ul><li><strong>The issue is refused at intake.</strong> A closed issue, a duplicate, an issue too short to act on, or one the model judges out of scope fails <code>intake</code> at once. The dossier records why.</li><li><strong>The base is red.</strong> <code>index</code> fails at once, naming its test probe. A network can't verify a change against a suite that already fails.</li><li><strong>A model call fails, or its answer doesn't fit twice.</strong> The attempt fails. The step gets 3 attempts in all, then the run fails. <code>superflowctl retry</code> gives it 3 more, and completed steps keep their results.</li><li><strong>An Investigator fails.</strong> Its fan-out records it (<code>continue</code>), and its question stays unsettled.</li><li><strong>An Implementer can't make its tests pass</strong> in 3 tries. Its child fails, its branch is deleted, the other Implementers are cancelled (<code>one_for_all</code>), and the run fails.</li><li><strong>The task branches conflict.</strong> <code>integrate</code> fails with the files, and is not retried.</li><li><strong>A build check fails, or the merged suite is red, or a changed class has no test.</strong> <code>build</code> or <code>test</code> fails with what failed, and is not retried.</li><li><strong>The Auditor or the review blocks.</strong> A deleted test, a secret or a blocker comment fails its step, and the change never reaches the approval.</li><li><strong>No version is free.</strong> After <code>AISDLC_VERSION_TRIES</code> claims, <code>release</code> fails and lists what it tried.</li><li><strong>The smoke test fails.</strong> <code>stage</code> stops staging and fails.</li><li><strong>Production is unhealthy.</strong> <code>rollback</code> restores the previous release, <code>teardown</code> stops the processes, and <code>close</code> writes the report and fails the run. The version is burned.</li><li><strong>The token budget is passed.</strong> The run tree is cancelled, and the step that reported it stops.</li><li><strong>The worker dies mid-step.</strong> Every worker step is idempotent, so it runs again when its task lease expires. An Implementer that had committed returns its commit. A sample process stops at its <code>AISDLC_DEPLOY_TTL</code>.</li><li><strong>A run is cancelled outside a gate.</strong> Only the gates, <code>stage</code>, <code>deploy</code> and <code>rollback</code> clean up on a cancel. Branches under <code>ai/work/&lt;run&gt;/</code>, worktrees under the run's directory, and processes recorded under its <code>procs/</code> may stay. Remove them with <code>git worktree remove</code> and <code>git branch -D</code>, and stop the processes by their PIDs.</li><li><strong>Nobody answers a gate.</strong> Each attempt of a gate waits up to 2 h and is tried again. The run's 12 h deadline ends it, and the run fails as "deadline passed".</li></ul>
+<h2 id="what-this-example-does-not-prove">What this example does not prove <a class="anchor" href="#what-this-example-does-not-prove">#</a></h2>
+<p>The runs on this page used the FakeModel. They show that superflowd conducts the whole life cycle, that each phase's contract is met, and that a correct fix goes green from intake to production. They say nothing about how well a real model triages, designs, plans, writes edits, finds adversarial tests or reviews code. That has not been measured with this example.</p>
+<p>The reference implementations are simple on purpose:</p>
+<ul><li><strong>Test touch is not coverage.</strong> It checks that a changed class is named by a changed test, not which lines ran.</li><li><strong>The style, secrets and SAST checks are a few patterns,</strong> not a formatter or a scanner.</li><li><strong>The licence check knows one jar.</strong> The sample has no other dependency.</li><li><strong>Deploys are local processes,</strong> and "production" lives only as long as the run. One deploy to production at a time is assumed. A real CD system serialises them.</li><li><strong>Lead times need the HTTP API.</strong> The worker reads the event log only when it is given an API key.</li></ul>
+<p>superflowd lacks three things this example works around:</p>
+<ul><li><strong>No skip by a condition.</strong> A gate with nothing to decide runs, and completes at once with <code>&quot;needed&quot;: false</code>.</li><li><strong>No compensation, and no step that runs on failure or cancel.</strong> <code>rollback</code> always runs and reads the deploy's outcome. The steps that start processes stop them on their own failure, and the gates stop them on a cancel.</li><li><strong>No event log for a worker without an API key.</strong> <code>close</code> reads it over the HTTP API, with a key the worker is given.</li></ul>
+<h2 id="what-to-take-from-it">What to take from it <a class="anchor" href="#what-to-take-from-it">#</a></h2>
+<ul><li><strong>Write each phase as a contract.</strong> What it reads, what it writes, and what it returns. Then any tool can fill it.</li><li><strong>Let probes decide.</strong> An agent proposes, and a recorded command settles. Keep the verdict in code.</li><li><strong>Decide versions from evidence.</strong> An API diff and the tests set the floor. A model can only raise it, and a person classifies a behaviour change.</li><li><strong>Give each agent only what its role needs.</strong> The dossier's views keep prompts small and roles apart.</li><li><strong>Key every side effect by the run.</strong> Branches, commit trailers, tags and claims make a repeated step find its own work.</li><li><strong>Put people at the decisions.</strong> A gate shows the evidence, passes at once when nothing is open, and a cancel leaves nothing behind.</li></ul>
+<h2 id="next-steps">Next steps <a class="anchor" href="#next-steps">#</a></h2>
+<ul><li><a href="agent-swarm.html">An agent swarm</a>: agents that talk to their parent with signals and updates.</li><li><a href="../control-plane.html">Child runs and messages</a>: fan-out, its failure policies, signals and budgets in full.</li><li><a href="ci-pipeline.html">A CI pipeline</a>: the approval gate, and routing with <code>requires</code>.</li><li><a href="../sdk/python.html">Python SDK</a>: <code>ctx.usage</code>, <code>ctx.inbox</code>, and testing with <code>platform_sdk.testing</code>.</li></ul>
+<footer>superflowd 1.0.0-dev documentation.</footer></main></div></body></html>
