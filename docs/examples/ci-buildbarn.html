@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark"><title>CI with Buildbarn - superflowd</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><div class="wrap"><div class="mbar"><a class="brand" href="../index.html">superflowd</a>
+<a class="jump" href="#site-nav">All pages &#8595;</a></div><nav id="site-nav" aria-label="Documentation"><a class="brand" href="../index.html">superflowd</a><div class="ver">1.0.0-dev</div><h4>Start here</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../glossary.html">Glossary</a></li></ul><h4>Quickstarts</h4><ul><li><a href="../quickstart/ubuntu.html">Ubuntu</a></li><li><a href="../quickstart/macos.html">macOS</a></li><li><a href="../quickstart/kubernetes.html">Kubernetes</a></li><li><a href="../quickstart/containers.html">Docker / Podman</a></li></ul><h4>Build</h4><ul><li><a href="../workflows.html">Workflow files</a></li><li><a href="../workers.html">Add a worker</a></li><li><a href="../resumable-steps.html">Resumable steps</a></li><li><a href="../control-plane.html">Child runs and messages</a></li><li><a href="../chaos.html">Chaos dry run</a></li></ul><h4>SDKs</h4><ul><li><a href="../sdk/python.html">Python</a></li><li><a href="../sdk/java.html">Java</a></li><li><a href="../sdk/go.html">Go</a></li><li><a href="../sdk/rust.html">Rust</a></li><li><a href="../worker-protocol.html">Without an SDK</a></li></ul><h4>Examples</h4><ul><li><a href="../examples/store-order.html">A shop&#x27;s order</a></li><li><a href="../examples/ci-pipeline.html">A CI pipeline</a></li><li><a class="here" href="../examples/ci-buildbarn.html">CI with Buildbarn</a></li><li><a href="../examples/llm-training.html">Distributed training</a></li><li><a href="../examples/agent-swarm.html">An agent swarm</a></li><li><a href="../examples/resumable-files.html">A resumable file import</a></li><li><a href="../examples/sales-analysis.html">A sales analysis</a></li></ul><h4>Install</h4><ul><li><a href="../install/ubuntu.html">Ubuntu (.deb)</a></li><li><a href="../install/macos.html">macOS (Homebrew)</a></li><li><a href="../install/kubernetes.html">Kubernetes (Helm)</a></li><li><a href="../install/containers.html">Docker / Podman</a></li><li><a href="../install/tarball.html">Tarball</a></li></ul><h4>Operate</h4><ul><li><a href="../operations.html">Operations</a></li><li><a href="../security.html">Security</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../platforms.html">Platform notes</a></li></ul><h4>Reference</h4><ul><li><a href="../configuration.html">Configuration</a></li><li><a href="../settings.html">Settings</a></li><li><a href="../api.html">HTTP API</a></li><li><a href="../cli.html">CLI</a></li></ul><h4>Design</h4><ul><li><a href="../verification.html">Verified claims</a></li><li><a href="../children-and-deadlines.html">Specification: child runs, deadlines, streams</a></li></ul><h4>Code</h4><ul><li><a href="../classes/server.html">The server</a></li><li><a href="../classes/queue.html">The task queue</a></li><li><a href="../classes/superflowd-sdk.html">The superflowd SDK</a></li><li><a href="../classes/sdk-java.html">The Java SDK</a></li></ul><h4>About</h4><ul><li><a href="../temporal.html">Compared with Temporal</a></li><li><a href="../building.html">Building from source</a></li><li><a href="../release-notes.html">Release notes</a></li><li><a href="../license.html">Licence</a></li></ul></nav><main><h1 id="example-ci-with-buildbarn">Example: CI with Buildbarn <a class="anchor" href="#example-ci-with-buildbarn">#</a></h1><div class="toc">On this page<ul><li><a href="#what-it-shows">What it shows</a></li><li><a href="#what-youll-need">What you'll need</a></li><li><a href="#the-shape-of-the-workflow">The shape of the workflow</a></li><li><a href="#the-workflow-ci-buildbarnjson">The workflow: ci-buildbarn.json</a></li><li><a href="#the-project">The project</a></li><li><a href="#the-worker-one-pool">The worker: one pool</a></li><li><a href="#run-buildbarn-locally">Run Buildbarn locally</a></li><li><a href="#run-it-approve-it">Run it, approve it</a></li><li><a href="#what-happens-when-things-fail">What happens when things fail</a></li><li><a href="#what-to-take-from-it">What to take from it</a></li><li><a href="#next-steps">Next steps</a></li></ul></div>
+<p>This example runs a Bazel project's CI as a superflowd workflow, with the build and test actions on Buildbarn. It is for teams with a Bazel monorepo who already run Buildbarn, or want to. Buildbarn runs the fine-grained actions through the Bazel Remote Execution API and caches their results. superflowd runs the pipeline around them: the stages in order, the approval, the retries, and an event log of what ran and who approved it.</p>
+<p>It is the sibling of <a href="ci-pipeline.html">A CI pipeline</a>, and uses the same approval gate.</p>
+<h2 id="what-it-shows">What it shows <a class="anchor" href="#what-it-shows">#</a></h2>
+<ul><li><strong>Two systems, two jobs.</strong> superflowd runs six steps. Buildbarn runs the hundreds of actions inside two of them.</li><li><strong>A pinned commit, checked out by each step.</strong> Steps share no disk, so each step that needs the source fetches the commit that <code>checkout</code> returned.</li><li><strong>Cheap retries.</strong> <code>build</code> and <code>test</code> are idempotent. A retry, or a run of the same commit, gets its actions from Buildbarn's action cache.</li><li><strong>Results worth reading downstream.</strong> The steps return Bazel's process counts, the test summary and the artifact's digest.</li><li><strong>A cancel that stops Bazel.</strong> Cancelling the run interrupts Bazel, as Ctrl-C does.</li><li><strong>The CI example's approval gate,</strong> unchanged.</li></ul>
+<h2 id="what-youll-need">What you'll need <a class="anchor" href="#what-youll-need">#</a></h2>
+<ul><li>A superflowd server with the settings in <a href="#the-worker-one-pool">The worker: one pool</a>.</li><li>A Linux machine for the worker, with git, Bazel, Python 3.10 or newer and the <a href="../sdk/python.html">Python SDK</a>. The example was run with Bazel 9.3.2.</li><li>Buildbarn. Use your own, or start the one in <code>examples/ci-buildbarn/buildbarn</code> with podman (<a href="#run-buildbarn-locally">Run Buildbarn locally</a>).</li><li>A git repository whose root is a Bazel workspace with a <code>--config=buildbarn</code>, such as the example's <code>project/</code>.</li><li>An API key in <code>SUPERFLOWD_API_KEY</code>, to send the approval.</li></ul>
+<blockquote><p><strong>Note:</strong> The example is in <code>examples/ci-buildbarn</code> of the source tree. It is not in the packages.</p></blockquote>
+<h2 id="the-shape-of-the-workflow">The shape of the workflow <a class="anchor" href="#the-shape-of-the-workflow">#</a></h2>
+<p>The pipeline has six <a href="../glossary.html">levels</a>, one step in each. A step starts when the one before it has completed:</p>
+<pre><code class="language-text">checkout ── build ── test ── approve ── deploy ── report
+              │        │
+              └────────┴──── Buildbarn: every action of bazel build and bazel test</code></pre>
+<div class="table"><table><thead><tr><th>Level</th><th>Step</th><th>What it does</th></tr></thead><tbody><tr><td>level 0</td><td><code>checkout</code></td><td>Resolves <code>ref</code> to a commit with <code>git ls-remote</code>.</td></tr><tr><td>level 1</td><td><code>build</code></td><td>Checks out the commit and runs <code>bazel build //...</code> on Buildbarn. Returns the counts and the artifact's digest.</td></tr><tr><td>level 2</td><td><code>test</code></td><td>Checks out the commit and runs <code>bazel test //...</code> on Buildbarn. Returns the counts and the test summary.</td></tr><tr><td>level 3</td><td><code>approve</code></td><td>Waits for a signal named <code>approve</code>.</td></tr><tr><td>level 4</td><td><code>deploy</code></td><td>Says what it would deploy (idempotency <code>none</code>).</td></tr><tr><td>level 5</td><td><code>report</code></td><td><code>builtin.echo</code>: the server echoes what was deployed, by whom, and the counts.</td></tr></tbody></table></div>
+<p><code>report</code> is a <a href="../glossary.html">built-in step</a>: the server runs it itself. The worker runs every other step.</p>
+<h2 id="the-workflow-ci-buildbarnjson">The workflow: ci-buildbarn.json <a class="anchor" href="#the-workflow-ci-buildbarnjson">#</a></h2>
+<p>The whole file follows. Buildbarn's address and instance name are in <code>defaults</code>, and each Bazel step gets them in its <code>config</code>:</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;ci-buildbarn&quot;,
+  &quot;name&quot;: &quot;CI with Buildbarn&quot;,
+  &quot;description&quot;: &quot;Resolves a commit, builds and tests it with Bazel on Buildbarn, waits for an approval, deploys&quot;,
+  &quot;timeoutMinutes&quot;: 240,
+  &quot;defaults&quot;: { &quot;ref&quot;: &quot;main&quot;, &quot;env&quot;: &quot;staging&quot;, &quot;remote&quot;: &quot;grpc://127.0.0.1:8980&quot;, &quot;instance&quot;: &quot;ci&quot; },
+  &quot;inputs&quot;: {
+    &quot;repo&quot;: { &quot;type&quot;: &quot;url&quot;, &quot;maxLength&quot;: 300 },
+    &quot;ref&quot;:  { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 100, &quot;pattern&quot;: &quot;[A-Za-z0-9._/-]+&quot; },
+    &quot;env&quot;:  { &quot;type&quot;: &quot;string&quot;, &quot;values&quot;: [&quot;staging&quot;, &quot;production&quot;] },
+    &quot;remote&quot;:   { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 200, &quot;pattern&quot;: &quot;grpcs?://[A-Za-z0-9.-]+(:[0-9]{1,5})?&quot; },
+    &quot;instance&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 100, &quot;pattern&quot;: &quot;[A-Za-z0-9._/-]*&quot; }
+  },
+  &quot;activities&quot;: [
+    { &quot;id&quot;: &quot;checkout&quot;, &quot;type&quot;: &quot;com.example.cibb.checkout&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 120,
+      &quot;config&quot;: { &quot;repo&quot;: &quot;{{input.repo}}&quot;, &quot;ref&quot;: &quot;{{input.ref}}&quot; } },
+
+    { &quot;id&quot;: &quot;build&quot;, &quot;type&quot;: &quot;com.example.cibb.bazel&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;,
+      &quot;timeoutSeconds&quot;: 1800, &quot;requires&quot;: { &quot;memory_mb&quot;: 2048 },
+      &quot;config&quot;: { &quot;repo&quot;: &quot;{{input.repo}}&quot;, &quot;commit&quot;: &quot;{{steps.checkout.commit}}&quot;, &quot;command&quot;: &quot;build&quot;,
+                  &quot;targets&quot;: &quot;//...&quot;, &quot;artifact&quot;: &quot;//:release&quot;,
+                  &quot;remote&quot;: &quot;{{input.remote}}&quot;, &quot;instance&quot;: &quot;{{input.instance}}&quot; } },
+
+    { &quot;id&quot;: &quot;test&quot;, &quot;type&quot;: &quot;com.example.cibb.bazel&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;, &quot;build&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;,
+      &quot;timeoutSeconds&quot;: 1800, &quot;requires&quot;: { &quot;memory_mb&quot;: 2048 },
+      &quot;config&quot;: { &quot;repo&quot;: &quot;{{input.repo}}&quot;, &quot;commit&quot;: &quot;{{steps.checkout.commit}}&quot;, &quot;command&quot;: &quot;test&quot;,
+                  &quot;targets&quot;: &quot;//...&quot;, &quot;remote&quot;: &quot;{{input.remote}}&quot;, &quot;instance&quot;: &quot;{{input.instance}}&quot; } },
+
+    { &quot;id&quot;: &quot;approve&quot;, &quot;type&quot;: &quot;com.example.cibb.approve&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;, &quot;test&quot;],
+      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 7200,
+      &quot;config&quot;: { &quot;commit&quot;: &quot;{{steps.checkout.commit}}&quot;, &quot;release&quot;: &quot;{{input.ref}}@{{steps.checkout.short}}&quot;,
+                  &quot;env&quot;: &quot;{{input.env}}&quot; } },
+
+    { &quot;id&quot;: &quot;deploy&quot;, &quot;type&quot;: &quot;com.example.cibb.deploy&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;, &quot;build&quot;, &quot;approve&quot;],
+      &quot;timeoutSeconds&quot;: 600,
+      &quot;config&quot;: { &quot;commit&quot;: &quot;{{steps.checkout.commit}}&quot;, &quot;artifact&quot;: &quot;{{steps.build.artifact}}&quot;,
+                  &quot;artifactName&quot;: &quot;{{steps.build.artifactName}}&quot;, &quot;env&quot;: &quot;{{input.env}}&quot;,
+                  &quot;approvedBy&quot;: &quot;{{steps.approve.approvedBy}}&quot; } },
+
+    { &quot;id&quot;: &quot;report&quot;, &quot;type&quot;: &quot;builtin.echo&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;, &quot;build&quot;, &quot;test&quot;, &quot;approve&quot;, &quot;deploy&quot;],
+      &quot;config&quot;: { &quot;message&quot;: &quot;deployed {{steps.build.artifactName}} of {{steps.checkout.short}} to {{input.env}}&quot;,
+                  &quot;by&quot;: &quot;{{steps.approve.approvedBy}}&quot;, &quot;artifact&quot;: &quot;{{steps.build.artifact}}&quot;,
+                  &quot;build&quot;: &quot;{{steps.build.processes}}&quot;, &quot;tests&quot;: &quot;{{steps.test.summary}}&quot; } }
+  ]
+}</code></pre>
+<p>Four things in this file are easy to miss:</p>
+<ul><li><strong><code>dependsOn</code> also lists the steps a step reads.</strong> A step may use only the results of steps it lists in <code>dependsOn</code>. That is why <code>test</code>, <code>deploy</code> and <code>report</code> name <code>checkout</code> too.</li><li><strong>The steps share no disk.</strong> <code>checkout</code> returns the commit, not the source. <code>build</code> and <code>test</code> each fetch that commit, so a later push to the branch doesn't change what the run builds.</li><li><strong><code>remote</code> and <code>instance</code> are inputs,</strong> with defaults. A start may choose another Buildbarn, in the shape the patterns allow: <code>grpc://</code> or <code>grpcs://</code>, a host and a port. The worker decides which it will use: it refuses any endpoint not in its own <code>CIBB_REMOTES</code>, before it fetches or runs anything, so a run can't send Bazel elsewhere.</li><li><strong><code>requires</code> asks for 2048 MB.</strong> The worker runs one Bazel server per step, so a worker takes a Bazel step only with that much memory free (<a href="../workflows.html#requires"><code>requires</code></a>).</li></ul>
+<h2 id="the-project">The project <a class="anchor" href="#the-project">#</a></h2>
+<p><code>project/</code> is a tiny Bazel workspace with nothing to compile. Two genrules write <code>greeting.txt</code> and <code>release.txt</code>, and two shell tests check them. Its actions need only bash and coreutils on Buildbarn's runner. Shell rules come from the <code>rules_shell</code> module, as Bazel 9 requires.</p>
+<p>Buildbarn's scheduler sends an action only to a worker whose platform properties equal the action's. The platform in <code>project/platforms/BUILD.bazel</code> sets them, and they must match the runner's in Buildbarn's config:</p>
+<pre><code class="language-python"># The platform Buildbarn&#x27;s runner offers. Its exec_properties must equal the worker&#x27;s platform properties
+# (buildbarn/config/common.libsonnet): the scheduler matches them exactly.
+platform(
+    name = &quot;buildbarn&quot;,
+    constraint_values = [
+        &quot;@platforms//os:linux&quot;,
+        &quot;@platforms//cpu:x86_64&quot;,
+    ],
+    exec_properties = {
+        &quot;OSFamily&quot;: &quot;Linux&quot;,
+        &quot;container-image&quot;: &quot;docker://docker.io/library/debian:trixie-20261123-slim&quot;,
+    },
+)</code></pre>
+<p><code>project/.bazelrc</code> makes <code>--config=buildbarn</code>: the remote executor, the instance name, that platform for every action, and how many actions run at once:</p>
+<pre><code class="language-sh"># bazel test --config=buildbarn //...      every action runs on Buildbarn, and its results go to its cache
+common:buildbarn --remote_executor=grpc://127.0.0.1:8980
+common:buildbarn --remote_instance_name=ci
+common:buildbarn --extra_execution_platforms=//platforms:buildbarn
+common:buildbarn --host_platform=//platforms:buildbarn
+common:buildbarn --platforms=//platforms:buildbarn
+common:buildbarn --jobs=8
+common:buildbarn --remote_timeout=60
+common:buildbarn --incompatible_strict_action_env</code></pre>
+<p>The worker passes the run's <code>remote</code> and <code>instance</code> after <code>--config=buildbarn</code>, so they take its place.</p>
+<h2 id="the-worker-one-pool">The worker: one pool <a class="anchor" href="#the-worker-one-pool">#</a></h2>
+<p>These settings declare the example's namespace and register one worker in the pool <code>bazel</code>. The worker's machine has git and Bazel, and reaches Buildbarn's frontend:</p>
+<pre><code class="language-yaml">superflowd:
+  database:
+    url: jdbc:postgresql://127.0.0.1:5432/superflowd
+    username: superflowd
+    passwordFile: db-password
+
+  workflows:
+    dirs: [workflows]
+
+  steps:
+    namespaces:
+      - {name: cibb, namespace: com.example.cibb}       # no url: polling workers claim its steps
+
+  queue:
+    registry:
+      - {worker: bazel-1, pool: bazel, namespaces: [com.example.cibb], tenants: [&quot;*&quot;],
+         os: linux, arch: amd64, isolation: process, memoryMb: 4096, slots: 2}</code></pre>
+<p>This is <code>examples/ci-buildbarn/superflowd.yaml</code>, without its opening comment. Every step of the namespace goes to the pool <code>bazel</code>, the only one that serves it. Add more workers to the pool to run more pipelines at once. They share Buildbarn's cache, so a commit that one of them built is cheap for the others.</p>
+<h3 id="the-bazel-step">The Bazel step <a class="anchor" href="#the-bazel-step">#</a></h3>
+<p><code>worker/worker.py</code> has the four steps. <code>bazel</code> is one step type for both stages, with a <code>command</code> of <code>build</code> or <code>test</code>:</p>
+<pre><code class="language-python">@app.activity(&quot;bazel&quot;, description=&quot;Checks out the commit and runs bazel build or bazel test on Buildbarn&quot;)
+async def bazel(inp: BazelIn, ctx: Ctx) -&gt; BazelOut:
+    if inp.remote not in allowed_remotes():             # before anything is fetched or run
+        raise PermanentFailure(f&quot;{inp.remote} is not a Buildbarn this worker may use (CIBB_REMOTES)&quot;)
+    run_dir = WORK / &quot;runs&quot; / re.sub(r&quot;[^A-Za-z0-9._-]&quot;, &quot;_&quot;, ctx.execution)
+    src, output_base = run_dir / &quot;src&quot;, run_dir / &quot;output_base&quot;
+    bep = run_dir / f&quot;bep-{inp.command}-{ctx.attempt}.json&quot;
+    await fetch_commit(inp.repo, inp.commit, src, ctx)
+
+    args = [*BAZEL, f&quot;--output_base={output_base}&quot;, *BAZEL_STARTUP, inp.command, &quot;--config=buildbarn&quot;,
+            f&quot;--remote_executor={inp.remote}&quot;, f&quot;--remote_instance_name={inp.instance}&quot;,
+            f&quot;--build_event_json_file={bep}&quot;, &quot;--curses=no&quot;, &quot;--color=no&quot;, &quot;--symlink_prefix=/&quot;,
+            *BAZEL_FLAGS, &quot;--&quot;, *inp.targets.split()]
+    ctx.progress(f&quot;bazel {inp.command} {inp.targets} on {inp.remote}&quot;)
+    try:
+        code, tail, lines = await run_bazel(args, src, ctx)
+    finally:
+        await shutdown_bazel(output_base, src)
+
+    if code != 0:
+        raise RuntimeError(f&quot;bazel {inp.command} exited {code}:\n&quot; + &quot;\n&quot;.join(tail))
+    out = BazelOut(commit=inp.commit, command=inp.command, **parse_output(lines))
+    if inp.command == &quot;build&quot; and inp.artifact:
+        out.artifact, out.artifactName = artifact_digest(bep, inp.artifact, src)
+    ctx.progress(out.processes or f&quot;bazel {inp.command} done&quot;)
+    return out</code></pre>
+<p>The step:</p>
+<ol><li>Fetches the commit into the run's own directory, <code>runs/&lt;run id&gt;/src</code> under <code>CIBB_WORK</code>.</li><li>Runs Bazel with the run's own output base, <code>runs/&lt;run id&gt;/output_base</code>. <code>build</code> and <code>test</code> of one run on one worker share it.</li><li>Fails the attempt when Bazel exits with any code but 0. The error carries the last 25 lines of Bazel's output.</li><li>Returns the line Bazel ends with, such as <code>13 processes: 2 remote cache hit, 11 internal.</code>, and its counts by kind. <code>test</code> adds the summary and each test's line. <code>build</code> adds the digest of <code>//:release</code>'s output, from the build event file.</li><li>Stops the run's Bazel server afterwards, so an idle worker holds no Bazel memory.</li></ol>
+<p>While Bazel runs, the step reads its output line by line:</p>
+<pre><code class="language-python">async def run_bazel(args: list[str], cwd: Path, ctx: Ctx) -&gt; tuple[int, list[str], list[str]]:
+    &quot;&quot;&quot;Runs Bazel, reports its progress (at most one line every PROGRESS_EVERY seconds), and stops it on a cancel.
+
+    Returns the exit code, the last lines of its output, and the lines the results are parsed from.
+    &quot;&quot;&quot;
+    proc = await asyncio.create_subprocess_exec(*args, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                                stderr=subprocess.STDOUT)
+    tail: deque[str] = deque(maxlen=TAIL_LINES)
+    kept: list[str] = []
+    last_sent, pending = 0.0, None
+    try:
+        assert proc.stdout is not None
+        while True:
+            try:
+                raw = await asyncio.wait_for(proc.stdout.readline(), timeout=1.0)
+            except asyncio.TimeoutError:
+                raw = None
+            if raw == b&quot;&quot;:
+                break
+            if raw is not None:
+                line = raw.decode(errors=&quot;replace&quot;).rstrip()
+                tail.append(line)
+                if is_result_line(line):
+                    kept.append(line)
+                if line:
+                    pending = line
+            if await ctx.cancelled():
+                await stop(proc)
+                raise Cancelled(&quot;the run was cancelled: bazel stopped&quot;)
+            if pending is not None and time.monotonic() - last_sent &gt;= PROGRESS_EVERY:
+                ctx.progress(pending[:300])
+                last_sent, pending = time.monotonic(), None
+        return await proc.wait(), list(tail), kept
+    finally:
+        if proc.returncode is None:        # cancelled outright, or an error here: Bazel must not run on
+            proc.kill()
+
+
+async def stop(proc: asyncio.subprocess.Process) -&gt; None:
+    &quot;&quot;&quot;Interrupts Bazel as Ctrl-C does (it cancels the remote actions), then kills it if it doesn&#x27;t stop.&quot;&quot;&quot;
+    proc.send_signal(signal.SIGINT)
+    try:
+        await asyncio.wait_for(proc.wait(), timeout=STOP_GRACE)
+    except asyncio.TimeoutError:
+        proc.kill()
+        await proc.wait()</code></pre>
+<p>At most one line every 2 seconds becomes a progress line in the run's event log. The step checks for a cancel each time Bazel prints, and at least once a second. On a cancel it sends Bazel SIGINT, waits up to 20 s for it to stop, then kills it.</p>
+<h3 id="run-the-worker">Run the worker <a class="anchor" href="#run-the-worker">#</a></h3>
+<p>The worker reads the server's address and its certificate from the variables <code>SUPERFLOWD_WORKER_*</code>, as every Python worker does (<a href="../sdk/python.html#configuration">Configuration</a>). Five more variables say how it runs Bazel:</p>
+<div class="table"><table><thead><tr><th>Variable</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>CIBB_WORK</code></td><td><code>work/</code> beside <code>worker.py</code></td><td>Where each run keeps its source and its output base.</td></tr><tr><td><code>CIBB_BAZEL</code></td><td><code>bazel</code></td><td>The Bazel command, split as a shell splits it.</td></tr><tr><td><code>CIBB_BAZEL_STARTUP</code></td><td>empty</td><td>Startup options, such as <code>--host_jvm_args=-Xmx1g</code>.</td></tr><tr><td><code>CIBB_BAZEL_FLAGS</code></td><td>empty</td><td>Options for the command, such as <code>--local_resources=memory=1024</code>.</td></tr><tr><td><code>CIBB_REMOTES</code></td><td><code>grpc://127.0.0.1:8980</code></td><td>The Buildbarn frontends this worker may use, separated by commas. A run that asks for another fails at once.</td></tr></tbody></table></div>
+<p>To run the worker with a 1 GB Bazel heap, under a 2 GB memory limit:</p>
+<pre><code class="language-sh">SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=bazel-1.crt SUPERFLOWD_WORKER_KEY=bazel-1.key \
+  SUPERFLOWD_WORKER_CA=ca.crt SUPERFLOWD_WORKER_MEMORY_MB=4096 \
+  CIBB_BAZEL=&quot;systemd-run --user --scope -q -p MemoryMax=2G bazel&quot; CIBB_BAZEL_STARTUP=&quot;--host_jvm_args=-Xmx1g&quot; \
+  CIBB_BAZEL_FLAGS=&quot;--local_resources=memory=1024&quot; python3 worker/worker.py</code></pre>
+<p>The certificate comes from <code>superflowd worker-cert issue --worker bazel-1 --pool bazel</code>.</p>
+<p>The worker's tests run each step with <code>platform_sdk.testing</code> and a stand-in for Bazel. They need git and pytest, but neither Bazel nor Buildbarn:</p>
+<pre><code class="language-sh">cd worker &amp;&amp; python3 -m pytest -q tests</code></pre>
+<h2 id="run-buildbarn-locally">Run Buildbarn locally <a class="anchor" href="#run-buildbarn-locally">#</a></h2>
+<p><code>examples/ci-buildbarn/buildbarn</code> has a minimal Buildbarn for one machine. <code>buildbarn.sh</code> starts its five parts in one podman pod, each with a memory limit:</p>
+<div class="table"><table><thead><tr><th>Container</th><th>Image</th><th>What it does</th></tr></thead><tbody><tr><td><code>cibb-frontend</code></td><td><code>bb-storage</code></td><td>The address Bazel uses, <code>127.0.0.1:8980</code>. Sends cache calls to the storage, and <code>Execute</code> calls for the instance <code>ci</code> to the scheduler.</td></tr><tr><td><code>cibb-storage</code></td><td><code>bb-storage</code></td><td>The CAS and the action cache, in memory.</td></tr><tr><td><code>cibb-scheduler</code></td><td><code>bb-scheduler</code></td><td>Queues actions, and hands each to a worker whose platform matches.</td></tr><tr><td><code>cibb-worker</code></td><td><code>bb-worker</code></td><td>Fetches an action's inputs into a build directory, and uploads its outputs.</td></tr><tr><td><code>cibb-runner</code></td><td>Debian, with <code>bb_runner</code></td><td>Runs each action's command. <code>bb-runner-installer</code> puts <code>bb_runner</code> in it.</td></tr></tbody></table></div>
+<p>The images are pinned: <code>bb-storage</code> at <code>20261204T144057Z-12a331c</code>, and the others at <code>20261206T130404Z-b8de922</code>. The jsonnet configs are in <code>buildbarn/config</code>. The CAS, the action cache and the build directory are kept in memory, so a restart empties the cache.</p>
+<p>To start Buildbarn and check it with Bazel alone:</p>
+<pre><code class="language-sh">buildbarn/buildbarn.sh up
+cd project &amp;&amp; bazel test --config=buildbarn //...</code></pre>
+<p>You should see the actions run remotely, and both tests pass:</p>
+<pre><code class="language-text">INFO: 15 processes: 11 internal, 6 remote.
+//:greeting_test                                                         PASSED in 0.0s
+//:release_test                                                          PASSED in 0.0s
+Executed 2 out of 2 tests: 2 tests pass.</code></pre>
+<p>The <code>internal</code> processes are Bazel's own bookkeeping, such as writing a test's runner script, and run on your machine. Run it again with a new output base (<code>bazel --output_base=/tmp/fresh test --config=buildbarn //...</code>), so that Bazel's local action cache is empty. Every remote action is now a cache hit:</p>
+<pre><code class="language-text">INFO: 15 processes: 6 remote cache hit, 11 internal.
+//:greeting_test                                                (cached) PASSED in 0.0s
+//:release_test                                                 (cached) PASSED in 0.0s
+Executed 0 out of 2 tests: 2 tests pass.</code></pre>
+<p><code>buildbarn/buildbarn.sh down</code> removes the pod and its containers, and empties its directory in <code>/dev/shm</code>. <code>buildbarn/buildbarn.sh logs</code> prints the end of each part's log.</p>
+<h2 id="run-it-approve-it">Run it, approve it <a class="anchor" href="#run-it-approve-it">#</a></h2>
+<h3 id="1-start-the-run">1. Start the run <a class="anchor" href="#1-start-the-run">#</a></h3>
+<p>To build <code>main</code> of a repository and deploy it to staging, start the run:</p>
+<pre><code class="language-sh">ID=$(superflowctl start ci-buildbarn --input repo=https://git.example.com/shop/api.git --input ref=main \
+       --input env=staging --quiet)
+superflowctl events &quot;$ID&quot; --follow &amp;                  # watch the steps go by</code></pre>
+<p>The events show each step's progress. Bazel's lines arrive at most every 2 seconds, then the counts, then the gate waits (the placement events are left out here):</p>
+<pre><code class="language-text">  16 17:35:04.079  activity_progress    build  checked out fe5e45cc4c81
+  17 17:35:04.079  activity_progress    build  bazel build //... on grpc://127.0.0.1:8980
+  18 17:35:04.079  activity_progress    build  Starting local Bazel server (9.3.2) and connecting to it...
+  24 17:35:16.796  activity_progress    build  INFO: Analyzed 4 targets (80 packages loaded, 850 targets configured).
+  25 17:35:16.796  activity_progress    build  13 processes: 11 internal, 2 remote.
+  37 17:35:20.369  activity_progress    test  INFO: Analyzed 4 targets (80 packages loaded, 850 targets configured).
+  38 17:35:20.369  activity_progress    test  3 processes: 12 action cache hit, 1 internal, 4 remote.
+  47 17:35:21.448  activity_progress    approve  waiting for approval: main@fe5e45cc4c81 to staging</code></pre>
+<p><code>test</code> ran on the same worker as <code>build</code>, with the same output base. So Bazel's local action cache had the build's actions (<code>12 action cache hit</code>), and only the two tests and their helpers ran on Buildbarn.</p>
+<h3 id="2-approve-the-deploy">2. Approve the deploy <a class="anchor" href="#2-approve-the-deploy">#</a></h3>
+<p>The gate waits for a signal named <code>approve</code>, sent to the run:</p>
+<pre><code class="language-sh">curl -s -X POST -H &quot;Authorization: Bearer $SUPERFLOWD_API_KEY&quot; -H &#x27;content-type: application/json&#x27; \
+  -d &#x27;{&quot;class&quot;: &quot;signal&quot;, &quot;name&quot;: &quot;approve&quot;, &quot;body&quot;: {&quot;by&quot;: &quot;ada@example.com&quot;}, &quot;key&quot;: &quot;approve-1&quot;}&#x27; \
+  http://127.0.0.1:7700/executions/$ID/messages</code></pre>
+<p>The gate returns <code>approvedBy</code>, and <code>deploy</code> starts. Last, <code>report</code> echoes what was deployed. Its result, from <code>superflowctl events &quot;$ID&quot; --json</code>, is:</p>
+<pre><code class="language-json">{&quot;artifact&quot;: &quot;sha256:06153a46616ab1ca0f7acb647b5ef5c30519605edce576513dad97518f3d5b6d/88&quot;, &quot;build&quot;: &quot;13 processes: 11 internal, 2 remote.&quot;, &quot;by&quot;: &quot;ada@example.com&quot;, &quot;message&quot;: &quot;deployed release.txt of fe5e45cc4c81 to staging&quot;, &quot;node&quot;: &quot;node-17810&quot;, &quot;tests&quot;: &quot;Executed 2 out of 2 tests: 2 tests pass.&quot;}</code></pre>
+<h3 id="3-or-reject-it">3. Or reject it <a class="anchor" href="#3-or-reject-it">#</a></h3>
+<p>To reject the deploy, cancel the run:</p>
+<pre><code class="language-sh">superflowctl cancel &quot;$ID&quot;</code></pre>
+<p>The gate sees the cancel at its next check, and the run ends cancelled. <code>deploy</code> never runs. A cancel during <code>build</code> or <code>test</code> stops Bazel.</p>
+<h3 id="4-run-it-again">4. Run it again <a class="anchor" href="#4-run-it-again">#</a></h3>
+<p>A second run of the same commit gets every remote action from Buildbarn's action cache, on a new output base. Its <code>build</code> result:</p>
+<pre><code class="language-json">{&quot;artifact&quot;: &quot;sha256:06153a46616ab1ca0f7acb647b5ef5c30519605edce576513dad97518f3d5b6d/88&quot;, &quot;artifactName&quot;: &quot;release.txt&quot;, &quot;command&quot;: &quot;build&quot;, &quot;commit&quot;: &quot;fe5e45cc4c81abe76a4750bc255dd29d77aacf37&quot;, &quot;counts&quot;: {&quot;internal&quot;: 11, &quot;remoteCacheHit&quot;: 2, &quot;total&quot;: 13}, &quot;node&quot;: &quot;node-17810&quot;, &quot;processes&quot;: &quot;13 processes: 2 remote cache hit, 11 internal.&quot;, &quot;summary&quot;: &quot;&quot;, &quot;tests&quot;: []}</code></pre>
+<p>Its <code>test</code> step reports <code>3 processes: 12 action cache hit, 4 remote cache hit, 1 internal.</code> and <code>Executed 0 out of 2 tests: 2 tests pass.</code>: the tests' results came from the cache too. The artifact's digest is the same, because the same commit built the same bytes.</p>
+<h2 id="what-happens-when-things-fail">What happens when things fail <a class="anchor" href="#what-happens-when-things-fail">#</a></h2>
+<ul><li><strong>Buildbarn is down.</strong> Bazel can't reach the frontend and exits with code 34. The attempt fails with the end of Bazel's output, such as <code>Failed to query remote execution capabilities: recvAddress(..) failed: Connection reset by peer</code>. The step is tried twice more, then the run fails. Bring Buildbarn back and run <code>superflowctl retry</code>: completed steps keep their results.</li><li><strong>A retry after a failure.</strong> The retried step runs Bazel again, and the actions that completed before come from the action cache. Only what failed, or never ran, runs again.</li><li><strong>A test fails.</strong> Bazel exits with code 3, and the attempt fails with the end of its output, which names the test. The run fails after three attempts, and nothing is deployed.</li><li><strong>A server crashes mid-build.</strong> The worker keeps running Bazel. The server that takes the run over adopts the task, and takes its result when it finishes. Nothing is built twice (<a href="../concepts.html#when-a-worker-or-a-server-dies">When a worker or a server dies</a>).</li><li><strong>The worker dies mid-build.</strong> <code>build</code> is idempotent, so it is tried again when its task lease expires. The new attempt fetches the commit again, and gets the actions that had completed from the cache.</li><li><strong>The deploy's worker dies mid-deploy.</strong> <code>deploy</code> is <code>none</code>, so its outcome is recorded as unknown and the run fails. Check the target, then retry.</li><li><strong>Nobody approves.</strong> Each attempt of the gate waits up to 2 h and is tried again. The run's 4 h deadline ends the second attempt, and the run fails as "deadline passed".</li></ul>
+<h2 id="what-to-take-from-it">What to take from it <a class="anchor" href="#what-to-take-from-it">#</a></h2>
+<ul><li><strong>Let each system do its own job.</strong> Buildbarn schedules and caches actions. superflowd orders the stages, holds the approval and keeps the record.</li><li><strong>Pass a commit, not a checkout.</strong> Steps on different machines share no disk, and a commit pins what every step builds.</li><li><strong>Mark build and test idempotent.</strong> With a remote cache, running them again costs little.</li><li><strong>Return what Bazel reports.</strong> Counts, summaries and digests in a step's result are in the event log, and later steps can use them.</li><li><strong>Give each run its own output base.</strong> Runs on one worker then don't wait for each other's Bazel server.</li></ul>
+<h2 id="next-steps">Next steps <a class="anchor" href="#next-steps">#</a></h2>
+<ul><li><a href="ci-pipeline.html">A CI pipeline</a>: parallel builds on three platforms, routed with <code>requires</code>.</li><li><a href="../control-plane.html">Child runs and messages</a>: signals, the inbox, and the other messages a step can send.</li><li><a href="../sdk/python.html">Python SDK</a>: cancellation, progress and testing with <code>platform_sdk.testing</code>.</li><li><a href="../workflows.html">Workflow files</a>: every field of a workflow file, including <code>requires</code> and the timeouts.</li></ul>
+<footer>superflowd 1.0.0-dev documentation.</footer></main></div></body></html>
