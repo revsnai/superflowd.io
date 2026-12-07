@@ -1,5 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark"><title>Ubuntu (.deb) - superflowd</title>
 <link rel="stylesheet" href="../assets/style.css"></head>
 <body><div class="wrap"><div class="mbar"><a class="brand" href="../index.html">superflowd</a>
@@ -22,7 +24,7 @@ sha256sum -c --ignore-missing SHA256SUMS</code></pre>
 <pre><code class="language-sh">sudo apt-get update
 sudo apt-get install -y ./superflowd_1.0.0-dev_amd64.deb postgresql-client python3-venv curl</code></pre>
 <h3 id="2-create-the-database-and-start-the-server">2. Create the database and start the server <a class="anchor" href="#2-create-the-database-and-start-the-server">#</a></h3>
-<p>Set <code>PGHOST</code>, <code>PGUSER</code> and <code>PGPASSWORD</code> to a superuser of your database, then run:</p>
+<p>Set <code>PGHOST</code>, <code>PGUSER</code> and <code>PGPASSWORD</code> to a superuser of your database, then run the block below. On a real server, keep the superuser's password out of your shell's history: set <code>PGPASSWORD</code> with <code>read -rs PGPASSWORD</code> and <code>export PGPASSWORD</code>, then leave it out of the <code>export</code> line.</p>
 <pre><code class="language-sh">export PGHOST=127.0.0.1 PGUSER=postgres PGPASSWORD=postgres-admin-password    # a superuser of your database
 head -c 24 /dev/urandom | base64 | tr -d &#x27;/+=&#x27; | sudo tee /etc/superflowd/db-password &gt; /dev/null
 sudo sed -i &quot;s|#url: jdbc:postgresql://127.0.0.1:5432/superflowd|url: jdbc:postgresql://$PGHOST:5432/superflowd|&quot; /etc/superflowd/superflowd.yaml

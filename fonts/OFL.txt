@@ -1,0 +1,4 @@
+IBM Plex fonts: Copyright © 2017 IBM Corp. with Reserved Font Name "Plex".
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+The licence is at https://openfontlicense.org/open-font-license-official-text/

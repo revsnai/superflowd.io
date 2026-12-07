@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' ; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>superflowd: the last tool for enterprise background work automation</title>
 <meta name="description" content="superflowd is the last tool for enterprise background work automation. It runs the background work your business depends on (orders, payments, data imports, reports, AI agents) step by step, and records every step before it happens. When a server fails halfway, another carries on from the last recorded step. It runs on your own machines, and needs only PostgreSQL.">
 <link rel="icon" href="favicon.svg?v=d0aeb3301a" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@1,400;1,500&display=swap">
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="site.css?v=c55278f50f">
 </head>
 <body>
@@ -353,7 +353,7 @@ started hello 42d576c8-d895-4731-9493-1099e68cdf4a
       run, stop a server, switch a machine off, and watch the work carry on. Each button also shows the command and the
       API call an engineer would use for the same thing.</p>
     <div class="consoleframe">
-      <iframe id="console-frame" src="console/?v=0994cad283" title="A simulated superflowd console: runs, the queue and the cluster" loading="lazy"></iframe>
+      <iframe id="console-frame" src="console/?v=dc9b45e35f" title="A simulated superflowd console: runs, the queue and the cluster" loading="lazy"></iframe>
     </div>
     <p class="console-alt"><a class="more" href="guide/#console">Open the console full screen, in the user guide <span aria-hidden="true">→</span></a></p>
     <h3 class="tries-title">Things to try</h3>

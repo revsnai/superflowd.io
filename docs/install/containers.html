@@ -1,5 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark"><title>Docker / Podman - superflowd</title>
 <link rel="stylesheet" href="../assets/style.css"></head>
 <body><div class="wrap"><div class="mbar"><a class="brand" href="../index.html">superflowd</a>
@@ -14,6 +16,7 @@
 <pre><code class="language-sh">podman pull ghcr.io/revsnai/superflowd:1.0.0-dev
 podman pull ghcr.io/revsnai/superflowd-hello-worker:1.0.0-dev</code></pre>
 <p>To check the server's image, run <code>podman run --rm ghcr.io/revsnai/superflowd:1.0.0-dev version</code>. It prints <code>superflowd 1.0.0-dev</code>.</p>
+<p>Both images are built for <code>linux/amd64</code> and <code>linux/arm64</code>, and the right one is pulled for your machine. A tag can be moved to another image; to run exactly the image you checked, pin it by its digest, which each release's notes list: <code>ghcr.io/revsnai/superflowd@sha256:&lt;digest&gt;</code>.</p>
 <h2 id="the-image">The image <a class="anchor" href="#the-image">#</a></h2>
 <div class="table"><table><thead><tr><th>What</th><th>Value</th></tr></thead><tbody><tr><td>Contents</td><td>the linux-amd64 distribution on Debian 12 slim, with the client <code>superflowctl</code></td></tr><tr><td>User</td><td>10001</td></tr><tr><td>Entry point and command</td><td><code>/opt/superflowd/bin/superflowd</code>, command <code>server</code></td></tr><tr><td>Ports</td><td>7700 (the HTTP API) and 7443 (the poll API)</td></tr><tr><td>Config</td><td><code>/etc/superflowd/superflowd.yaml</code></td></tr><tr><td>Workflows</td><td><code>/etc/superflowd/workflows</code> (the hello samples)</td></tr></tbody></table></div>
 <h2 id="configure">Configure <a class="anchor" href="#configure">#</a></h2>
@@ -22,6 +25,7 @@ podman pull ghcr.io/revsnai/superflowd-hello-worker:1.0.0-dev</code></pre>
 <ul><li><strong>Workers:</strong> mount a whole config file over <code>/etc/superflowd/superflowd.yaml</code>, as the <a href="../quickstart/containers.html">quickstart</a> does.</li><li><strong>Your workflows:</strong> mount a folder over <code>/etc/superflowd/workflows</code>.</li><li><strong>A read-only root filesystem:</strong> it works if <code>/tmp</code> and <code>/var/lib/superflowd</code> are writable (<code>--read-only --tmpfs /tmp --tmpfs /var/lib/superflowd</code>).</li></ul>
 <h2 id="run-it-with-compose">Run it with Compose <a class="anchor" href="#run-it-with-compose">#</a></h2>
 <p>This compose file runs PostgreSQL, the migrations, the server and the hello worker. The build's test runs it as written, with images built from the same source under the published names:</p>
+<blockquote><p><strong>Warning:</strong> the database password in this file is <code>change-me</code>, in two places. Before the stack holds anything that matters, replace both with a password of your own, or keep it in a file: mount it, and set <code>SUPERFLOWD_DATABASE_PASSWORD_FILE</code> (the setting <code>database.passwordFile</code>) instead of <code>SUPERFLOWD_DATABASE_PASSWORD</code>.</p></blockquote>
 <pre><code class="language-yaml">services:
   postgres:
     image: docker.io/library/postgres:16-alpine
