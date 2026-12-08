@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="dark"><title>Passing data - superflowd</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><div class="wrap"><div class="mbar"><a class="brand" href="../../" title="Home">superflowd</a>
+<a class="jump" href="#site-nav">All pages &#8595;</a></div><nav id="site-nav" aria-label="Documentation"><a class="brand" href="../../" title="Home">superflowd</a><div class="ver">1.0.0-dev</div><h4>Start here</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../glossary.html">Glossary</a></li></ul><h4>Quickstarts</h4><ul><li><a href="../quickstart/ubuntu.html">Ubuntu</a></li><li><a href="../quickstart/macos.html">macOS</a></li><li><a href="../quickstart/kubernetes.html">Kubernetes</a></li><li><a href="../quickstart/containers.html">Docker / Podman</a></li></ul><h4>Build</h4><ul><li><a href="../workflows.html">Workflow files</a></li><li><a href="../workers.html">Add a worker</a></li><li><a href="../resumable-steps.html">Resumable steps</a></li><li><a href="../control-plane.html">Child runs and messages</a></li><li><a href="../chaos.html">Chaos dry run</a></li></ul><h4>SDKs</h4><ul><li><a href="../sdk/python.html">Python</a></li><li><a href="../sdk/java.html">Java</a></li><li><a href="../sdk/go.html">Go</a></li><li><a href="../sdk/rust.html">Rust</a></li><li><a href="../worker-protocol.html">Without an SDK</a></li></ul><h4>Workflow Recipes</h4><ul><li class="layer">Simple</li><li><a href="../examples/recipe-one-step.html">One step</a></li><li><a href="../examples/recipe-parallel.html">Steps in parallel</a></li><li><a class="here" href="../examples/recipe-passing-data.html">Passing data</a></li><li><a href="../examples/recipe-failures.html">When a step fails</a></li><li><a href="../examples/recipe-approval.html">Waiting for a person</a></li><li><a href="../examples/recipe-each-item.html">One child run per item</a></li><li><a href="../examples/recipe-right-worker.html">The right worker</a></li><li><a href="../examples/recipe-limits.html">Deadlines and budgets</a></li><li><a href="../examples/ci-pipeline.html">A CI pipeline</a></li><li><a href="../examples/resumable-files.html">A resumable file import</a></li><li><a href="../examples/sales-analysis.html">A sales analysis</a></li><li class="layer">Advanced</li><li><a href="../examples/store-order.html">A shop&#x27;s order over UCP</a></li><li><a href="../examples/ci-buildbarn.html">CI with Buildbarn</a></li><li><a href="../examples/llm-training.html">Distributed training</a></li><li><a href="../examples/agent-swarm.html">An agent swarm</a></li><li><a href="../examples/ai-sdlc.html">AI software delivery</a></li></ul><h4>Install</h4><ul><li><a href="../install/ubuntu.html">Ubuntu (.deb)</a></li><li><a href="../install/macos.html">macOS (Homebrew)</a></li><li><a href="../install/kubernetes.html">Kubernetes (Helm)</a></li><li><a href="../install/containers.html">Docker / Podman</a></li><li><a href="../install/tarball.html">Tarball</a></li></ul><h4>Operate</h4><ul><li><a href="../operations.html">Operations</a></li><li><a href="../security.html">Security</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../platforms.html">Platform notes</a></li></ul><h4>Reference</h4><ul><li><a href="../configuration.html">Configuration</a></li><li><a href="../settings.html">Settings</a></li><li><a href="../api.html">HTTP API</a></li><li><a href="../cli.html">CLI</a></li></ul><h4>Design</h4><ul><li><a href="../verification.html">Verified claims</a></li><li><a href="../children-and-deadlines.html">Specification: child runs, deadlines, streams</a></li></ul><h4>Code</h4><ul><li><a href="../classes/server.html">The server</a></li><li><a href="../classes/queue.html">The task queue</a></li><li><a href="../classes/superflowd-sdk.html">The superflowd SDK</a></li><li><a href="../classes/sdk-java.html">The Java SDK</a></li></ul><h4>About</h4><ul><li><a href="../temporal.html">Compared with Temporal</a></li><li><a href="../building.html">Building from source</a></li><li><a href="../release-notes.html">Release notes</a></li><li><a href="../license.html">Licence</a></li></ul></nav><main><h1 id="recipe-passing-data">Recipe: passing data <a class="anchor" href="#recipe-passing-data">#</a></h1><div class="toc">On this page<ul><li><a href="#the-workflow">The workflow</a></li><li><a href="#the-workers-step">The worker's step</a></li><li><a href="#run-it">Run it</a></li><li><a href="#try-this">Try this</a></li><li><a href="#next-steps">Next steps</a></li></ul></div>
+<p>This recipe shows how data moves through a run. A start sets the run's inputs, a template puts them in a step's config, and the next step reads that step's result. The workflow also declares its inputs, so that the server refuses a start whose values break the rules.</p>
+<p>It needs the recipes' worker, as <a href="recipe-one-step.html#set-up-the-recipes">Recipe: one step</a> sets it up.</p>
+<h2 id="the-workflow">The workflow <a class="anchor" href="#the-workflow">#</a></h2>
+<p>This is <code>examples/recipes/workflows/recipe-order.json</code>:</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;recipe-order&quot;,
+  &quot;description&quot;: &quot;Passes the run&#x27;s inputs to a step, and that step&#x27;s result to the next&quot;,
+  &quot;defaults&quot;: { &quot;quantity&quot;: &quot;1&quot;, &quot;express&quot;: &quot;false&quot; },
+  &quot;inputs&quot;: {
+    &quot;order&quot;:    { &quot;type&quot;: &quot;string&quot;, &quot;pattern&quot;: &quot;A-[0-9]{4}&quot; },
+    &quot;item&quot;:     { &quot;type&quot;: &quot;string&quot;, &quot;values&quot;: [&quot;mug&quot;, &quot;poster&quot;, &quot;t-shirt&quot;] },
+    &quot;quantity&quot;: { &quot;type&quot;: &quot;number&quot; },
+    &quot;express&quot;:  { &quot;type&quot;: &quot;boolean&quot; }
+  },
+  &quot;activities&quot;: [
+    { &quot;id&quot;: &quot;price&quot;, &quot;type&quot;: &quot;com.example.recipes.price&quot;,
+      &quot;config&quot;: { &quot;item&quot;: &quot;{{input.item}}&quot;, &quot;quantity&quot;: &quot;{{input.quantity}}&quot;, &quot;express&quot;: &quot;{{input.express}}&quot; } },
+    { &quot;id&quot;: &quot;confirm&quot;, &quot;type&quot;: &quot;builtin.echo&quot;, &quot;dependsOn&quot;: [&quot;price&quot;],
+      &quot;config&quot;: { &quot;message&quot;: &quot;Order {{input.order}}: {{input.quantity}} x {{input.item}}, {{steps.price.totalMinor}} cents&quot;,
+                  &quot;totalMinor&quot;: &quot;{{steps.price.totalMinor}}&quot; } }
+  ]
+}</code></pre>
+<p>The data moves in three ways:</p>
+<ul><li><strong>Into the run.</strong> <code>inputs</code> lists what a start may set, with a rule for each. <code>order</code> must match the <code>pattern</code> <code>A-</code> and four digits. <code>item</code> must be one of <code>values</code>. <code>quantity</code> must be a number and <code>express</code> a boolean. <code>defaults</code> gives <code>quantity</code> and <code>express</code> a value when a start does not set them.</li><li><strong>Into a step.</strong> <code>{{input.item}}</code> in a step's <code>config</code> is the run's input <code>item</code>. The server renders the config just before the step runs, and the rendered object is the step's input.</li><li><strong>From step to step.</strong> <code>{{steps.price.totalMinor}}</code> is the field <code>totalMinor</code> of the result of <code>price</code>. <code>confirm</code> depends on <code>price</code>, so it may read that result.</li></ul>
+<h2 id="the-workers-step">The worker's step <a class="anchor" href="#the-workers-step">#</a></h2>
+<p>The step <code>price</code> in <code>examples/recipes/worker/worker.py</code> declares its input and output as Pydantic models:</p>
+<pre><code class="language-python">class PriceIn(BaseModel):
+    item: str
+    quantity: int
+    express: bool
+
+
+class PriceOut(BaseModel):
+    unitMinor: int
+    shippingMinor: int
+    totalMinor: int
+
+
+@app.activity(&quot;price&quot;, description=&quot;Prices an order line, with shipping&quot;)
+async def price(inp: PriceIn, ctx: Ctx) -&gt; PriceOut:
+    unit = UNIT_PRICES[inp.item]
+    shipping = 900 if inp.express else 300
+    return PriceOut(unitMinor=unit, shippingMinor=shipping, totalMinor=unit * inp.quantity + shipping)</code></pre>
+<p>A start's inputs are strings. The worker checks its input against <code>PriceIn</code>, and Pydantic reads <code>&quot;3&quot;</code> as the number 3 and <code>&quot;true&quot;</code> as <code>True</code>.</p>
+<h2 id="run-it">Run it <a class="anchor" href="#run-it">#</a></h2>
+<p>Start a run with all four inputs:</p>
+<pre><code class="language-sh">sudo superflowctl start recipe-order --input order=A-1001 --input item=mug --input quantity=3 --input express=true --wait</code></pre>
+<p>You should see this (some progress lines left out):</p>
+<pre><code class="language-text">started recipe-order 35fbb05d-eae3-49fd-858a-b423dd8554c2
+   0 18:37:09.642  execution_started    started recipe-order
+   1 18:37:09.646  batch_started        batch 0
+   3 18:37:09.658  activity_requested   price  attempt 1
+   6 18:37:09.681  activity_progress    price  queued for pools recipes, recipes-big
+   7 18:37:09.683  activity_completed   price  completed {&quot;node&quot;:&quot;node-r&quot;,&quot;shippingMinor&quot;:900,&quot;totalMinor&quot;:4500,&quot;unitMinor&quot;:1200}
+   8 18:37:09.686  batch_completed      batch 0 completed
+   9 18:37:09.688  batch_started        batch 1
+  10 18:37:09.690  activity_requested   confirm  attempt 1
+  11 18:37:09.691  activity_progress    confirm  echo [message, totalMinor]
+  12 18:37:09.692  activity_completed   confirm  completed {&quot;message&quot;:&quot;Order A-1001: 3 x mug, 4500 cents&quot;,&quot;node&quot;:&quot;node-r&quot;,&quot;totalMinor&quot;:4500}
+  13 18:37:09.693  batch_completed      batch 1 completed
+  14 18:37:09.695  execution_completed  COMPLETED</code></pre>
+<p><code>confirm</code> shows the two ways a template is replaced. In <code>message</code>, the templates are part of a longer string, so their text goes into it. <code>totalMinor</code> is exactly one template, so it keeps the value's type: the number 4500.</p>
+<p>Now start a run whose <code>order</code> breaks its pattern:</p>
+<pre><code class="language-sh">sudo superflowctl start recipe-order --input order=1001 --input item=mug</code></pre>
+<p>The server refuses the start, and no run begins:</p>
+<pre><code class="language-text">superflowctl: 400: order does not have the expected form (input order)</code></pre>
+<h2 id="try-this">Try this <a class="anchor" href="#try-this">#</a></h2>
+<p>Read a field that <code>price</code> does not return, such as <code>{{steps.price.discount}}</code>. A path with no value is an error, never an empty string. Each attempt of <code>confirm</code> fails, and the error names the keys that the result does have:</p>
+<pre><code class="language-text">template {{steps.price.discount}}: no &#x27;discount&#x27; in an object with keys [node, unitMinor, totalMinor, shippingMinor]</code></pre>
+<h2 id="next-steps">Next steps <a class="anchor" href="#next-steps">#</a></h2>
+<ul><li><a href="recipe-failures.html">Recipe: when a step fails</a>: retries, permanent failures and idempotency.</li><li><a href="../workflows.html#templates">Workflow files</a>: every kind of template, such as list elements and <code>| json</code>.</li><li><a href="../workflows.html#field-reference">Field reference</a>: the <code>inputs</code> rules: <code>type</code>, <code>maxLength</code>, <code>pattern</code>, <code>values</code>.</li></ul>
+<footer>superflowd 1.0.0-dev documentation.</footer></main></div></body></html>

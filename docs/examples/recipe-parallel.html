@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="dark"><title>Steps in parallel - superflowd</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><div class="wrap"><div class="mbar"><a class="brand" href="../../" title="Home">superflowd</a>
+<a class="jump" href="#site-nav">All pages &#8595;</a></div><nav id="site-nav" aria-label="Documentation"><a class="brand" href="../../" title="Home">superflowd</a><div class="ver">1.0.0-dev</div><h4>Start here</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../glossary.html">Glossary</a></li></ul><h4>Quickstarts</h4><ul><li><a href="../quickstart/ubuntu.html">Ubuntu</a></li><li><a href="../quickstart/macos.html">macOS</a></li><li><a href="../quickstart/kubernetes.html">Kubernetes</a></li><li><a href="../quickstart/containers.html">Docker / Podman</a></li></ul><h4>Build</h4><ul><li><a href="../workflows.html">Workflow files</a></li><li><a href="../workers.html">Add a worker</a></li><li><a href="../resumable-steps.html">Resumable steps</a></li><li><a href="../control-plane.html">Child runs and messages</a></li><li><a href="../chaos.html">Chaos dry run</a></li></ul><h4>SDKs</h4><ul><li><a href="../sdk/python.html">Python</a></li><li><a href="../sdk/java.html">Java</a></li><li><a href="../sdk/go.html">Go</a></li><li><a href="../sdk/rust.html">Rust</a></li><li><a href="../worker-protocol.html">Without an SDK</a></li></ul><h4>Workflow Recipes</h4><ul><li class="layer">Simple</li><li><a href="../examples/recipe-one-step.html">One step</a></li><li><a class="here" href="../examples/recipe-parallel.html">Steps in parallel</a></li><li><a href="../examples/recipe-passing-data.html">Passing data</a></li><li><a href="../examples/recipe-failures.html">When a step fails</a></li><li><a href="../examples/recipe-approval.html">Waiting for a person</a></li><li><a href="../examples/recipe-each-item.html">One child run per item</a></li><li><a href="../examples/recipe-right-worker.html">The right worker</a></li><li><a href="../examples/recipe-limits.html">Deadlines and budgets</a></li><li><a href="../examples/ci-pipeline.html">A CI pipeline</a></li><li><a href="../examples/resumable-files.html">A resumable file import</a></li><li><a href="../examples/sales-analysis.html">A sales analysis</a></li><li class="layer">Advanced</li><li><a href="../examples/store-order.html">A shop&#x27;s order over UCP</a></li><li><a href="../examples/ci-buildbarn.html">CI with Buildbarn</a></li><li><a href="../examples/llm-training.html">Distributed training</a></li><li><a href="../examples/agent-swarm.html">An agent swarm</a></li><li><a href="../examples/ai-sdlc.html">AI software delivery</a></li></ul><h4>Install</h4><ul><li><a href="../install/ubuntu.html">Ubuntu (.deb)</a></li><li><a href="../install/macos.html">macOS (Homebrew)</a></li><li><a href="../install/kubernetes.html">Kubernetes (Helm)</a></li><li><a href="../install/containers.html">Docker / Podman</a></li><li><a href="../install/tarball.html">Tarball</a></li></ul><h4>Operate</h4><ul><li><a href="../operations.html">Operations</a></li><li><a href="../security.html">Security</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../platforms.html">Platform notes</a></li></ul><h4>Reference</h4><ul><li><a href="../configuration.html">Configuration</a></li><li><a href="../settings.html">Settings</a></li><li><a href="../api.html">HTTP API</a></li><li><a href="../cli.html">CLI</a></li></ul><h4>Design</h4><ul><li><a href="../verification.html">Verified claims</a></li><li><a href="../children-and-deadlines.html">Specification: child runs, deadlines, streams</a></li></ul><h4>Code</h4><ul><li><a href="../classes/server.html">The server</a></li><li><a href="../classes/queue.html">The task queue</a></li><li><a href="../classes/superflowd-sdk.html">The superflowd SDK</a></li><li><a href="../classes/sdk-java.html">The Java SDK</a></li></ul><h4>About</h4><ul><li><a href="../temporal.html">Compared with Temporal</a></li><li><a href="../building.html">Building from source</a></li><li><a href="../release-notes.html">Release notes</a></li><li><a href="../license.html">Licence</a></li></ul></nav><main><h1 id="recipe-steps-in-parallel">Recipe: steps in parallel <a class="anchor" href="#recipe-steps-in-parallel">#</a></h1><div class="toc">On this page<ul><li><a href="#the-workflow">The workflow</a></li><li><a href="#run-it">Run it</a></li><li><a href="#try-this">Try this</a></li><li><a href="#next-steps">Next steps</a></li></ul></div>
+<p>This recipe shows how <code>dependsOn</code> sets the order of a workflow's steps. Two steps that depend on the same step run side by side, and a step that depends on both waits for both. The shape is a diamond: a fan-out, then a join.</p>
+<p>The recipe uses only <a href="../glossary.html#runs-and-steps">built-in steps</a>, so it needs no worker.</p>
+<h2 id="the-workflow">The workflow <a class="anchor" href="#the-workflow">#</a></h2>
+<p>This is <code>examples/recipes/workflows/recipe-parallel.json</code>:</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;recipe-parallel&quot;,
+  &quot;description&quot;: &quot;A diamond: one step, two steps side by side, then one step that waits for both&quot;,
+  &quot;defaults&quot;: { &quot;order&quot;: &quot;A-1001&quot; },
+  &quot;activities&quot;: [
+    { &quot;id&quot;: &quot;receive&quot;, &quot;type&quot;: &quot;builtin.echo&quot;, &quot;config&quot;: { &quot;order&quot;: &quot;{{input.order}}&quot; } },
+    { &quot;id&quot;: &quot;pack&quot;,    &quot;type&quot;: &quot;builtin.sleep&quot;, &quot;dependsOn&quot;: [&quot;receive&quot;], &quot;config&quot;: { &quot;seconds&quot;: 2 } },
+    { &quot;id&quot;: &quot;invoice&quot;, &quot;type&quot;: &quot;builtin.sleep&quot;, &quot;dependsOn&quot;: [&quot;receive&quot;], &quot;config&quot;: { &quot;seconds&quot;: 2 } },
+    { &quot;id&quot;: &quot;ship&quot;,    &quot;type&quot;: &quot;builtin.echo&quot;,  &quot;dependsOn&quot;: [&quot;pack&quot;, &quot;invoice&quot;],
+      &quot;config&quot;: { &quot;order&quot;: &quot;{{input.order}}&quot;, &quot;packed&quot;: &quot;{{steps.pack.slept}}&quot;, &quot;invoiced&quot;: &quot;{{steps.invoice.slept}}&quot; } }
+  ]
+}</code></pre>
+<p><code>pack</code> and <code>invoice</code> stand in for slow work: <code>builtin.sleep</code> waits for <code>seconds</code>, then returns <code>{&quot;slept&quot;: seconds}</code>.</p>
+<p>The server sorts the steps into <a href="../concepts.html#dag-levels">levels</a>:</p>
+<pre><code class="language-text">            ┌─ pack ────┐
+ receive ───┤           ├─── ship          level 0: receive    level 1: pack, invoice    level 2: ship
+            └─ invoice ─┘</code></pre>
+<p>A step with no <code>dependsOn</code> is in level 0. A step is in the level after its last dependency. The steps of a level run at the same time, and the next level starts when all of them have completed.</p>
+<p><code>ship</code> reads the results of <code>pack</code> and <code>invoice</code> with <code>{{steps.pack.slept}}</code> and <code>{{steps.invoice.slept}}</code>. A step may read only the results of steps it depends on, and <code>superflowd check</code> refuses a file that breaks this rule. That is why <code>ship</code> reads the order from <code>{{input.order}}</code>, not from <code>receive</code>.</p>
+<h2 id="run-it">Run it <a class="anchor" href="#run-it">#</a></h2>
+<p>Start the run and follow it:</p>
+<pre><code class="language-sh">sudo superflowctl start recipe-parallel --wait</code></pre>
+<p>You should see this, with other ids and times:</p>
+<pre><code class="language-text">started recipe-parallel e37b45be-8c0b-44fb-afc6-6821780da24d
+   0 18:37:07.570  execution_started    started recipe-parallel
+   1 18:37:07.572  batch_started        batch 0
+   2 18:37:07.573  activity_requested   receive  attempt 1
+   3 18:37:07.575  activity_progress    receive  echo [order]
+   4 18:37:07.576  activity_completed   receive  completed {&quot;node&quot;:&quot;node-r&quot;,&quot;order&quot;:&quot;A-1001&quot;}
+   5 18:37:07.578  batch_completed      batch 0 completed
+   6 18:37:07.580  batch_started        batch 1
+   7 18:37:07.581  activity_requested   invoice  attempt 1
+   8 18:37:07.582  activity_requested   pack  attempt 1
+   ...
+  12 18:37:09.585  activity_completed   invoice  completed {&quot;node&quot;:&quot;node-r&quot;,&quot;slept&quot;:2}
+  ...
+  14 18:37:09.587  activity_completed   pack  completed {&quot;node&quot;:&quot;node-r&quot;,&quot;slept&quot;:2}
+  15 18:37:09.592  batch_completed      batch 1 completed
+  16 18:37:09.596  batch_started        batch 2
+  17 18:37:09.597  activity_requested   ship  attempt 1
+  18 18:37:09.599  activity_progress    ship  echo [order, packed, invoiced]
+  19 18:37:09.600  activity_completed   ship  completed {&quot;invoiced&quot;:2,&quot;node&quot;:&quot;node-r&quot;,&quot;order&quot;:&quot;A-1001&quot;,&quot;packed&quot;:2}
+  20 18:37:09.604  batch_completed      batch 2 completed
+  21 18:37:09.607  execution_completed  COMPLETED</code></pre>
+<p>The events call a level a <em>batch</em>. <code>pack</code> and <code>invoice</code> both start at 18:37:07.58 and both end two seconds later, so the level takes 2 s, not 4 s. <code>ship</code> starts only after both have completed. A <code>number</code> stays a number in the result (<code>&quot;packed&quot;:2</code>), because each of those strings is exactly one template.</p>
+<p><code>sudo superflowctl workflow recipe-parallel</code> prints the levels without running anything.</p>
+<h2 id="try-this">Try this <a class="anchor" href="#try-this">#</a></h2>
+<p>Add a step <code>notify</code> that depends on <code>receive</code> only. It runs in level 1, beside <code>pack</code> and <code>invoice</code>. If a step of a level fails for good, no later level starts, and the run fails.</p>
+<h2 id="next-steps">Next steps <a class="anchor" href="#next-steps">#</a></h2>
+<ul><li><a href="recipe-passing-data.html">Recipe: passing data</a>: inputs, and one step's result in the next step's config.</li><li><a href="../concepts.html#dag-levels">DAG levels</a>: how the server builds the levels.</li><li><a href="../workflows.html#templates">Workflow files</a>: the templates, such as <code>{{steps.pack.slept}}</code>.</li></ul>
+<footer>superflowd 1.0.0-dev documentation.</footer></main></div></body></html>

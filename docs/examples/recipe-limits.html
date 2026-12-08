@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="dark"><title>Deadlines and budgets - superflowd</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><div class="wrap"><div class="mbar"><a class="brand" href="../../" title="Home">superflowd</a>
+<a class="jump" href="#site-nav">All pages &#8595;</a></div><nav id="site-nav" aria-label="Documentation"><a class="brand" href="../../" title="Home">superflowd</a><div class="ver">1.0.0-dev</div><h4>Start here</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../glossary.html">Glossary</a></li></ul><h4>Quickstarts</h4><ul><li><a href="../quickstart/ubuntu.html">Ubuntu</a></li><li><a href="../quickstart/macos.html">macOS</a></li><li><a href="../quickstart/kubernetes.html">Kubernetes</a></li><li><a href="../quickstart/containers.html">Docker / Podman</a></li></ul><h4>Build</h4><ul><li><a href="../workflows.html">Workflow files</a></li><li><a href="../workers.html">Add a worker</a></li><li><a href="../resumable-steps.html">Resumable steps</a></li><li><a href="../control-plane.html">Child runs and messages</a></li><li><a href="../chaos.html">Chaos dry run</a></li></ul><h4>SDKs</h4><ul><li><a href="../sdk/python.html">Python</a></li><li><a href="../sdk/java.html">Java</a></li><li><a href="../sdk/go.html">Go</a></li><li><a href="../sdk/rust.html">Rust</a></li><li><a href="../worker-protocol.html">Without an SDK</a></li></ul><h4>Workflow Recipes</h4><ul><li class="layer">Simple</li><li><a href="../examples/recipe-one-step.html">One step</a></li><li><a href="../examples/recipe-parallel.html">Steps in parallel</a></li><li><a href="../examples/recipe-passing-data.html">Passing data</a></li><li><a href="../examples/recipe-failures.html">When a step fails</a></li><li><a href="../examples/recipe-approval.html">Waiting for a person</a></li><li><a href="../examples/recipe-each-item.html">One child run per item</a></li><li><a href="../examples/recipe-right-worker.html">The right worker</a></li><li><a class="here" href="../examples/recipe-limits.html">Deadlines and budgets</a></li><li><a href="../examples/ci-pipeline.html">A CI pipeline</a></li><li><a href="../examples/resumable-files.html">A resumable file import</a></li><li><a href="../examples/sales-analysis.html">A sales analysis</a></li><li class="layer">Advanced</li><li><a href="../examples/store-order.html">A shop&#x27;s order over UCP</a></li><li><a href="../examples/ci-buildbarn.html">CI with Buildbarn</a></li><li><a href="../examples/llm-training.html">Distributed training</a></li><li><a href="../examples/agent-swarm.html">An agent swarm</a></li><li><a href="../examples/ai-sdlc.html">AI software delivery</a></li></ul><h4>Install</h4><ul><li><a href="../install/ubuntu.html">Ubuntu (.deb)</a></li><li><a href="../install/macos.html">macOS (Homebrew)</a></li><li><a href="../install/kubernetes.html">Kubernetes (Helm)</a></li><li><a href="../install/containers.html">Docker / Podman</a></li><li><a href="../install/tarball.html">Tarball</a></li></ul><h4>Operate</h4><ul><li><a href="../operations.html">Operations</a></li><li><a href="../security.html">Security</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../platforms.html">Platform notes</a></li></ul><h4>Reference</h4><ul><li><a href="../configuration.html">Configuration</a></li><li><a href="../settings.html">Settings</a></li><li><a href="../api.html">HTTP API</a></li><li><a href="../cli.html">CLI</a></li></ul><h4>Design</h4><ul><li><a href="../verification.html">Verified claims</a></li><li><a href="../children-and-deadlines.html">Specification: child runs, deadlines, streams</a></li></ul><h4>Code</h4><ul><li><a href="../classes/server.html">The server</a></li><li><a href="../classes/queue.html">The task queue</a></li><li><a href="../classes/superflowd-sdk.html">The superflowd SDK</a></li><li><a href="../classes/sdk-java.html">The Java SDK</a></li></ul><h4>About</h4><ul><li><a href="../temporal.html">Compared with Temporal</a></li><li><a href="../building.html">Building from source</a></li><li><a href="../release-notes.html">Release notes</a></li><li><a href="../license.html">Licence</a></li></ul></nav><main><h1 id="recipe-deadlines-and-budgets">Recipe: deadlines and budgets <a class="anchor" href="#recipe-deadlines-and-budgets">#</a></h1><div class="toc">On this page<ul><li><a href="#the-workflow">The workflow</a></li><li><a href="#the-workers-step">The worker's step</a></li><li><a href="#run-it">Run it</a></li><li><a href="#try-this">Try this</a></li><li><a href="#next-steps">Next steps</a></li></ul></div>
+<p>This recipe puts limits on a run. A step gets a time limit for each attempt, the whole run gets a deadline, and the run gets a budget of model tokens. A run that passes its budget is cancelled.</p>
+<p>It needs the recipes' worker, as <a href="recipe-one-step.html#set-up-the-recipes">Recipe: one step</a> sets it up.</p>
+<h2 id="the-workflow">The workflow <a class="anchor" href="#the-workflow">#</a></h2>
+<p>This is <code>examples/recipes/workflows/recipe-limits.json</code>:</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;recipe-limits&quot;,
+  &quot;description&quot;: &quot;A run with a deadline and a token budget, and a step with a time limit&quot;,
+  &quot;timeoutMinutes&quot;: 10,
+  &quot;budget&quot;: { &quot;tokens&quot;: 1000 },
+  &quot;defaults&quot;: { &quot;calls&quot;: &quot;2&quot;, &quot;publishSeconds&quot;: &quot;1&quot; },
+  &quot;inputs&quot;: {
+    &quot;calls&quot;:          { &quot;type&quot;: &quot;number&quot; },
+    &quot;publishSeconds&quot;: { &quot;type&quot;: &quot;number&quot; }
+  },
+  &quot;activities&quot;: [
+    { &quot;id&quot;: &quot;summarize&quot;, &quot;type&quot;: &quot;com.example.recipes.summarize&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 120,
+      &quot;config&quot;: { &quot;calls&quot;: &quot;{{input.calls}}&quot; } },
+    { &quot;id&quot;: &quot;publish&quot;, &quot;type&quot;: &quot;builtin.sleep&quot;, &quot;dependsOn&quot;: [&quot;summarize&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;,
+      &quot;timeoutSeconds&quot;: 5, &quot;retry&quot;: { &quot;attempts&quot;: 1 },
+      &quot;config&quot;: { &quot;seconds&quot;: &quot;{{input.publishSeconds}}&quot; } }
+  ]
+}</code></pre>
+<div class="table"><table><thead><tr><th>Field</th><th>Where</th><th>What it limits</th></tr></thead><tbody><tr><td><code>timeoutMinutes</code></td><td>top level</td><td>The run's deadline: 10 minutes from its start. Once it passes, no attempt starts, and the run fails.</td></tr><tr><td><code>budget</code></td><td>top level</td><td>What the run, and every run below it, may use: 1000 tokens, as its steps report them.</td></tr><tr><td><code>timeoutSeconds</code></td><td>on a step</td><td>The longest one attempt of the step may run. <code>publish</code> stands in for slow work and gets 5 s.</td></tr></tbody></table></div>
+<p>Both time limits have defaults in the settings: <code>runs.timeout</code> for the run, <code>steps.timeout</code> for a step.</p>
+<h2 id="the-workers-step">The worker's step <a class="anchor" href="#the-workers-step">#</a></h2>
+<p><code>summarize</code> stands in for a step that calls a model. After each call, it reports the tokens the call used with <code>ctx.usage</code>:</p>
+<pre><code class="language-python">@app.activity(&quot;summarize&quot;, description=&quot;Calls a model a few times, and reports the tokens each call used&quot;)
+async def summarize(inp: SummarizeIn, ctx: Ctx) -&gt; SummarizeOut:
+    n = 0
+    while n &lt; inp.calls:
+        await ctx.check_cancelled()
+        await asyncio.sleep(0.5)                       # stands in for one model call
+        n += 1
+        used = await ctx.usage(input_tokens=200, output_tokens=100)
+        ctx.progress(f&quot;call {n}: {used[&#x27;usage&#x27;][&#x27;inputTokens&#x27;] + used[&#x27;usage&#x27;][&#x27;outputTokens&#x27;]} tokens so far&quot;)
+        if used[&quot;over&quot;]:                               # the run is over its budget, and is cancelled: call no more
+            break
+    return SummarizeOut(summary=f&quot;summary after {n} calls&quot;)</code></pre>
+<p>The answer's <code>over</code> is true once the report has passed a budget, and the server cancels the run. The step then stops calling the model.</p>
+<h2 id="run-it">Run it <a class="anchor" href="#run-it">#</a></h2>
+<p>Start a run within every limit, then ask what it used:</p>
+<pre><code class="language-sh">sudo superflowctl start recipe-limits --wait
+sudo superflowctl usage &lt;id&gt;</code></pre>
+<p>The run completes, and its two calls used 600 of its 1000 tokens:</p>
+<pre><code class="language-text">this run:      600 tokens (400 in, 200 out), cost 0.0000, 2 call(s)
+with its tree: 600 tokens (400 in, 200 out), cost 0.0000, 2 call(s)
+budget:        1000 tokens</code></pre>
+<p>Now ask for 8 calls. The fourth takes the run to 1200 tokens, and the run is cancelled. <code>superflowctl</code> exits with status 3:</p>
+<pre><code class="language-sh">sudo superflowctl start recipe-limits --input calls=8 --wait</code></pre>
+<pre><code class="language-text">   9 18:37:49.439  activity_progress    summarize  call 3: 900 tokens so far
+  10 18:37:49.439  activity_progress    summarize  call 4: 1200 tokens so far
+  11 18:37:49.440  activity_completed   summarize  completed {&quot;node&quot;:&quot;node-r&quot;,&quot;summary&quot;:&quot;summary after 4 calls&quot;}
+  12 18:37:49.441  cancel_requested     cancel requested by budget exceeded: 1200 tokens used of 1000
+  13 18:37:49.443  batch_completed      batch 0 completed
+  14 18:37:49.444  execution_cancelled  CANCELLED: cancelled by budget exceeded: 1200 tokens used of 1000</code></pre>
+<p>Last, make <code>publish</code> take 10 s, past its limit of 5 s. Its one attempt times out, and the run fails:</p>
+<pre><code class="language-sh">sudo superflowctl start recipe-limits --input publishSeconds=10 --wait</code></pre>
+<pre><code class="language-text">  12 18:37:50.525  activity_requested   publish  attempt 1
+  13 18:37:51.567  activity_progress    publish  sleeping, 8 s left
+  ...
+  17 18:37:55.525  activity_failed      publish  attempt 1 failed (no more attempts): timed out: it ran past its limit of 5 s
+  18 18:37:55.528  execution_failed     FAILED: activity &#x27;builtin.sleep:publish&#x27; failed: timed out: it ran past its limit of 5 s</code></pre>
+<h2 id="try-this">Try this <a class="anchor" href="#try-this">#</a></h2>
+<p>Remove <code>&quot;retry&quot;: {&quot;attempts&quot;: 1}</code> from <code>publish</code>, and restart the server. An attempt that times out is retried when the step is idempotent, so <code>publish</code> now times out 3 times before the run fails. Each attempt counts against the run's deadline.</p>
+<h2 id="next-steps">Next steps <a class="anchor" href="#next-steps">#</a></h2>
+<ul><li><a href="../workflows.html#limits">Workflow files</a>: <code>timeoutSeconds</code> and <code>timeoutMinutes</code>, and what happens when each passes.</li><li><a href="../control-plane.html#8-usage-and-budgets">Usage and budgets</a>: how usage is counted over a tree of runs.</li><li><a href="../concepts.html#deadlines">Deadlines</a>: the run's deadline, each attempt's limit, and the backstop.</li><li><a href="ci-pipeline.html">A CI pipeline</a>: the next simple recipe, which puts these ideas together in one workflow.</li></ul>
+<footer>superflowd 1.0.0-dev documentation.</footer></main></div></body></html>
