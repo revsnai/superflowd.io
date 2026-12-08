@@ -2,81 +2,108 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="color-scheme" content="dark"><title>A shop&#x27;s order - superflowd</title>
+<meta name="color-scheme" content="dark"><title>A shop&#x27;s order over UCP - superflowd</title>
 <link rel="stylesheet" href="../assets/style.css"></head>
 <body><div class="wrap"><div class="mbar"><a class="brand" href="../../" title="Home">superflowd</a>
-<a class="jump" href="#site-nav">All pages &#8595;</a></div><nav id="site-nav" aria-label="Documentation"><a class="brand" href="../../" title="Home">superflowd</a><div class="ver">1.0.0-dev</div><h4>Start here</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../glossary.html">Glossary</a></li></ul><h4>Quickstarts</h4><ul><li><a href="../quickstart/ubuntu.html">Ubuntu</a></li><li><a href="../quickstart/macos.html">macOS</a></li><li><a href="../quickstart/kubernetes.html">Kubernetes</a></li><li><a href="../quickstart/containers.html">Docker / Podman</a></li></ul><h4>Build</h4><ul><li><a href="../workflows.html">Workflow files</a></li><li><a href="../workers.html">Add a worker</a></li><li><a href="../resumable-steps.html">Resumable steps</a></li><li><a href="../control-plane.html">Child runs and messages</a></li><li><a href="../chaos.html">Chaos dry run</a></li></ul><h4>SDKs</h4><ul><li><a href="../sdk/python.html">Python</a></li><li><a href="../sdk/java.html">Java</a></li><li><a href="../sdk/go.html">Go</a></li><li><a href="../sdk/rust.html">Rust</a></li><li><a href="../worker-protocol.html">Without an SDK</a></li></ul><h4>Examples</h4><ul><li><a class="here" href="../examples/store-order.html">A shop&#x27;s order</a></li><li><a href="../examples/ci-pipeline.html">A CI pipeline</a></li><li><a href="../examples/ci-buildbarn.html">CI with Buildbarn</a></li><li><a href="../examples/llm-training.html">Distributed training</a></li><li><a href="../examples/agent-swarm.html">An agent swarm</a></li><li><a href="../examples/ai-sdlc.html">AI software delivery</a></li><li><a href="../examples/resumable-files.html">A resumable file import</a></li><li><a href="../examples/sales-analysis.html">A sales analysis</a></li></ul><h4>Install</h4><ul><li><a href="../install/ubuntu.html">Ubuntu (.deb)</a></li><li><a href="../install/macos.html">macOS (Homebrew)</a></li><li><a href="../install/kubernetes.html">Kubernetes (Helm)</a></li><li><a href="../install/containers.html">Docker / Podman</a></li><li><a href="../install/tarball.html">Tarball</a></li></ul><h4>Operate</h4><ul><li><a href="../operations.html">Operations</a></li><li><a href="../security.html">Security</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../platforms.html">Platform notes</a></li></ul><h4>Reference</h4><ul><li><a href="../configuration.html">Configuration</a></li><li><a href="../settings.html">Settings</a></li><li><a href="../api.html">HTTP API</a></li><li><a href="../cli.html">CLI</a></li></ul><h4>Design</h4><ul><li><a href="../verification.html">Verified claims</a></li><li><a href="../children-and-deadlines.html">Specification: child runs, deadlines, streams</a></li></ul><h4>Code</h4><ul><li><a href="../classes/server.html">The server</a></li><li><a href="../classes/queue.html">The task queue</a></li><li><a href="../classes/superflowd-sdk.html">The superflowd SDK</a></li><li><a href="../classes/sdk-java.html">The Java SDK</a></li></ul><h4>About</h4><ul><li><a href="../temporal.html">Compared with Temporal</a></li><li><a href="../building.html">Building from source</a></li><li><a href="../release-notes.html">Release notes</a></li><li><a href="../license.html">Licence</a></li></ul></nav><main><h1 id="example-a-shops-order-in-four-languages">Example: a shop's order, in four languages <a class="anchor" href="#example-a-shops-order-in-four-languages">#</a></h1><div class="toc">On this page<ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#how-the-order-flows">How the order flows</a></li><li><a href="#the-workflow-file">The workflow file</a></li><li><a href="#the-java-worker-storestepsjava">The Java worker: StoreSteps.java</a></li><li><a href="#build-and-start-the-java-worker">Build and start the Java worker</a></li><li><a href="#run-an-order">Run an order</a></li><li><a href="#the-same-steps-in-python-go-and-rust">The same steps in Python, Go and Rust</a></li><li><a href="#the-four-sdks-side-by-side">The four SDKs, side by side</a></li><li><a href="#two-more-ways-to-write-the-java-worker">Two more ways to write the Java worker</a></li><li><a href="#what-happens-when-things-fail">What happens when things fail</a></li><li><a href="#what-to-take-from-it">What to take from it</a></li><li><a href="#next-steps">Next steps</a></li></ul></div>
-<p>This example takes an online shop's order from the cart to the parcel. The stock is reserved, the card is charged once, each line is picked, and the parcel is shipped. Start here if you want to see a complete workflow and its worker, every step written out, before you write your own.</p>
+<a class="jump" href="#site-nav">All pages &#8595;</a></div><nav id="site-nav" aria-label="Documentation"><a class="brand" href="../../" title="Home">superflowd</a><div class="ver">1.0.0-dev</div><h4>Start here</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../glossary.html">Glossary</a></li></ul><h4>Quickstarts</h4><ul><li><a href="../quickstart/ubuntu.html">Ubuntu</a></li><li><a href="../quickstart/macos.html">macOS</a></li><li><a href="../quickstart/kubernetes.html">Kubernetes</a></li><li><a href="../quickstart/containers.html">Docker / Podman</a></li></ul><h4>Build</h4><ul><li><a href="../workflows.html">Workflow files</a></li><li><a href="../workers.html">Add a worker</a></li><li><a href="../resumable-steps.html">Resumable steps</a></li><li><a href="../control-plane.html">Child runs and messages</a></li><li><a href="../chaos.html">Chaos dry run</a></li></ul><h4>SDKs</h4><ul><li><a href="../sdk/python.html">Python</a></li><li><a href="../sdk/java.html">Java</a></li><li><a href="../sdk/go.html">Go</a></li><li><a href="../sdk/rust.html">Rust</a></li><li><a href="../worker-protocol.html">Without an SDK</a></li></ul><h4>Examples</h4><ul><li><a class="here" href="../examples/store-order.html">A shop&#x27;s order over UCP</a></li><li><a href="../examples/ci-pipeline.html">A CI pipeline</a></li><li><a href="../examples/ci-buildbarn.html">CI with Buildbarn</a></li><li><a href="../examples/llm-training.html">Distributed training</a></li><li><a href="../examples/agent-swarm.html">An agent swarm</a></li><li><a href="../examples/ai-sdlc.html">AI software delivery</a></li><li><a href="../examples/resumable-files.html">A resumable file import</a></li><li><a href="../examples/sales-analysis.html">A sales analysis</a></li></ul><h4>Install</h4><ul><li><a href="../install/ubuntu.html">Ubuntu (.deb)</a></li><li><a href="../install/macos.html">macOS (Homebrew)</a></li><li><a href="../install/kubernetes.html">Kubernetes (Helm)</a></li><li><a href="../install/containers.html">Docker / Podman</a></li><li><a href="../install/tarball.html">Tarball</a></li></ul><h4>Operate</h4><ul><li><a href="../operations.html">Operations</a></li><li><a href="../security.html">Security</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../platforms.html">Platform notes</a></li></ul><h4>Reference</h4><ul><li><a href="../configuration.html">Configuration</a></li><li><a href="../settings.html">Settings</a></li><li><a href="../api.html">HTTP API</a></li><li><a href="../cli.html">CLI</a></li></ul><h4>Design</h4><ul><li><a href="../verification.html">Verified claims</a></li><li><a href="../children-and-deadlines.html">Specification: child runs, deadlines, streams</a></li></ul><h4>Code</h4><ul><li><a href="../classes/server.html">The server</a></li><li><a href="../classes/queue.html">The task queue</a></li><li><a href="../classes/superflowd-sdk.html">The superflowd SDK</a></li><li><a href="../classes/sdk-java.html">The Java SDK</a></li></ul><h4>About</h4><ul><li><a href="../temporal.html">Compared with Temporal</a></li><li><a href="../building.html">Building from source</a></li><li><a href="../release-notes.html">Release notes</a></li><li><a href="../license.html">Licence</a></li></ul></nav><main><h1 id="example-a-shops-order-over-ucp-in-four-languages">Example: a shop's order over UCP, in four languages <a class="anchor" href="#example-a-shops-order-over-ucp-in-four-languages">#</a></h1><div class="toc">On this page<ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#where-ucp-ends-and-superflowd-begins">Where UCP ends and superflowd begins</a></li><li><a href="#how-the-order-flows">How the order flows</a></li><li><a href="#the-workflow-file">The workflow file</a></li><li><a href="#the-ucp-objects">The UCP objects</a></li><li><a href="#the-java-worker-storestepsjava">The Java worker: StoreSteps.java</a></li><li><a href="#build-and-start-the-java-worker">Build and start the Java worker</a></li><li><a href="#run-an-order">Run an order</a></li><li><a href="#the-shops-ucp-endpoint">The shop's UCP endpoint</a></li><li><a href="#ucp-conformance">UCP conformance</a></li><li><a href="#the-same-steps-in-python-go-and-rust">The same steps in Python, Go and Rust</a></li><li><a href="#the-four-sdks-side-by-side">The four SDKs, side by side</a></li><li><a href="#two-more-ways-to-write-the-java-worker">Two more ways to write the Java worker</a></li><li><a href="#what-happens-when-things-fail">What happens when things fail</a></li><li><a href="#what-to-take-from-it">What to take from it</a></li><li><a href="#next-steps">Next steps</a></li></ul></div>
+<p>This example is an online shop's back end for an order placed through the Universal Commerce Protocol (UCP). An AI shopping agent, or another UCP platform, checks out with the shop. superflowd then runs the order behind that checkout: it holds the stock, charges the card once, creates the order, ships it and tells the platform. Start here if you want to see a complete workflow and its worker, every step written out, before you write your own.</p>
+<p><a href="https://ucp.dev/2026-08-25/specification/overview/">UCP</a> is an open protocol for agents and platforms that buy from businesses. It defines how a business publishes what it supports, how a checkout session runs, and the shape of an order and its events. The example speaks UCP version 2026-08-25. Every UCP object it takes or makes is checked against UCP's published JSON schemas (<a href="#ucp-conformance">UCP conformance</a> says what is covered and what is not).</p>
 <p>The steps are written in Java first, then in Python, Go and Rust. Unlike the <a href="ci-pipeline.html">CI pipeline</a>, <a href="llm-training.html">training</a> and <a href="agent-swarm.html">swarm</a> examples, this one is whole and runs as it stands. The workflow file and the sources are <code>examples/store</code> in the packages. <code>scripts/test-store.sh</code> runs them on a real server with each language's worker, and the listing under <a href="#run-an-order">Run an order</a> is from the Java run.</p>
 <p>What it shows:</p>
-<ul><li>the same seven steps in Java, Python, Go and Rust, for one workflow file;</li><li>typed inputs and results;</li><li>rules on a step's input;</li><li>parallel levels;</li><li><code>forEach</code>, which runs one step once for each line;</li><li>one key for a step, so that a payment is taken once;</li><li>a cancel heard inside a running step.</li></ul>
+<ul><li>a UCP checkout as a workflow's input, and UCP objects as its results: the Order and its signed webhooks;</li><li>the same eight steps in Java, Python, Go and Rust, for one workflow file;</li><li>typed inputs and results, and rules on a step's input;</li><li>a malformed checkout refused before anything is charged;</li><li>parallel levels;</li><li><code>forEach</code>, which runs one step once for each line;</li><li>one key for a step, so that a payment is taken once;</li><li>a cancel heard inside a running step.</li></ul>
 <h2 id="before-you-start">Before you start <a class="anchor" href="#before-you-start">#</a></h2>
 <p>You need:</p>
-<ul><li><strong>A superflowd server from the Ubuntu package,</strong> running on this machine, as <a href="../quickstart/ubuntu.html">Quickstart: Ubuntu</a> sets it up. The commands use the package's paths (<code>/usr/share/superflowd</code>, <code>/usr/lib/superflowd</code>, <code>/etc/superflowd</code>) and the address workers poll, <code>https://127.0.0.1:7443</code>.</li><li><strong>For the Java worker,</strong> <code>javac</code> from a Java 26 JDK. The package brings a Java runtime, not a compiler. If you have no JDK, use the jar the packages carry.</li><li><strong>For the other workers,</strong> Python 3, Go, or Rust with Cargo, for the language you choose.</li></ul>
+<ul><li><strong>A superflowd server from the Ubuntu package,</strong> running on this machine, as <a href="../quickstart/ubuntu.html">Quickstart: Ubuntu</a> sets it up. The commands use the package's paths (<code>/usr/share/superflowd</code>, <code>/usr/lib/superflowd</code>, <code>/etc/superflowd</code>) and the address workers poll, <code>https://127.0.0.1:7443</code>.</li><li><strong>For the Java worker,</strong> <code>javac</code> from a Java 26 JDK. The package brings a Java runtime, not a compiler. If you have no JDK, use the jar the packages carry.</li><li><strong>For the other workers,</strong> Python 3, Go, or Rust with Cargo, for the language you choose.</li><li><strong>For the shop's UCP endpoint,</strong> Python 3 with the packages in <code>examples/store/python/requirements.txt</code>: <code>jsonschema</code>, and <code>cryptography</code> for the signatures.</li></ul>
+<h2 id="where-ucp-ends-and-superflowd-begins">Where UCP ends and superflowd begins <a class="anchor" href="#where-ucp-ends-and-superflowd-begins">#</a></h2>
+<p>A UCP checkout has two halves. The first half is a conversation: the platform creates a checkout session, updates it with the buyer's address and shipping choice, and completes it with a payment token. The second half is the work behind the order, which has to finish even when a server stops on the way.</p>
+<p>The example splits them in the same place:</p>
+<pre><code class="language-text">AI shopping agent (UCP platform)          the shop&#x27;s UCP endpoint                 superflowd
+--------------------------------          -----------------------                 -----
+GET /.well-known/ucp              ----&gt;   the shop&#x27;s profile
+POST /checkout-sessions           ----&gt;   prices the cart: ready_for_complete
+POST /checkout-sessions/{id}/complete
+     (payment token)              ----&gt;   starts store-order ------------------&gt;  accept
+                                  &lt;----   complete_in_progress                    reserve, quote
+GET /checkout-sessions/{id}       ----&gt;   asks superflowd for the order                charge (once)
+                                  &lt;----   completed, with the order&#x27;s id          order
+                                                                                  pick, ship
+the platform&#x27;s webhook URL        &lt;------------------------------------------    notify: signed Order events</code></pre>
+<ul><li><strong>The endpoint is the shop's web tier.</strong> It answers the platform at once and keeps no work of its own. It is <code>examples/store/python/ucp_server.py</code>, written once, in Python (<a href="#the-shops-ucp-endpoint">The shop's UCP endpoint</a>).</li><li><strong>The workflow is the order.</strong> UCP lets a business answer Complete Checkout with <code>complete_in_progress</code> and finish the order later. The workflow is that later. It is the same in every language: the Java, Python, Go and Rust workers each implement its eight steps.</li><li><strong>The results are UCP objects.</strong> The workflow creates the UCP Order, records the shipment on it, and signs the order webhooks that tell the platform.</li></ul>
 <h2 id="how-the-order-flows">How the order flows <a class="anchor" href="#how-the-order-flows">#</a></h2>
-<p>The workflow has seven steps in six levels. A level is the set of steps whose dependencies have all completed. Its steps run in parallel, and the next level starts when all of them have completed (see the <a href="../glossary.html">Glossary</a>):</p>
-<pre><code class="language-text">level 0                cart
+<p>The workflow has eight steps in seven levels. A level is the set of steps whose dependencies have all completed. Its steps run in parallel, and the next level starts when all of them have completed (see the <a href="../glossary.html">Glossary</a>):</p>
+<pre><code class="language-text">level 0               accept               checks the UCP checkout
                      /      \
 level 1        reserve      quote          in parallel
                      \      /
 level 2               charge               once, by its key
                         |
-level 3                pick                forEach: once for each line
+level 3               order                the UCP Order
                         |
-level 4                ship
+level 4                pick                forEach: once for each line
                         |
-level 5              confirm</code></pre>
-<div class="table"><table><thead><tr><th>Step</th><th>Level</th><th>What it does</th></tr></thead><tbody><tr><td><code>cart</code></td><td>0</td><td>Reads the order's items and prices them.</td></tr><tr><td><code>reserve</code></td><td>1</td><td>Holds the stock of every line, once.</td></tr><tr><td><code>quote</code></td><td>1</td><td>Works out shipping and tax for the country the order goes to.</td></tr><tr><td><code>charge</code></td><td>2</td><td>Takes the payment once, by its key, however often it is asked.</td></tr><tr><td><code>pick</code></td><td>3</td><td>Picks one line from its shelf. <code>forEach</code> runs it once for each line.</td></tr><tr><td><code>ship</code></td><td>4</td><td>Books the parcel with the carrier, once.</td></tr><tr><td><code>confirm</code></td><td>5</td><td>Writes the confirmation for the customer.</td></tr></tbody></table></div>
-<p>One worker serves all seven steps. Its namespace is <code>com.example.store</code>, so the type of <code>cart</code> is <code>com.example.store.cart</code>.</p>
+level 5                ship                the Order, shipped
+                        |
+level 6               notify               signed UCP webhooks</code></pre>
+<div class="table"><table><thead><tr><th>Step</th><th>Level</th><th>What it does</th></tr></thead><tbody><tr><td><code>accept</code></td><td>0</td><td>Checks the completed UCP checkout and its payment. A checkout the shop would not charge for is refused here.</td></tr><tr><td><code>reserve</code></td><td>1</td><td>Holds the stock of every line, once.</td></tr><tr><td><code>quote</code></td><td>1</td><td>Works out the shop's own totals (shipping and tax for the country) and checks them against the checkout's.</td></tr><tr><td><code>charge</code></td><td>2</td><td>Charges the payment token once, by its key, however often it is asked.</td></tr><tr><td><code>order</code></td><td>3</td><td>Creates the UCP Order: every line <code>processing</code>, one parcel expected.</td></tr><tr><td><code>pick</code></td><td>4</td><td>Picks one line from its shelf. <code>forEach</code> runs it once for each line.</td></tr><tr><td><code>ship</code></td><td>5</td><td>Books the parcel with the carrier, once, and records a <code>shipped</code> event on the Order.</td></tr><tr><td><code>notify</code></td><td>6</td><td>Signs the two order webhooks (the order created, then shipped) and writes the buyer's email.</td></tr></tbody></table></div>
+<p>One worker serves all eight steps. Its namespace is <code>com.example.store</code>, so the type of <code>accept</code> is <code>com.example.store.accept</code>.</p>
 <h2 id="the-workflow-file">The workflow file <a class="anchor" href="#the-workflow-file">#</a></h2>
 <p>The workflow file is <code>examples/store/workflows/store-order.json</code>. It declares the run's inputs and their defaults, and gives each step its type, the steps it depends on, and its input (<code>config</code>), written as templates over the run's inputs and earlier steps' results:</p>
 <pre><code class="language-json">{
   &quot;id&quot;: &quot;store-order&quot;,
   &quot;name&quot;: &quot;Store order&quot;,
-  &quot;description&quot;: &quot;An online shop&#x27;s order, from cart to parcel&quot;,
-  &quot;defaults&quot;: { &quot;country&quot;: &quot;DE&quot;, &quot;card&quot;: &quot;tok_visa&quot;, &quot;email&quot;: &quot;customer@example.com&quot; },
+  &quot;description&quot;: &quot;A shop&#x27;s back end for a UCP checkout: from the completed checkout to the shipped order&quot;,
+  &quot;defaults&quot;: { &quot;webhook_url&quot;: &quot;https://platform.example/webhooks/ucp/orders&quot; },
   &quot;inputs&quot;: {
-    &quot;order&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 40 },
-    &quot;items&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 200 },
-    &quot;country&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 2 },
-    &quot;card&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 40 },
-    &quot;email&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 120 }
+    &quot;checkout&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 20000 },
+    &quot;payment&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 4000 },
+    &quot;webhook_url&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 300 }
   },
   &quot;timeoutMinutes&quot;: 15,
   &quot;activities&quot;: [
     {
-      &quot;id&quot;: &quot;cart&quot;,
-      &quot;type&quot;: &quot;com.example.store.cart&quot;,
-      &quot;config&quot;: { &quot;order&quot;: &quot;{{input.order}}&quot;, &quot;items&quot;: &quot;{{input.items}}&quot; },
+      &quot;id&quot;: &quot;accept&quot;,
+      &quot;type&quot;: &quot;com.example.store.accept&quot;,
+      &quot;config&quot;: { &quot;checkout&quot;: &quot;{{input.checkout}}&quot;, &quot;payment&quot;: &quot;{{input.payment}}&quot; },
       &quot;idempotency&quot;: &quot;idempotent&quot;
     },
     {
       &quot;id&quot;: &quot;reserve&quot;,
       &quot;type&quot;: &quot;com.example.store.reserve&quot;,
-      &quot;dependsOn&quot;: [&quot;cart&quot;],
-      &quot;config&quot;: { &quot;order&quot;: &quot;{{steps.cart.order}}&quot;, &quot;lines&quot;: &quot;{{steps.cart.lines}}&quot; },
+      &quot;dependsOn&quot;: [&quot;accept&quot;],
+      &quot;config&quot;: { &quot;checkout_id&quot;: &quot;{{steps.accept.checkout_id}}&quot;, &quot;lines&quot;: &quot;{{steps.accept.lines}}&quot; },
       &quot;idempotency&quot;: &quot;idempotent&quot;
     },
     {
       &quot;id&quot;: &quot;quote&quot;,
       &quot;type&quot;: &quot;com.example.store.quote&quot;,
-      &quot;dependsOn&quot;: [&quot;cart&quot;],
-      &quot;config&quot;: { &quot;subtotalMinor&quot;: &quot;{{steps.cart.subtotalMinor}}&quot;, &quot;country&quot;: &quot;{{input.country}}&quot; },
+      &quot;dependsOn&quot;: [&quot;accept&quot;],
+      &quot;config&quot;: { &quot;line_items&quot;: &quot;{{steps.accept.line_items}}&quot;, &quot;country&quot;: &quot;{{steps.accept.country}}&quot;,
+                  &quot;totals&quot;: &quot;{{steps.accept.totals}}&quot; },
       &quot;idempotency&quot;: &quot;idempotent&quot;
     },
     {
       &quot;id&quot;: &quot;charge&quot;,
       &quot;type&quot;: &quot;com.example.store.charge&quot;,
-      &quot;dependsOn&quot;: [&quot;cart&quot;, &quot;reserve&quot;, &quot;quote&quot;],
+      &quot;dependsOn&quot;: [&quot;accept&quot;, &quot;reserve&quot;, &quot;quote&quot;],
       &quot;timeoutSeconds&quot;: 30,
-      &quot;config&quot;: { &quot;order&quot;: &quot;{{steps.cart.order}}&quot;, &quot;reservation&quot;: &quot;{{steps.reserve.reservation}}&quot;,
-                  &quot;totalMinor&quot;: &quot;{{steps.quote.totalMinor}}&quot;, &quot;card&quot;: &quot;{{input.card}}&quot; },
+      &quot;config&quot;: { &quot;checkout_id&quot;: &quot;{{steps.accept.checkout_id}}&quot;, &quot;reservation&quot;: &quot;{{steps.reserve.reservation}}&quot;,
+                  &quot;amount&quot;: &quot;{{steps.quote.total}}&quot;, &quot;currency&quot;: &quot;{{steps.accept.currency}}&quot;,
+                  &quot;instrument&quot;: &quot;{{steps.accept.instrument}}&quot; },
+      &quot;idempotency&quot;: &quot;idempotent&quot;
+    },
+    {
+      &quot;id&quot;: &quot;order&quot;,
+      &quot;type&quot;: &quot;com.example.store.order&quot;,
+      &quot;dependsOn&quot;: [&quot;accept&quot;, &quot;quote&quot;, &quot;charge&quot;],
+      &quot;config&quot;: { &quot;checkout_id&quot;: &quot;{{steps.accept.checkout_id}}&quot;, &quot;line_items&quot;: &quot;{{steps.accept.line_items}}&quot;,
+                  &quot;destination&quot;: &quot;{{steps.accept.destination}}&quot;, &quot;service&quot;: &quot;{{steps.quote.service}}&quot;,
+                  &quot;totals&quot;: &quot;{{steps.quote.totals}}&quot;, &quot;payment&quot;: &quot;{{steps.charge.payment}}&quot; },
       &quot;idempotency&quot;: &quot;idempotent&quot;
     },
     {
       &quot;id&quot;: &quot;pick&quot;,
       &quot;type&quot;: &quot;com.example.store.pick&quot;,
-      &quot;dependsOn&quot;: [&quot;reserve&quot;, &quot;charge&quot;],
+      &quot;dependsOn&quot;: [&quot;reserve&quot;, &quot;order&quot;],
       &quot;forEach&quot;: &quot;{{steps.reserve.lines}}&quot;,
       &quot;timeoutSeconds&quot;: 120,
       &quot;config&quot;: { &quot;sku&quot;: &quot;{{item.sku}}&quot;, &quot;quantity&quot;: &quot;{{item.quantity}}&quot;,
@@ -86,26 +113,53 @@ level 5              confirm</code></pre>
     {
       &quot;id&quot;: &quot;ship&quot;,
       &quot;type&quot;: &quot;com.example.store.ship&quot;,
-      &quot;dependsOn&quot;: [&quot;cart&quot;, &quot;quote&quot;, &quot;pick&quot;],
-      &quot;config&quot;: { &quot;order&quot;: &quot;{{steps.cart.order}}&quot;, &quot;lines&quot;: &quot;{{steps.pick.count}}&quot;,
-                  &quot;service&quot;: &quot;{{steps.quote.service}}&quot; },
+      &quot;dependsOn&quot;: [&quot;order&quot;, &quot;pick&quot;],
+      &quot;config&quot;: { &quot;order&quot;: &quot;{{steps.order.order}}&quot;, &quot;parcels&quot;: &quot;{{steps.pick.count}}&quot; },
       &quot;idempotency&quot;: &quot;idempotent&quot;
     },
     {
-      &quot;id&quot;: &quot;confirm&quot;,
-      &quot;type&quot;: &quot;com.example.store.confirm&quot;,
-      &quot;dependsOn&quot;: [&quot;cart&quot;, &quot;quote&quot;, &quot;charge&quot;, &quot;ship&quot;],
-      &quot;config&quot;: { &quot;order&quot;: &quot;{{steps.cart.order}}&quot;, &quot;email&quot;: &quot;{{input.email}}&quot;,
-                  &quot;totalMinor&quot;: &quot;{{steps.quote.totalMinor}}&quot;, &quot;payment&quot;: &quot;{{steps.charge.payment}}&quot;,
-                  &quot;tracking&quot;: &quot;{{steps.ship.tracking}}&quot;, &quot;service&quot;: &quot;{{steps.ship.service}}&quot; },
+      &quot;id&quot;: &quot;notify&quot;,
+      &quot;type&quot;: &quot;com.example.store.notify&quot;,
+      &quot;dependsOn&quot;: [&quot;accept&quot;, &quot;order&quot;, &quot;ship&quot;],
+      &quot;config&quot;: { &quot;created&quot;: &quot;{{steps.order.order}}&quot;, &quot;shipped&quot;: &quot;{{steps.ship.order}}&quot;,
+                  &quot;email&quot;: &quot;{{steps.accept.email}}&quot;, &quot;webhook_url&quot;: &quot;{{input.webhook_url}}&quot; },
       &quot;idempotency&quot;: &quot;idempotent&quot;
     }
   ]
 }</code></pre>
-<p>Three things in it matter for the steps:</p>
-<ul><li><strong>A step lists every step it reads.</strong> <code>charge</code> reads <code>cart</code>, <code>reserve</code> and <code>quote</code>, so it names all three in <code>dependsOn</code>. The server refuses a file where a step reads a step it does not depend on.</li><li><strong>A value keeps its type.</strong> <code>&quot;lines&quot;: &quot;{{steps.cart.lines}}&quot;</code> is exactly one template, so the Java step gets a list, not text. The same goes for the numbers.</li><li><strong><code>forEach</code> runs <code>pick</code> once for each line.</strong> <code>{{item.sku}}</code> is a field of the line it is at. The step's result is <code>{items: [...], count}</code>, which <code>ship</code> reads.</li></ul>
+<p>Four things in it matter for the steps:</p>
+<ul><li><strong>The checkout comes in as JSON text.</strong> A run's inputs are strings, so <code>checkout</code> is the UCP checkout as JSON, and <code>payment</code> is the <code>payment</code> object of the Complete Checkout request. <code>accept</code> reads both.</li><li><strong>A step lists every step it reads.</strong> <code>charge</code> reads <code>accept</code>, <code>reserve</code> and <code>quote</code>, so it names all three in <code>dependsOn</code>. The server refuses a file where a step reads a step it does not depend on.</li><li><strong>A value keeps its type.</strong> <code>&quot;line_items&quot;: &quot;{{steps.accept.line_items}}&quot;</code> is exactly one template, so the step gets a list of UCP line items, not text. The same goes for the Order and the numbers.</li><li><strong><code>forEach</code> runs <code>pick</code> once for each line.</strong> <code>{{item.sku}}</code> is a field of the line it is at. The step's result is <code>{items: [...], count}</code>, which <code>ship</code> reads.</li></ul>
+<h2 id="the-ucp-objects">The UCP objects <a class="anchor" href="#the-ucp-objects">#</a></h2>
+<p>The steps take and give UCP's own shapes, with UCP's field names. Amounts are integers in the currency's minor unit, as UCP requires, so 63.21 EUR is <code>6321</code>.</p>
+<div class="table"><table><thead><tr><th>Object</th><th>Where</th><th>UCP schema</th></tr></thead><tbody><tr><td>The checkout, status <code>complete_in_progress</code></td><td>the input <code>checkout</code></td><td><code>shopping/checkout.json</code> with the fulfillment extension</td></tr><tr><td>The payment, a token from the payment handler</td><td>the input <code>payment</code></td><td><code>common/types/payment.json</code></td></tr><tr><td>Line items and totals</td><td>results of <code>accept</code> and <code>quote</code></td><td><code>shopping/types/line_item.json</code>, <code>common/types/totals.json</code></td></tr><tr><td>The Order, created</td><td><code>{{steps.order.order}}</code></td><td><code>shopping/order.json</code></td></tr><tr><td>The Order, shipped, with its fulfillment event</td><td><code>{{steps.ship.order}}</code></td><td><code>shopping/order.json</code></td></tr><tr><td>The order webhooks: a body, and its signed headers</td><td><code>{{steps.notify.webhooks}}</code></td><td>the body is <code>shopping/order.json</code></td></tr></tbody></table></div>
+<p>A recorded checkout and payment are <code>examples/store/ucp/fixtures/checkout.json</code> and <code>payment.json</code>. The Order the workflow made from them, once shipped, is <code>order-shipped.json</code> (trimmed here):</p>
+<pre><code class="language-text">{
+  &quot;ucp&quot;: {&quot;version&quot;: &quot;2026-08-25&quot;, &quot;capabilities&quot;: {&quot;dev.ucp.shopping.order&quot;: [{&quot;version&quot;: &quot;2026-08-25&quot;}]}},
+  &quot;id&quot;: &quot;ord_7d1f0c2a9e4b&quot;,
+  &quot;checkout_id&quot;: &quot;chk_7d1f0c2a9e4b&quot;,
+  &quot;permalink_url&quot;: &quot;https://shop.example/orders/ord_7d1f0c2a9e4b&quot;,
+  &quot;line_items&quot;: [
+    {&quot;id&quot;: &quot;li_1&quot;, &quot;item&quot;: {&quot;id&quot;: &quot;mug&quot;, &quot;title&quot;: &quot;Mug&quot;, &quot;price&quot;: 1200},
+     &quot;quantity&quot;: {&quot;original&quot;: 2, &quot;total&quot;: 2, &quot;fulfilled&quot;: 2}, &quot;totals&quot;: [...], &quot;status&quot;: &quot;fulfilled&quot;},
+    ...
+  ],
+  &quot;fulfillment&quot;: {
+    &quot;expectations&quot;: [{&quot;id&quot;: &quot;exp_1&quot;, &quot;method_type&quot;: &quot;shipping&quot;, &quot;destination&quot;: {...}, ...}],
+    &quot;events&quot;: [{&quot;id&quot;: &quot;evt_1&quot;, &quot;type&quot;: &quot;shipped&quot;, &quot;tracking_number&quot;: &quot;trk_0c4e1&quot;, ...}]
+  },
+  &quot;currency&quot;: &quot;EUR&quot;,
+  &quot;totals&quot;: [{&quot;type&quot;: &quot;subtotal&quot;, &quot;amount&quot;: 4900}, {&quot;type&quot;: &quot;fulfillment&quot;, &quot;display_text&quot;: &quot;Shipping&quot;, &quot;amount&quot;: 490},
+             {&quot;type&quot;: &quot;tax&quot;, &quot;display_text&quot;: &quot;VAT 19%&quot;, &quot;amount&quot;: 931}, {&quot;type&quot;: &quot;total&quot;, &quot;amount&quot;: 6321}]
+}</code></pre>
+<p>The webhooks follow UCP's Message Signatures. Each body is the whole Order. Its headers carry <code>Webhook-Id</code>, <code>Webhook-Timestamp</code>, <code>UCP-Agent</code> (the shop's profile), a <code>Content-Digest</code> (SHA-256 of the body), and two signatures over the request (RFC 9421) in <code>Signature-Input</code> and <code>Signature</code>, over the same components with the same <code>created</code>:</p>
+<ul><li><code>sig1</code>, ES256 (ECDSA on P-256 with SHA-256): the signature UCP requires, which every UCP platform checks.</li><li><code>sig2</code>, ML-DSA-65 (FIPS 204), a post-quantum signature: this example's own addition, beyond UCP. A platform that does not know it ignores it. "Beyond UCP", under UCP conformance below, says why it is there.</li></ul>
+<pre><code class="language-text">Signature-Input: sig1=(&quot;@method&quot; &quot;@authority&quot; &quot;@path&quot; &quot;ucp-agent&quot; &quot;content-digest&quot; &quot;content-type&quot;);created=1796724000;keyid=&quot;store-test-2026&quot;,
+                 sig2=(&quot;@method&quot; &quot;@authority&quot; &quot;@path&quot; &quot;ucp-agent&quot; &quot;content-digest&quot; &quot;content-type&quot;);created=1796724000;keyid=&quot;store-test-2026-ml-dsa-65&quot;
+Signature: sig1=:&lt;64 bytes, r||s, in base64&gt;:, sig2=:&lt;3309 bytes, in base64&gt;:</code></pre>
+<p>(Each header is one line; it is broken here to fit.) A platform finds each signature's key by its <code>keyid</code> among the public keys in the shop's profile.</p>
+<blockquote><p><strong>Warning:</strong> The example signs with test keys, <code>examples/store/ucp/test-signing-key.json</code> (ES256) and <code>test-signing-key-ml-dsa-65.json</code> (ML-DSA-65), which are public. Never use them, or any key kept in a repository, for a real shop. Keep private keys in a secret store and publish only their public parts in the profile.</p></blockquote>
 <h2 id="the-java-worker-storestepsjava">The Java worker: StoreSteps.java <a class="anchor" href="#the-java-worker-storestepsjava">#</a></h2>
-<p>One class is the whole worker. Each step is a small class with two records: what it takes, and what it gives back. The shop behind the steps (a catalogue, and what was already done) is made up and kept in memory.</p>
+<p>One class is the whole worker. Each step is a small class with what it takes and what it gives back. The UCP logic (the checks, the totals, the Order and the signatures) is <code>UcpShop</code>, in <code>examples/store/java-ucp</code>, which the three Java forms share. The shop behind the steps (a catalogue, and what was already done) is made up and kept in memory.</p>
 <p>The class is <code>examples/store/java/src/main/java/com/example/store/StoreSteps.java</code>:</p>
 <pre><code class="language-java">package com.example.store;
 
@@ -115,16 +169,23 @@ import com.example.platform.sdk.Field;
 import com.example.platform.sdk.SdkHandlerSet;
 import com.example.platform.sdk.Step;
 import com.example.platform.sdk.StepFailed;
+import com.example.store.ucp.UcpShop;
+import com.example.store.ucp.UcpShop.Accepted;
+import com.example.store.ucp.UcpShop.Created;
+import com.example.store.ucp.UcpShop.Notified;
+import com.example.store.ucp.UcpShop.Quoted;
+import com.example.store.ucp.UcpShop.Refused;
+import com.example.store.ucp.UcpShop.Shipped;
 
-import java.util.ArrayList;
+import java.time.Instant;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * An online shop&#x27;s order, as Java steps: the seven steps of the workflow store-order.
+ * An online shop&#x27;s back end for a UCP checkout, as Java steps: the eight steps of the workflow store-order. The input
+ * is a checkout completed through the Universal Commerce Protocol (UCP 2026-08-25); the results are UCP objects: the
+ * Order, and its signed order webhooks. The UCP logic is UcpShop (../java-ucp), shared by the three Java forms.
  * This one class is the whole worker. &quot;superflowd worker --jar&quot; finds it through META-INF/services.
  */
 public final class StoreSteps extends SdkHandlerSet {
@@ -136,26 +197,13 @@ public final class StoreSteps extends SdkHandlerSet {
 
     @Override
     protected List&lt;Step&lt;?, ?&gt;&gt; steps() {
-        return List.of(new Cart(), new Reserve(), new Quote(), new Charge(), new Pick(), new Ship(),
-                new Confirm());
+        return List.of(new Accept(), new Reserve(), new Quote(), new Charge(), new Order(), new Pick(), new Ship(),
+                new Notify());
     }
 
-    /** One line of an order. A result is JSON: later steps read these as {{steps.cart.lines}}. */
-    public record Line(String sku, String name, int quantity, long unitMinor, long totalMinor) {
-    }
+    // ------------------------------- what the shop has done: made up, in this worker&#x27;s memory
 
-    // ------------------------------- the shop behind the steps: made up, in this worker&#x27;s memory
-
-    record Product(String name, long priceMinor, String shelf) {
-    }
-
-    static final Map&lt;String, Product&gt; CATALOGUE = Map.of(
-            &quot;mug&quot;, new Product(&quot;Mug&quot;, 1200, &quot;A-01&quot;),
-            &quot;tee&quot;, new Product(&quot;T-shirt&quot;, 2500, &quot;B-07&quot;),
-            &quot;poster&quot;, new Product(&quot;Poster&quot;, 900, &quot;C-11&quot;),
-            &quot;piano&quot;, new Product(&quot;Piano&quot;, 420_000, &quot;Z-99&quot;));
-
-    /** What the warehouse, the payment provider and the carrier have done, by the key they got. */
+    /** What the warehouse, the payment processor and the carrier have done, by the key they got. */
     private static final Map&lt;String, String&gt; DONE = new ConcurrentHashMap&lt;&gt;();
 
     /** The running step&#x27;s key. Every attempt has the same one, so a retry is the same request. */
@@ -169,80 +217,69 @@ public final class StoreSteps extends SdkHandlerSet {
                 k -&gt; prefix + String.format(&quot;%05x&quot;, k.hashCode() &amp; 0xfffff));
     }
 
-    static String money(long minor) {
-        return String.format(Locale.ROOT, &quot;%d.%02d EUR&quot;, minor / 100, minor % 100);
+    /** A checkout the shop does not accept: said, and not tried again. */
+    static StepFailed refused(Refused e) {
+        return new StepFailed(&quot;input&quot;, &quot;refused: &quot; + e.getMessage());
     }
 
     // ------------------------------------------------------------------------------------ steps
 
-    @Activity(name = &quot;cart&quot;, description = &quot;Reads the order&#x27;s items and prices them&quot;)
-    public static final class Cart implements Step&lt;Cart.In, Cart.Out&gt; {
+    @Activity(name = &quot;accept&quot;, description = &quot;Checks the completed UCP checkout and its payment before anything is done&quot;)
+    public static final class Accept implements Step&lt;Accept.In, Accepted&gt; {
 
         /** The input. superflowd checks it against these rules before run() is called. */
         public record In(
-                @Field(maxLength = 40) String order,
-                @Field(maxLength = 200, pattern = &quot;^[a-z]+:[0-9]{1,3}(,[a-z]+:[0-9]{1,3})*$&quot;,
-                        description = &quot;what was bought, as mug:2,tee:1&quot;) String items) {
-        }
-
-        public record Out(String order, List&lt;Line&gt; lines, long subtotalMinor) {
+                @Field(maxLength = 20000, description = &quot;the UCP checkout, as JSON, status complete_in_progress&quot;)
+                String checkout,
+                @Field(maxLength = 4000, description = &quot;the payment of Complete Checkout, as JSON&quot;) String payment) {
         }
 
         @Override
-        public Out run(In in, Ctx ctx) {
-            List&lt;Line&gt; lines = new ArrayList&lt;&gt;();
-            for (String item : in.items().split(&quot;,&quot;)) {
-                String sku = item.substring(0, item.indexOf(&#x27;:&#x27;));
-                int quantity = Integer.parseInt(item.substring(item.indexOf(&#x27;:&#x27;) + 1));
-                Product product = CATALOGUE.get(sku);
-                if (product == null || quantity &lt; 1) {      // a mistake in the input: say so
-                    throw new StepFailed(&quot;input&quot;, &quot;the shop sells &quot;
-                            + new TreeSet&lt;&gt;(CATALOGUE.keySet()) + &quot;, not &quot; + quantity + &quot; of &quot; + sku);
-                }
-                lines.add(new Line(sku, product.name(), quantity, product.priceMinor(),
-                        product.priceMinor() * quantity));
+        public Accepted run(In in, Ctx ctx) {
+            try {
+                Accepted out = UcpShop.accept(in.checkout(), in.payment());
+                ctx.progress(&quot;checkout &quot; + out.checkout_id() + &quot;: &quot; + out.lines().size() + &quot; line(s), to &quot;
+                        + out.country());
+                return out;
+            } catch (Refused e) {
+                throw refused(e);
             }
-            long subtotal = lines.stream().mapToLong(Line::totalMinor).sum();
-            ctx.progress(lines.size() + &quot; line(s), &quot; + money(subtotal));  // a line in the run&#x27;s log
-            return new Out(in.order(), lines, subtotal);
         }
     }
 
     @Activity(name = &quot;reserve&quot;, description = &quot;Reserves the stock of every line, once&quot;)
     public static final class Reserve implements Step&lt;Reserve.In, Reserve.Out&gt; {
 
-        public record In(String order, List&lt;Line&gt; lines) {
+        public record In(String checkout_id, List&lt;Map&lt;String, Object&gt;&gt; lines) {
         }
 
-        public record Out(String reservation, List&lt;Line&gt; lines, String warehouse) {
+        public record Out(String reservation, List&lt;Map&lt;String, Object&gt;&gt; lines, String warehouse) {
         }
 
         @Override
         public Out run(In in, Ctx ctx) {
             String reservation = once(key(ctx), &quot;res_&quot;);
-            ctx.progress(&quot;stock for order &quot; + in.order() + &quot; is held as &quot; + reservation);
+            ctx.progress(&quot;stock for checkout &quot; + in.checkout_id() + &quot; is held as &quot; + reservation);
             return new Out(reservation, in.lines(), &quot;warehouse-1&quot;);
         }
     }
 
-    @Activity(name = &quot;quote&quot;, description = &quot;Shipping and tax for the country it goes to&quot;)
-    public static final class Quote implements Step&lt;Quote.In, Quote.Out&gt; {
+    @Activity(name = &quot;quote&quot;, description = &quot;Checks the checkout&#x27;s totals against the shop&#x27;s prices, shipping and tax&quot;)
+    public static final class Quote implements Step&lt;Quote.In, Quoted&gt; {
 
         public record In(
-                long subtotalMinor,
-                @Field(pattern = &quot;^[A-Z]{2}$&quot;, description = &quot;a country, as DE&quot;) String country) {
-        }
-
-        public record Out(long shippingMinor, long taxMinor, long totalMinor, String service) {
+                List&lt;Map&lt;String, Object&gt;&gt; line_items,
+                @Field(pattern = &quot;^[A-Z]{2}$&quot;, description = &quot;a country, as DE&quot;) String country,
+                List&lt;Map&lt;String, Object&gt;&gt; totals) {
         }
 
         @Override
-        public Out run(In in, Ctx ctx) {
-            boolean home = in.country().equals(&quot;DE&quot;);
-            long shipping = in.subtotalMinor() &gt;= 5000 ? 0 : home ? 490 : 990;
-            long tax = Math.round(in.subtotalMinor() * 0.19);
-            return new Out(shipping, tax, in.subtotalMinor() + shipping + tax,
-                    home ? &quot;standard, 2 days&quot; : &quot;international, 5 days&quot;);
+        public Quoted run(In in, Ctx ctx) {
+            try {
+                return UcpShop.quote(in.line_items(), in.country(), in.totals());
+            } catch (Refused e) {
+                throw refused(e);
+            }
         }
     }
 
@@ -250,28 +287,46 @@ public final class StoreSteps extends SdkHandlerSet {
     public static final class Charge implements Step&lt;Charge.In, Charge.Out&gt; {
 
         public record In(
-                String order,
+                String checkout_id,
                 String reservation,
-                @Field(minimum = 1) long totalMinor,
-                @Field(maxLength = 40, pattern = &quot;^tok_[a-z_]+$&quot;,
-                        description = &quot;a card token, never a card number&quot;) String card) {
+                @Field(minimum = 1, description = &quot;in cents: UCP amounts are minor units&quot;) long amount,
+                @Field(pattern = &quot;^[A-Z]{3}$&quot;) String currency,
+                Map&lt;String, Object&gt; instrument) {
         }
 
-        public record Out(String payment, long chargedMinor) {
+        public record Out(String payment, long amount, String currency) {
         }
 
         @Override
         public Out run(In in, Ctx ctx) {
+            Object token = ((Map&lt;?, ?&gt;) in.instrument().get(&quot;credential&quot;)).get(&quot;token&quot;);
             boolean first = !DONE.containsKey(key(ctx));
-            String payment = once(key(ctx), &quot;pay_&quot;);    // the provider takes the money, under this key
-            if (first &amp;&amp; in.card().equals(&quot;tok_retry&quot;)) {
+            String payment = once(key(ctx), &quot;pay_&quot;);    // the processor takes the money for the token, under this key
+            if (first &amp;&amp; &quot;tok_retry&quot;.equals(token)) {
                 // Its answer is lost. Any exception fails the attempt, and superflowd runs the step
-                // again. The same key reaches the provider, which answers with the payment it has.
-                throw new IllegalStateException(&quot;the payment provider did not answer&quot;);
+                // again. The same key reaches the processor, which answers with the payment it has.
+                throw new IllegalStateException(&quot;the payment processor did not answer&quot;);
             }
-            ctx.progress(first ? &quot;charged &quot; + money(in.totalMinor()) + &quot;: &quot; + payment
-                    : &quot;the provider already has &quot; + payment + &quot; for this key: not charged twice&quot;);
-            return new Out(payment, in.totalMinor());
+            ctx.progress(first ? &quot;charged &quot; + UcpShop.money(in.amount()) + &quot;: &quot; + payment
+                    : &quot;the processor already has &quot; + payment + &quot; for this key: not charged twice&quot;);
+            return new Out(payment, in.amount(), in.currency());
+        }
+    }
+
+    @Activity(name = &quot;order&quot;, description = &quot;Creates the UCP Order for the paid checkout&quot;)
+    public static final class Order implements Step&lt;Order.In, Created&gt; {
+
+        public record In(String checkout_id, List&lt;Map&lt;String, Object&gt;&gt; line_items, Map&lt;String, Object&gt; destination,
+                         String service, List&lt;Map&lt;String, Object&gt;&gt; totals, String payment) {
+        }
+
+        @Override
+        public Created run(In in, Ctx ctx) {
+            Created out = UcpShop.createOrder(in.checkout_id(), in.line_items(), in.destination(), in.service(),
+                    in.totals());
+            ctx.progress(&quot;order &quot; + out.confirmation().get(&quot;id&quot;) + &quot; for checkout &quot; + in.checkout_id()
+                    + &quot;, paid as &quot; + in.payment());
+            return out;
         }
     }
 
@@ -292,57 +347,105 @@ public final class StoreSteps extends SdkHandlerSet {
                 ctx.progress(&quot;carrying the &quot; + in.sku() + &quot;, &quot; + (seconds - second) + &quot; s to go&quot;);
                 Thread.sleep(1000);
             }
-            return new Out(in.sku(), in.quantity(), CATALOGUE.get(in.sku()).shelf());
+            return new Out(in.sku(), in.quantity(), UcpShop.CATALOGUE.get(in.sku()).shelf());
         }
     }
 
-    @Activity(name = &quot;ship&quot;, description = &quot;Books the parcel with the carrier, once&quot;)
-    public static final class Ship implements Step&lt;Ship.In, Ship.Out&gt; {
+    @Activity(name = &quot;ship&quot;, description = &quot;Books the parcel with the carrier, once, and records it on the order&quot;)
+    public static final class Ship implements Step&lt;Ship.In, Shipped&gt; {
 
-        public record In(String order, @Field(minimum = 1) int lines, String service) {
-        }
-
-        public record Out(String tracking, String carrier, String service) {
+        public record In(Map&lt;String, Object&gt; order, @Field(minimum = 1, description = &quot;the lines picked&quot;) int parcels) {
         }
 
         @Override
-        public Out run(In in, Ctx ctx) {
+        public Shipped run(In in, Ctx ctx) {
             String tracking = once(key(ctx), &quot;trk_&quot;);
-            ctx.progress(&quot;order &quot; + in.order() + &quot;: &quot; + in.lines() + &quot; line(s) in one parcel, &quot;
+            // when the carrier took it: kept with the booking, so an attempt again tells the same time
+            String when = DONE.computeIfAbsent(key(ctx) + &quot;/at&quot;, k -&gt; UcpShop.rfc3339(Instant.now()));
+            ctx.progress(&quot;order &quot; + in.order().get(&quot;id&quot;) + &quot;: &quot; + in.parcels() + &quot; line(s) in one parcel, &quot;
                     + tracking);
-            return new Out(tracking, &quot;parcel-post&quot;, in.service());
+            return UcpShop.shipOrder(in.order(), tracking, &quot;parcel-post&quot;, when);
         }
     }
 
-    @Activity(name = &quot;confirm&quot;, description = &quot;Writes the confirmation for the customer&quot;)
-    public static final class Confirm implements Step&lt;Confirm.In, Confirm.Out&gt; {
+    @Activity(name = &quot;notify&quot;, description = &quot;Signs the order webhooks for the platform, and writes the buyer&#x27;s email&quot;)
+    public static final class Notify implements Step&lt;Notify.In, Notified&gt; {
 
-        public record In(String order, @Field(maxLength = 120) String email, long totalMinor,
-                         String payment, String tracking, String service) {
-        }
-
-        public record Out(String to, String subject, String text) {
+        public record In(Map&lt;String, Object&gt; created, Map&lt;String, Object&gt; shipped, @Field(maxLength = 120) String email,
+                         @Field(pattern = &quot;^https://&quot;, description = &quot;the platform&#x27;s order webhook_url&quot;)
+                         String webhook_url) {
         }
 
         @Override
-        public Out run(In in, Ctx ctx) {
-            ctx.progress(&quot;for &quot; + in.email() + &quot;; the run was started by &quot; + ctx.requestedBy());
-            return new Out(in.email(), &quot;Your order &quot; + in.order() + &quot; is on its way&quot;,
-                    &quot;We charged &quot; + money(in.totalMinor()) + &quot; (&quot; + in.payment() + &quot;). Your parcel&quot;
-                            + &quot; is &quot; + in.tracking() + &quot;, sent &quot; + in.service() + &quot;.&quot;);
+        public Notified run(In in, Ctx ctx) {
+            Notified out = UcpShop.notify(in.created(), in.shipped(), in.email(), in.webhook_url(),
+                    Instant.now().getEpochSecond());
+            ctx.progress(out.webhooks().size() + &quot; webhooks signed with &quot; + UcpShop.TEST_KID + &quot;, for &quot; + in.email()
+                    + &quot;; the run was started by &quot; + ctx.requestedBy());
+            return out;
         }
     }
 }</code></pre>
 <p>One more file lets <code>superflowd worker</code> find the class. It is <code>src/main/resources/META-INF/services/com.example.platform.runtime.HandlerSet</code>, and it holds the class's name:</p>
 <pre><code class="language-text">com.example.store.StoreSteps</code></pre>
+<p><code>UcpShop</code> signs a webhook like this, both signatures with the JDK's own <code>java.security</code> (ML-DSA is built into Java since 24, JEP 497), from <code>examples/store/java-ucp/src/main/java/com/example/store/ucp/UcpShop.java</code>:</p>
+<pre><code class="language-java">    static Map&lt;String, Object&gt; webhook(Map&lt;String, Object&gt; order, String url, String eventId, long now) {
+        String body = JSON.writeValueAsString(order);      // signed byte for byte, so it is sent as it is here
+        String digest = &quot;sha-256=:&quot; + Base64.getEncoder().encodeToString(sha256(body)) + &quot;:&quot;;
+        String agent = &quot;profile=\&quot;&quot; + PROFILE + &quot;\&quot;&quot;;
+        URI target = URI.create(url);
+        String covered = &quot;(\&quot;@method\&quot; \&quot;@authority\&quot; \&quot;@path\&quot; \&quot;ucp-agent\&quot; \&quot;content-digest\&quot; \&quot;content-type\&quot;)&quot;;
+        String sig1 = covered + &quot;;created=&quot; + now + &quot;;keyid=\&quot;&quot; + TEST_KID + &quot;\&quot;&quot;;
+        String sig2 = covered + &quot;;created=&quot; + now + &quot;;keyid=\&quot;&quot; + TEST_ML_DSA_KID + &quot;\&quot;&quot;;
+        UnaryOperator&lt;String&gt; base = params -&gt; String.join(&quot;\n&quot;, &quot;\&quot;@method\&quot;: POST&quot;,
+                &quot;\&quot;@authority\&quot;: &quot; + target.getRawAuthority(), &quot;\&quot;@path\&quot;: &quot; + target.getRawPath(),
+                &quot;\&quot;ucp-agent\&quot;: &quot; + agent, &quot;\&quot;content-digest\&quot;: &quot; + digest, &quot;\&quot;content-type\&quot;: application/json&quot;,
+                &quot;\&quot;@signature-params\&quot;: &quot; + params);
+        Base64.Encoder b64 = Base64.getEncoder();
+        Map&lt;String, Object&gt; headers = obj(&quot;Content-Type&quot;, &quot;application/json&quot;, &quot;UCP-Agent&quot;, agent, &quot;Webhook-Id&quot;, eventId,
+                &quot;Webhook-Timestamp&quot;, Long.toString(now), &quot;Content-Digest&quot;, digest,
+                &quot;Signature-Input&quot;, &quot;sig1=&quot; + sig1 + &quot;, sig2=&quot; + sig2,
+                &quot;Signature&quot;, &quot;sig1=:&quot; + b64.encodeToString(es256(base.apply(sig1))) + &quot;:, sig2=:&quot;
+                        + b64.encodeToString(mlDsa65(base.apply(sig2))) + &quot;:&quot;);
+        return obj(&quot;method&quot;, &quot;POST&quot;, &quot;url&quot;, url, &quot;headers&quot;, headers, &quot;body&quot;, body);
+    }
+
+    /** ES256 with the test key, with java.security: ECDSA on P-256 over SHA-256, as raw r||s (64 bytes). */
+    static byte[] es256(String message) {
+        try {
+            AlgorithmParameters p256 = AlgorithmParameters.getInstance(&quot;EC&quot;);
+            p256.init(new ECGenParameterSpec(&quot;secp256r1&quot;));
+            PrivateKey key = KeyFactory.getInstance(&quot;EC&quot;).generatePrivate(
+                    new ECPrivateKeySpec(new BigInteger(TEST_D_HEX, 16), p256.getParameterSpec(ECParameterSpec.class)));
+            Signature signer = Signature.getInstance(&quot;SHA256withECDSAinP1363Format&quot;);
+            signer.initSign(key);
+            signer.update(message.getBytes(StandardCharsets.UTF_8));
+            return signer.sign();
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException(&quot;ES256 is not available: &quot; + e.getMessage(), e);
+        }
+    }
+    // ...
+    static byte[] mlDsa65(String message) {
+        try {
+            PrivateKey key = KeyFactory.getInstance(&quot;ML-DSA&quot;).generatePrivate(
+                    new PKCS8EncodedKeySpec(HexFormat.of().parseHex(ML_DSA_65_SEED_PKCS8 + TEST_ML_DSA_SEED_HEX)));
+            Signature signer = Signature.getInstance(&quot;ML-DSA-65&quot;);
+            signer.initSign(key);
+            signer.update(message.getBytes(StandardCharsets.UTF_8));
+            return signer.sign();
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException(&quot;ML-DSA-65 is not available: &quot; + e.getMessage(), e);
+        }
+    }</code></pre>
 <h3 id="what-the-sdk-does-with-it">What the SDK does with it <a class="anchor" href="#what-the-sdk-does-with-it">#</a></h3>
 <p>Each thing the class writes has one effect when the worker runs:</p>
-<div class="table"><table><thead><tr><th>You write</th><th>superflowd does</th></tr></thead><tbody><tr><td><code>namespace()</code>, and <code>@Activity(name = &quot;cart&quot;)</code></td><td>The step's type is <code>com.example.store.cart</code>, which the workflow file names.</td></tr><tr><td>a record <code>In</code></td><td>The step's input: its <code>config</code> in the workflow file, with the templates filled in.</td></tr><tr><td><code>@Field(maxLength, pattern, minimum)</code></td><td>Rules on the input, checked before <code>run</code> is called. A value that breaks one fails the attempt and names the field.</td></tr><tr><td>a record <code>Out</code></td><td>The step's result, as JSON. Later steps read it as <code>{{steps.cart.subtotalMinor}}</code>.</td></tr><tr><td>a <code>List&lt;Line&gt;</code> in a record</td><td>A JSON list of objects, going out and coming in.</td></tr><tr><td><code>ctx.progress(&quot;...&quot;)</code></td><td>A line in the run's event log, within about a second.</td></tr><tr><td><code>ctx.execution()</code> and <code>ctx.activity()</code></td><td>The run's id and the step's id. Every attempt of a step has the same two, so together they are a key for "do this once".</td></tr><tr><td><code>ctx.checkCancelled()</code></td><td>Throws once the run is cancelled, so the step stops there.</td></tr><tr><td><code>ctx.requestedBy()</code></td><td>Who started the run.</td></tr><tr><td><code>throw</code> anything</td><td>The attempt failed. superflowd runs the step again, for three attempts in all.</td></tr><tr><td><code>throw new StepFailed(&quot;input&quot;, ...)</code></td><td>The step failed, as a mistake in the input. It is not run again, since the same input fails again.</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>You write</th><th>superflowd does</th></tr></thead><tbody><tr><td><code>namespace()</code>, and <code>@Activity(name = &quot;accept&quot;)</code></td><td>The step's type is <code>com.example.store.accept</code>, which the workflow file names.</td></tr><tr><td>a record <code>In</code></td><td>The step's input: its <code>config</code> in the workflow file, with the templates filled in.</td></tr><tr><td><code>@Field(maxLength, pattern, minimum)</code></td><td>Rules on the input, checked before <code>run</code> is called. A value that breaks one fails the attempt and names the field.</td></tr><tr><td>a record, such as <code>UcpShop.Accepted</code></td><td>The step's result, as JSON. Later steps read it as <code>{{steps.accept.line_items}}</code>.</td></tr><tr><td>a <code>Map&lt;String, Object&gt;</code> or a <code>List</code> of them in a record</td><td>A JSON object or list, going out and coming in. The UCP objects travel this way.</td></tr><tr><td><code>ctx.progress(&quot;...&quot;)</code></td><td>A line in the run's event log, within about a second.</td></tr><tr><td><code>ctx.execution()</code> and <code>ctx.activity()</code></td><td>The run's id and the step's id. Every attempt of a step has the same two, so together they are a key for "do this once".</td></tr><tr><td><code>ctx.checkCancelled()</code></td><td>Throws once the run is cancelled, so the step stops there.</td></tr><tr><td><code>ctx.requestedBy()</code></td><td>Who started the run.</td></tr><tr><td><code>throw</code> anything</td><td>The attempt failed. superflowd runs the step again, for three attempts in all.</td></tr><tr><td><code>throw new StepFailed(&quot;input&quot;, ...)</code></td><td>The step failed, as a mistake in the input. It is not run again, since the same input fails again. A refused checkout fails this way.</td></tr></tbody></table></div>
 <h2 id="build-and-start-the-java-worker">Build and start the Java worker <a class="anchor" href="#build-and-start-the-java-worker">#</a></h2>
 <h3 id="1-build-the-jar">1. Build the jar <a class="anchor" href="#1-build-the-jar">#</a></h3>
-<p>Compile the class against the server's own jars, with <code>javac</code> from a Java 26 JDK (the package brings a Java runtime, not a compiler). To skip this step, use the jar the packages carry, <code>examples/store/java/store-steps.jar</code>.</p>
+<p>Compile the class and <code>UcpShop</code> against the server's own jars, with <code>javac</code> from a Java 26 JDK (the package brings a Java runtime, not a compiler). To skip this step, use the jar the packages carry, <code>examples/store/java/store-steps.jar</code>.</p>
 <pre><code class="language-sh">cp -r /usr/share/superflowd/examples/store ~/store &amp;&amp; cd ~/store/java
-javac --release 26 -cp &#x27;/usr/lib/superflowd/lib/*&#x27; -d build $(find src/main/java -name &#x27;*.java&#x27;)
+javac --release 26 -cp &#x27;/usr/lib/superflowd/lib/*&#x27; -d build $(find src/main/java ../java-ucp/src/main/java -name &#x27;*.java&#x27;)
 cp -r src/main/resources/. build/
 jar cf store-steps.jar -C build .</code></pre>
 <p>The commands copy the example to <code>~/store</code>, compile it into <code>build</code>, add the services file, and package <code>~/store/java/store-steps.jar</code>.</p>
@@ -364,152 +467,179 @@ superflowd worker --jar store-steps.jar --poll https://127.0.0.1:7443 --slots cp
     --cert ~/store/certs/store-1.crt --key ~/store/certs/store-1.key --ca ~/store/certs/ca.crt</code></pre>
 <p>The worker is registered as <code>store-1</code> in the pool <code>store</code>, with a certificate in <code>~/store/certs</code>. It opens no port. It polls the server as <code>store-1</code>, and is handed only steps of <code>com.example.store</code>. Leave it running, and start an order from another terminal.</p>
 <h2 id="run-an-order">Run an order <a class="anchor" href="#run-an-order">#</a></h2>
-<p>Start an order for two mugs and a T-shirt, and follow it until it ends:</p>
-<pre><code class="language-sh">sudo superflowctl start store-order --input order=A-2001 --input items=mug:2,tee:1 \
-    --input email=ada@example.com --wait</code></pre>
+<p>Start an order for the recorded checkout (two mugs and a T-shirt, to Berlin) and its payment, and follow it until it ends. This is what the shop's UCP endpoint does on Complete Checkout:</p>
+<pre><code class="language-sh">cd ~/store/ucp/fixtures
+sudo superflowctl start store-order --input checkout=&quot;$(cat checkout.json)&quot; --input payment=&quot;$(cat payment.json)&quot; --wait</code></pre>
 <p>The output looks like this:</p>
-<pre><code class="language-text">started store-order 1be509b5-bc93-4c6e-b13e-97019d2c66e9
-   0 21:32:54.362  execution_started    started store-order
-   1 21:32:54.365  batch_started        batch 0
-   3 21:32:54.370  activity_requested   cart  attempt 1
-   7 21:32:54.391  activity_progress    cart  2 line(s), 49.00 EUR
-   8 21:32:54.393  activity_completed   cart  completed {&quot;lines&quot;:[{&quot;name&quot;:&quot;Mug&quot;,&quot;quantity&quot;:2,&quot;sku&quot;:&quot;m...
-   9 21:32:54.396  batch_completed      batch 0 completed
-  10 21:32:54.398  batch_started        batch 1
-  13 21:32:54.403  activity_requested   quote  attempt 1
-  16 21:32:54.406  activity_requested   reserve  attempt 1
-  21 21:32:54.418  activity_completed   quote  completed {&quot;node&quot;:&quot;node-a&quot;,&quot;service&quot;:&quot;standard, 2 days...
-  22 21:32:54.424  activity_progress    reserve  stock for order A-2001 is held as res_d1ebb
-  23 21:32:54.425  activity_completed   reserve  completed {&quot;lines&quot;:[{&quot;name&quot;:&quot;Mug&quot;,&quot;quantity&quot;:2,&quot;sku&quot;...
-  24 21:32:54.428  batch_completed      batch 1 completed
-  25 21:32:54.430  batch_started        batch 2
-  27 21:32:54.434  activity_requested   charge  attempt 1
-  31 21:32:54.449  activity_progress    charge  charged 63.21 EUR: pay_454d5
-  32 21:32:54.451  activity_completed   charge  completed {&quot;chargedMinor&quot;:6321,&quot;node&quot;:&quot;node-a&quot;,&quot;payme...
-  33 21:32:54.454  batch_completed      batch 2 completed
-  34 21:32:54.456  batch_started        batch 3
-  36 21:32:54.461  activity_requested   pick  attempt 1
-  39 21:32:54.488  activity_progress    pick  pick: 1/2
-  41 21:32:54.488  activity_progress    pick  pick: 2/2
-  43 21:32:54.489  activity_completed   pick  completed {&quot;count&quot;:2,&quot;items&quot;:[{&quot;picked&quot;:2,&quot;shelf&quot;:&quot;A-01...
-  44 21:32:54.491  batch_completed      batch 3 completed
-  45 21:32:54.492  batch_started        batch 4
-  47 21:32:54.495  activity_requested   ship  attempt 1
-  51 21:32:54.511  activity_progress    ship  order A-2001: 2 line(s) in one parcel, trk_b209d
-  52 21:32:54.513  activity_completed   ship  completed {&quot;carrier&quot;:&quot;parcel-post&quot;,&quot;node&quot;:&quot;node-a&quot;,&quot;ser...
-  53 21:32:54.516  batch_completed      batch 4 completed
-  54 21:32:54.519  batch_started        batch 5
-  56 21:32:54.524  activity_requested   confirm  attempt 1
-  60 21:32:54.543  activity_progress    confirm  for ada@example.com; the run was started by system
-  61 21:32:54.544  activity_completed   confirm  completed {&quot;node&quot;:&quot;node-a&quot;,&quot;subject&quot;:&quot;Your order A-2...
-  62 21:32:54.547  batch_completed      batch 5 completed
-  63 21:32:54.550  execution_completed  COMPLETED</code></pre>
+<pre><code class="language-text">started store-order 7357a374-30e4-47c0-89e6-ce44c868776e
+   0 13:07:59.129  execution_started    started store-order
+   1 13:07:59.131  batch_started        batch 0
+   3 13:07:59.134  activity_requested   accept  attempt 1
+   7 13:07:59.152  activity_progress    accept  checkout chk_7d1f0c2a9e4b: 2 line(s), to DE
+   8 13:07:59.153  activity_completed   accept  completed {&quot;checkout_id&quot;:&quot;chk_7d1f0c2a9e4b&quot;,&quot;country&quot;:&quot;DE&quot;,&quot;currency&quot;:&quot;EUR&quot;,&quot;destination&quot;:{&quot;address_country&quot;:&quot;DE&quot;,&quot;address_locality&quot;:&quot;Berlin&quot;,&quot;first_name&quot;:&quot;Ada&quot;,&quot;last_nam...
+   9 13:07:59.155  batch_completed      batch 0 completed
+  10 13:07:59.157  batch_started        batch 1
+  13 13:07:59.161  activity_requested   reserve  attempt 1
+  16 13:07:59.163  activity_requested   quote  attempt 1
+  21 13:07:59.176  activity_progress    reserve  stock for checkout chk_7d1f0c2a9e4b is held as res_4de94
+  22 13:07:59.177  activity_completed   reserve  completed {&quot;lines&quot;:[{&quot;quantity&quot;:2,&quot;sku&quot;:&quot;mug&quot;},{&quot;quantity&quot;:1,&quot;sku&quot;:&quot;tee&quot;}],&quot;node&quot;:&quot;node-a&quot;,&quot;reservation&quot;:&quot;res_4de94&quot;,&quot;warehouse&quot;:&quot;warehouse-1&quot;}
+  23 13:07:59.182  activity_completed   quote  completed {&quot;node&quot;:&quot;node-a&quot;,&quot;service&quot;:&quot;standard, 2 days&quot;,&quot;total&quot;:6321,&quot;totals&quot;:[{&quot;amount&quot;:4900,&quot;type&quot;:&quot;subtotal&quot;},{&quot;amount&quot;:490,&quot;display_text&quot;:&quot;Shipping&quot;,&quot;type&quot;:&quot;fulfillme...
+  24 13:07:59.184  batch_completed      batch 1 completed
+  25 13:07:59.185  batch_started        batch 2
+  27 13:07:59.189  activity_requested   charge  attempt 1
+  31 13:07:59.201  activity_progress    charge  charged 63.21 EUR: pay_8b5dc
+  32 13:07:59.202  activity_completed   charge  completed {&quot;amount&quot;:6321,&quot;currency&quot;:&quot;EUR&quot;,&quot;node&quot;:&quot;node-a&quot;,&quot;payment&quot;:&quot;pay_8b5dc&quot;}
+  33 13:07:59.204  batch_completed      batch 2 completed
+  34 13:07:59.206  batch_started        batch 3
+  36 13:07:59.211  activity_requested   order  attempt 1
+  40 13:07:59.225  activity_progress    order  order ord_7d1f0c2a9e4b for checkout chk_7d1f0c2a9e4b, paid as pay_8b5dc
+  41 13:07:59.226  activity_completed   order  completed {&quot;confirmation&quot;:{&quot;id&quot;:&quot;ord_7d1f0c2a9e4b&quot;,&quot;permalink_url&quot;:&quot;https://shop.example/orders/ord_7d1f0c2a9e4b&quot;},&quot;node&quot;:&quot;node-a&quot;,&quot;order&quot;:{&quot;checkout_id&quot;:&quot;chk_7d1f0c2a9e4...
+  42 13:07:59.229  batch_completed      batch 3 completed
+  43 13:07:59.231  batch_started        batch 4
+  45 13:07:59.235  activity_requested   pick  attempt 1
+  48 13:07:59.265  activity_progress    pick  pick: 1/2
+  50 13:07:59.265  activity_progress    pick  pick: 2/2
+  52 13:07:59.265  activity_completed   pick  completed {&quot;count&quot;:2,&quot;items&quot;:[{&quot;picked&quot;:2,&quot;shelf&quot;:&quot;A-01&quot;,&quot;sku&quot;:&quot;mug&quot;},{&quot;picked&quot;:1,&quot;shelf&quot;:&quot;B-07&quot;,&quot;sku&quot;:&quot;tee&quot;}],&quot;node&quot;:&quot;node-a&quot;}
+  53 13:07:59.267  batch_completed      batch 4 completed
+  54 13:07:59.269  batch_started        batch 5
+  56 13:07:59.271  activity_requested   ship  attempt 1
+  60 13:07:59.286  activity_progress    ship  order ord_7d1f0c2a9e4b: 2 line(s) in one parcel, trk_21764
+  61 13:07:59.286  activity_completed   ship  completed {&quot;carrier&quot;:&quot;parcel-post&quot;,&quot;event&quot;:{&quot;carrier&quot;:&quot;parcel-post&quot;,&quot;description&quot;:&quot;standard, 2 days&quot;,&quot;id&quot;:&quot;evt_1&quot;,&quot;line_items&quot;:[{&quot;id&quot;:&quot;li_1&quot;,&quot;quantity&quot;:2},{&quot;id&quot;:&quot;li_2&quot;,&quot;q...
+  62 13:07:59.288  batch_completed      batch 5 completed
+  63 13:07:59.289  batch_started        batch 6
+  65 13:07:59.293  activity_requested   notify  attempt 1
+  69 13:07:59.311  activity_progress    notify  2 webhooks signed with store-test-2026, for ada@example.com; the run was started by system
+  70 13:07:59.311  activity_completed   notify  completed {&quot;email&quot;:{&quot;subject&quot;:&quot;Your order ord_7d1f0c2a9e4b is on its way&quot;,&quot;text&quot;:&quot;We charged 63.21 EUR. Your parcel is trk_21764, sent standard, 2 days. Your order: https...
+  71 13:07:59.314  batch_completed      batch 6 completed
+  72 13:07:59.315  execution_completed  COMPLETED</code></pre>
 <p>The run ends with <code>execution_completed  COMPLETED</code>. The event names use the API's words: a run is an <em>execution</em>, a step an <em>activity</em>, and a level a <em>batch</em>.</p>
-<ul><li><strong>Left out:</strong> the lines about placing each step on the queue. Long results are cut.</li><li><strong>Level 1:</strong> <code>reserve</code> and <code>quote</code> are asked for in the same level, <code>batch 1</code>.</li><li><strong><code>forEach</code>:</strong> <code>pick</code> is one step that ran twice, once for each line.</li></ul>
+<ul><li><strong>Left out:</strong> the lines about placing each step on the queue. Long results are cut.</li><li><strong>Level 1:</strong> <code>reserve</code> and <code>quote</code> are asked for in the same level, <code>batch 1</code>.</li><li><strong><code>forEach</code>:</strong> <code>pick</code> is one step that ran twice, once for each line.</li><li><strong>The UCP objects:</strong> <code>{{steps.order.order}}</code> and <code>{{steps.ship.order}}</code> are the Order, and <code>{{steps.notify.webhooks}}</code> the two signed requests. <code>superflowctl</code> cuts them. The API's <code>GET /executions/{id}</code> has them whole.</li></ul>
+<h2 id="the-shops-ucp-endpoint">The shop's UCP endpoint <a class="anchor" href="#the-shops-ucp-endpoint">#</a></h2>
+<p><code>examples/store/python/ucp_server.py</code> is what a UCP platform talks to. It is one small process, written with the Python standard library, <code>jsonschema</code> and <code>cryptography</code>. Every request body and every answer is validated against UCP's schemas.</p>
+<div class="table"><table><thead><tr><th>Request</th><th>What the endpoint does</th></tr></thead><tbody><tr><td><code>GET /.well-known/ucp</code></td><td>Answers the shop's business profile: the REST service, the checkout, fulfillment and order capabilities, the payment handler, and the webhook signing keys (ES256, and ML-DSA-65).</td></tr><tr><td><code>POST /checkout-sessions</code></td><td>Create Checkout. Prices the line items, works out shipping and tax, and answers <code>ready_for_complete</code>, or <code>incomplete</code> with messages that say what is missing.</td></tr><tr><td><code>GET /checkout-sessions/{id}</code></td><td>Get Checkout. While the workflow runs, it asks superflowd whether <code>order</code> has completed. Then it answers <code>completed</code>, with the order's <code>id</code> and <code>permalink_url</code>.</td></tr><tr><td><code>PUT /checkout-sessions/{id}</code></td><td>Update Checkout: a full replacement of the session.</td></tr><tr><td><code>POST /checkout-sessions/{id}/complete</code></td><td>Complete Checkout. Starts <code>store-order</code> with the checkout and the payment, and answers <code>complete_in_progress</code>.</td></tr><tr><td><code>POST /checkout-sessions/{id}/cancel</code></td><td>Cancel Checkout, before it is completed.</td></tr></tbody></table></div>
+<p>Every request must name its platform in a <code>UCP-Agent</code> header. A request with an <code>Idempotency-Key</code> that the endpoint has seen gets the same answer again, so a platform that retries Complete Checkout starts one run. The same key with a different body is refused with <code>409</code>.</p>
+<p>Complete Checkout is where the endpoint hands over to superflowd, in <code>ucp_server.py</code>:</p>
+<pre><code class="language-python">        if method == &quot;POST&quot; and parts[2:] == [&quot;complete&quot;]:                      # Complete Checkout
+            ucp_check.check(body, ucp_check.CHECKOUT, &quot;complete&quot;, &quot;request&quot;)
+            ready = self.render(sid)
+            if ready[&quot;status&quot;] != &quot;ready_for_complete&quot;:
+                return 200, ready                               # its messages say what is missing
+            s[&quot;payment&quot;] = body[&quot;payment&quot;]
+            given = checkout(sid, s[&quot;request&quot;], &quot;complete_in_progress&quot;, {&quot;payment&quot;: echoed(body[&quot;payment&quot;])})
+            run = self.api(&quot;POST&quot;, &quot;/workflows/store-order/executions&quot;, {
+                &quot;configuration&quot;: {&quot;checkout&quot;: json.dumps(given), &quot;payment&quot;: json.dumps(body[&quot;payment&quot;])},
+                &quot;userId&quot;: &quot;ucp-endpoint&quot;})
+            s[&quot;status&quot;], s[&quot;run&quot;] = &quot;complete_in_progress&quot;, run[&quot;executionId&quot;]
+            return 200, self.render(sid)</code></pre>
+<p>To run it, give it a superflowd API key in a file only you can read, and start it next to the worker:</p>
+<pre><code class="language-sh">cd ~/store/python
+python3 -m venv venv &amp;&amp; venv/bin/pip install -r requirements.txt
+sudo superflowd key create --name shop-ucp --operator     # prints the key once: put it in ~/store/api.key
+chmod 600 ~/store/api.key
+STORE_FLOWD=http://127.0.0.1:7700 STORE_SUPERFLOWD_KEY_FILE=~/store/api.key venv/bin/python ucp_server.py --port 8780</code></pre>
+<p>The endpoint listens on <code>127.0.0.1:8780</code>. A platform then checks out like this:</p>
+<pre><code class="language-sh">agent=&#x27;UCP-Agent: profile=&quot;https://platform.example/.well-known/ucp&quot;&#x27;
+curl -s http://127.0.0.1:8780/.well-known/ucp
+curl -s -H &quot;$agent&quot; -H &#x27;Idempotency-Key: 3f1c2a4e-0b7d-4a51-9d8e-6c2b1f0a7e33&#x27; -H &#x27;Content-Type: application/json&#x27; \
+    -d &#x27;{&quot;line_items&quot;: [{&quot;item&quot;: {&quot;id&quot;: &quot;mug&quot;}, &quot;quantity&quot;: 2}], &quot;buyer&quot;: {&quot;email&quot;: &quot;ada@example.com&quot;},
+         &quot;fulfillment&quot;: {&quot;methods&quot;: [{&quot;type&quot;: &quot;shipping&quot;, &quot;destinations&quot;: [{&quot;street_address&quot;: &quot;Hauptstrasse 1&quot;,
+         &quot;address_locality&quot;: &quot;Berlin&quot;, &quot;postal_code&quot;: &quot;10115&quot;, &quot;address_country&quot;: &quot;DE&quot;}]}]}}&#x27; \
+    http://127.0.0.1:8780/checkout-sessions</code></pre>
+<p>The second answer is a checkout with <code>&quot;status&quot;: &quot;ready_for_complete&quot;</code> and its <code>id</code>. Complete it with the payment, and ask for it until it is <code>completed</code>:</p>
+<pre><code class="language-sh">curl -s -H &quot;$agent&quot; -H &#x27;Idempotency-Key: 9a7e5c3b-1d2f-4e6a-8b0c-2f4d6e8a0b1c&#x27; -H &#x27;Content-Type: application/json&#x27; \
+    -d &quot;{\&quot;payment\&quot;: $(cat ~/store/ucp/fixtures/payment.json)}&quot; http://127.0.0.1:8780/checkout-sessions/&lt;id&gt;/complete
+curl -s -H &quot;$agent&quot; http://127.0.0.1:8780/checkout-sessions/&lt;id&gt;</code></pre>
+<p>The endpoint is an example. It keeps its sessions in memory, serves plain HTTP, and does not check who the platform is. A shop's real web tier puts it behind TLS and its own authentication.</p>
+<h2 id="ucp-conformance">UCP conformance <a class="anchor" href="#ucp-conformance">#</a></h2>
+<p>The example speaks UCP version <strong>2026-08-25</strong>, the release <code>v2026-08-25</code> of the UCP repository (<code>github.com/universal-commerce-protocol/ucp</code>, commit <code>87dd4b1</code>). It is checked against UCP's published schemas. It is not certified, and the UCP project has not reviewed it.</p>
+<h3 id="what-is-implemented">What is implemented <a class="anchor" href="#what-is-implemented">#</a></h3>
+<p>The business side of these parts of UCP:</p>
+<ul><li><strong>Discovery.</strong> The business profile at <code>/.well-known/ucp</code>, with <code>ucp.version</code>, <code>services</code> (<code>dev.ucp.shopping</code>, REST), <code>capabilities</code>, <code>payment_handlers</code> and <code>keys</code>.</li><li><strong>The checkout capability</strong> (<code>dev.ucp.shopping.checkout</code>), REST binding: Create, Get, Update, Complete and Cancel Checkout. The statuses used are <code>incomplete</code>, <code>ready_for_complete</code>, <code>complete_in_progress</code>, <code>completed</code> and <code>canceled</code>. Complete Checkout answers <code>complete_in_progress</code>, with no <code>order</code>, as UCP requires. Get Checkout answers <code>completed</code> with the <code>order</code> once it exists. The endpoint requires <code>UCP-Agent</code>, and honours <code>Idempotency-Key</code>.</li><li><strong>The fulfillment extension</strong> (<code>dev.ucp.shopping.fulfillment</code>): one shipping method, its destinations, and one group with the shipping option for the country.</li><li><strong>The payment handler</strong> <code>com.example.processor_tokenizer</code>, UCP's own example of a handler whose processor also makes the tokens. The platform sends a <code>token</code> credential, and the shop never sees a card number.</li><li><strong>The order capability</strong> (<code>dev.ucp.shopping.order</code>): the Order entity, with line items that count <code>original</code>, <code>total</code> and <code>fulfilled</code> and derive their <code>status</code>, an expectation, an append-only list of fulfillment events, and totals. The webhook payloads are the whole Order, once created and once shipped, as UCP's Order Event Webhook requires.</li><li><strong>Message signatures</strong> on the webhooks: <code>Content-Digest</code> (SHA-256), and an ES256 signature, <code>sig1</code> (ECDSA P-256, raw <code>r||s</code>), over <code>@method</code>, <code>@authority</code>, <code>@path</code>, <code>ucp-agent</code>, <code>content-digest</code> and <code>content-type</code>, with <code>created</code> and <code>keyid</code>. Its public key is in the profile's <code>keys</code>. The second signature, <code>sig2</code>, is not UCP's: see "Beyond UCP" below.</li><li><strong>Amounts</strong> are integers in minor units everywhere, with exactly one <code>subtotal</code> and one <code>total</code> in every <code>totals</code>.</li></ul>
+<h3 id="what-is-not-implemented">What is not implemented <a class="anchor" href="#what-is-not-implemented">#</a></h3>
+<ul><li><strong>Sending the webhooks.</strong> <code>notify</code> builds and signs them, and its result holds them, but the example has no platform to send them to. UCP requires a business to send them to the platform's <code>webhook_url</code> and to retry until it gets an answer. In your shop, a step that POSTs them does this, and superflowd's retries cover the "retry" part.</li><li><strong>Get Order</strong> (<code>GET /orders/{id}</code>).</li><li><strong>Checking the caller.</strong> The endpoint authenticates no platform: no API key, OAuth, mTLS, or HTTP Message Signature on requests. It does not sign its answers.</li><li><strong>Negotiation.</strong> The endpoint does not fetch the platform's profile or work out the capabilities both sides share. It answers with its own. It supports only version 2026-08-25 (no <code>supported_versions</code>), and never answers <code>version_unsupported</code>.</li><li><strong>Other parts of UCP:</strong> the MCP, A2A and embedded transports, carts, the catalog, discounts, identity linking, buyer consent, AP2 mandates, <code>requires_escalation</code> and its hand-off, order adjustments (refunds and returns), and <code>expires_at</code>.</li><li><strong>A real processor.</strong> <code>charge</code> charges the token with a stand-in processor in the worker's memory.</li></ul>
+<h3 id="beyond-ucp-a-post-quantum-signature">Beyond UCP: a post-quantum signature <a class="anchor" href="#beyond-ucp-a-post-quantum-signature">#</a></h3>
+<p>Each webhook carries a second signature, <code>sig2</code>, made with ML-DSA-65: the module-lattice signature of FIPS 204, which NIST standardised in 2024 and which is designed to resist attacks by quantum computers. It is this example's own addition. UCP 2026-08-25 does not define it, and does not ask a platform to check it.</p>
+<ul><li><strong>It changes nothing for a UCP platform.</strong> <code>sig1</code> is exactly the ES256 signature UCP requires. RFC 9421 lets a message carry several signatures, each under its own label, and a verifier checks the ones it knows: a verifier that does not know ML-DSA leaves <code>sig2</code> alone. UCP's profile schema lets a profile publish a key of a type a verifier does not know, and says such a key affects only the signature that names it.</li><li><strong>Both cover the same request:</strong> the same components and the same <code>created</code>, each with its own <code>keyid</code> (<code>store-test-2026</code> and <code>store-test-2026-ml-dsa-65</code>).</li><li><strong>Why both, and not ML-DSA alone.</strong> UCP requires ES256, so it stays. A verifier that knows both algorithms checks both, as the example's own checks do, so a forged webhook needs a break of ECDSA P-256 and a break of ML-DSA-65. A quantum computer that breaks ECDSA is not enough on its own, and neither is a flaw found in the younger ML-DSA.</li><li><strong>The public key</strong> is in the profile's <code>keys</code>, beside the ES256 key, as a JWK in the form of the IETF draft for ML-DSA in JOSE: <code>{&quot;kid&quot;: &quot;store-test-2026-ml-dsa-65&quot;, &quot;kty&quot;: &quot;AKP&quot;, &quot;alg&quot;: &quot;ML-DSA-65&quot;, &quot;use&quot;: &quot;sig&quot;, &quot;pub&quot;: &quot;...&quot;}</code>. UCP's profile schema accepts it as it is, since its key types are an open vocabulary, and <code>test_ucp.py</code> validates the profile with it.</li><li><strong>The test key</strong> is <code>examples/store/ucp/test-signing-key-ml-dsa-65.json</code>. Its private part is a 32-byte seed, the SHA-256 of a fixed phrase the file gives, so every language signs with the same key. It is public: never use it.</li></ul>
+<p>The libraries, one per language, with no cryptography written by hand:</p>
+<div class="table"><table><thead><tr><th>Language</th><th><code>sig1</code>, ES256</th><th><code>sig2</code>, ML-DSA-65</th></tr></thead><tbody><tr><td>Python</td><td><code>cryptography</code> 51.0.1, with RFC 6979 nonces</td><td><code>cryptography</code> 51.0.1, through the OpenSSL its wheels bundle (new bytes each time)</td></tr><tr><td>Java</td><td><code>java.security</code>, <code>SHA256withECDSAinP1363Format</code></td><td><code>java.security</code>: the JDK's own ML-DSA (JEP 497, Java 24 and later; new bytes each time)</td></tr><tr><td>Go</td><td><code>crypto/ecdsa</code></td><td><code>github.com/cloudflare/circl</code> v1.6.3, <code>sign/mldsa/mldsa65</code>, its deterministic variant</td></tr><tr><td>Rust</td><td>RustCrypto's <code>p256</code> 0.13, with RFC 6979 nonces</td><td>RustCrypto's <code>ml-dsa</code> 0.1.2, its deterministic variant</td></tr></tbody></table></div>
+<p>The versions are pinned: <code>examples/store/python/requirements.txt</code>, <code>go.mod</code> and <code>go.sum</code>, <code>Cargo.toml</code> and <code>Cargo.lock</code>. <code>circl</code> v1.6.3 is the newest release that builds with Go 1.23; later ones need Go 1.24 or 1.25. <code>ml-dsa</code> is young: its README says it has never been independently audited. The example's tests check what each library signs against the other three.</p>
+<h3 id="how-conformance-is-checked">How conformance is checked <a class="anchor" href="#how-conformance-is-checked">#</a></h3>
+<ul><li><strong>Every UCP object is validated against the schemas.</strong> <code>examples/store/python/ucp_check.py</code> validates with <code>jsonschema</code> (JSON Schema 2020-12). It first applies UCP's <code>ucp_request</code> and <code>ucp_response</code> annotations for the operation and direction, as UCP's <code>ucp-schema</code> tool documents them.</li><li><strong>The Python tests</strong> (<code>test_ucp.py</code>) validate the recorded checkout, the requests a platform sends, the Orders, the webhook bodies and the profile. They check that each malformed checkout in <code>ucp/fixtures/negative.json</code> (an amount as a string, a missing <code>currency</code>, an unknown status, a decimal total) is refused by the schemas and by <code>accept</code>. They verify both signatures of the webhooks with the <code>cryptography</code> library: the ones Python signs, and the ones the other languages sign (<code>ucp/fixtures/signed-by-go.json</code>, <code>-java</code>, <code>-rust</code>). A changed body, path, host, <code>UCP-Agent</code> or <code>created</code> fails both, and a verifier that knows only the ES256 key still verifies <code>sig1</code>.</li><li><strong>The other languages</strong> compare their steps' results with the recorded fixtures, which the Python tests validate, and verify both signatures of every language's webhooks: <code>go test</code>, <code>cargo test</code>, and the Java tests in <code>java-ucp</code> and <code>java-worker</code>. Go's and Rust's deterministic ML-DSA give the same bytes for the same request, and Rust's ES256 (RFC 6979) gives the same bytes as Python's.</li><li><strong>The end-to-end check</strong> (<code>scripts/test-store.sh</code>, with each of the six workers) validates the real run's Order, shipped Order and both webhook bodies, verifies both of their signatures with the profile's keys, and goes through the endpoint from Create Checkout to <code>completed</code>.</li></ul>
+<h3 id="where-the-schemas-come-from">Where the schemas come from <a class="anchor" href="#where-the-schemas-come-from">#</a></h3>
+<p><code>examples/store/ucp/schemas</code> holds UCP's JSON schemas, copied unchanged from the release: <code>checkout.json</code>, <code>fulfillment.json</code>, <code>order.json</code>, <code>profile.json</code> and every schema they reference. <code>examples/store/ucp/SOURCE.txt</code> gives the source and the commit. UCP is under the Apache License 2.0, in <code>examples/store/ucp/LICENSE</code>.</p>
+<p>Where the specification left a choice, the example made one:</p>
+<ul><li>The webhook's body is the Order, as UCP's OpenAPI description of the webhook says. An example request in the order page shows other fields, <code>event_id</code> and <code>created_time</code>, which the schema does not have.</li><li>The webhook's signature covers <code>ucp-agent</code>, because the request carries a <code>UCP-Agent</code> header and the signing rules ask for it then. The order page's own example leaves it out.</li></ul>
 <h2 id="the-same-steps-in-python-go-and-rust">The same steps in Python, Go and Rust <a class="anchor" href="#the-same-steps-in-python-go-and-rust">#</a></h2>
-<p>The workflow file does not say what language a step is in. It names a type, <code>com.example.store.cart</code>, and any worker that serves the type will do. The same seven steps are in <code>examples/store/python</code>, <code>go</code> and <code>rust</code>, and the same test passes with each.</p>
-<p>Each language below shows the helper for "once", three of the steps and the worker's start, trimmed from the files:</p>
-<ul><li><code>cart</code>, for the rules on an input;</li><li><code>charge</code>, for doing a thing once by its key;</li><li><code>pick</code>, for a cancel inside a step.</li></ul>
+<p>The workflow file does not say what language a step is in. It names a type, <code>com.example.store.accept</code>, and any worker that serves the type will do. The same eight steps are in <code>examples/store/python</code>, <code>go</code> and <code>rust</code>, and the same test passes with each. Each keeps its UCP logic in a file beside its steps: <code>ucp_shop.py</code>, <code>ucp.go</code> and <code>ucp.rs</code>.</p>
+<p>Each language below shows the helper for "once", two of the steps and the worker's start, trimmed from the files:</p>
+<ul><li><code>accept</code>, for the checks on a UCP checkout;</li><li><code>charge</code>, for doing a thing once by its key.</li></ul>
 <p>Each worker reads its server address and certificate from <code>SUPERFLOWD_WORKER_</code> variables. The commands use the certificate issued for <code>store-1</code> in <a href="#3-give-the-server-the-workflow-file-and-trust-one-worker">step 3</a>.</p>
 <h3 id="python">Python <a class="anchor" href="#python">#</a></h3>
 <p>The steps, from <code>examples/store/python/worker.py</code>:</p>
 <pre><code class="language-python">app = PlatformApp(namespace=&quot;com.example.store&quot;)     # a step&#x27;s type is this, a dot, and its name
-
-
+# ...
 def key(ctx: Ctx) -&gt; str:
     &quot;&quot;&quot;The running step&#x27;s key. Every attempt has the same one, so a retry is the same request.&quot;&quot;&quot;
     return f&quot;{ctx.execution}/{ctx.activity}&quot;
 
+
 def once(k: str, prefix: str) -&gt; str:
     &quot;&quot;&quot;Does a thing once for a key: the id it got the first time, whoever asks again.&quot;&quot;&quot;
     return DONE.setdefault(k, f&quot;{prefix}{zlib.crc32(k.encode()) &amp; 0xfffff:05x}&quot;)
-
-
 # ...
-
-
-class CartIn(BaseModel):
+class AcceptIn(BaseModel):
     &quot;&quot;&quot;The input. The SDK checks it against these rules before the step is called.&quot;&quot;&quot;
-    order: str = Field(max_length=40)
-    items: str = Field(max_length=200, pattern=r&quot;^[a-z]+:[0-9]{1,3}(,[a-z]+:[0-9]{1,3})*$&quot;,
-                       description=&quot;what was bought, as mug:2,tee:1&quot;)
-
-class CartOut(BaseModel):
-    order: str
-    lines: list[Line]
-    subtotalMinor: int
-
-@app.activity(&quot;cart&quot;, description=&quot;Reads the order&#x27;s items and prices them&quot;)
-async def cart(inp: CartIn, ctx: Ctx) -&gt; CartOut:
-    lines = []
-    for item in inp.items.split(&quot;,&quot;):
-        sku, _, number = item.partition(&quot;:&quot;)
-        quantity = int(number)
-        if sku not in CATALOGUE or quantity &lt; 1:          # a mistake in the input: say so, and don&#x27;t try again
-            raise PermanentFailure(f&quot;the shop sells {&#x27;, &#x27;.join(sorted(CATALOGUE))}, not {quantity} of {sku}&quot;)
-        name, price, _ = CATALOGUE[sku]
-        lines.append(Line(sku=sku, name=name, quantity=quantity, unitMinor=price,
-                          totalMinor=price * quantity))
-    subtotal = sum(line.totalMinor for line in lines)
-    ctx.progress(f&quot;{len(lines)} line(s), {money(subtotal)}&quot;)    # a line in the run&#x27;s log
-    return CartOut(order=inp.order, lines=lines, subtotalMinor=subtotal)
-
-
+    checkout: str = Field(max_length=20000, description=&quot;the UCP checkout, as JSON, status complete_in_progress&quot;)
+    payment: str = Field(max_length=4000, description=&quot;the payment of Complete Checkout, as JSON&quot;)
 # ...
-
-
+@app.activity(&quot;accept&quot;, description=&quot;Checks the completed UCP checkout and its payment before anything is done&quot;)
+async def accept(inp: AcceptIn, ctx: Ctx) -&gt; AcceptOut:
+    try:
+        out = shop.accept(inp.checkout, inp.payment)
+    except shop.Refused as e:
+        raise refused(e) from None
+    ctx.progress(f&quot;checkout {out[&#x27;checkout_id&#x27;]}: {len(out[&#x27;lines&#x27;])} line(s), to {out[&#x27;country&#x27;]}&quot;)
+    return AcceptOut(**out)
+# ...
 class ChargeIn(BaseModel):
-    order: str
+    checkout_id: str
     reservation: str
-    totalMinor: int = Field(ge=1)
-    card: str = Field(max_length=40, pattern=r&quot;^tok_[a-z_]+$&quot;,
-                      description=&quot;a card token, never a card number&quot;)
+    amount: int = Field(ge=1, description=&quot;in cents: UCP amounts are minor units&quot;)
+    currency: str = Field(pattern=r&quot;^[A-Z]{3}$&quot;)
+    instrument: dict[str, Any]
+
 
 class ChargeOut(BaseModel):
     payment: str
-    chargedMinor: int
+    amount: int
+    currency: str
+
 
 @app.activity(&quot;charge&quot;, description=&quot;Takes the payment, once, however often it is asked&quot;)
 async def charge(inp: ChargeIn, ctx: Ctx) -&gt; ChargeOut:
+    token = inp.instrument[&quot;credential&quot;][&quot;token&quot;]
     first = key(ctx) not in DONE
-    payment = once(key(ctx), &quot;pay_&quot;)          # the provider takes the money, under this key
-    if first and inp.card == &quot;tok_retry&quot;:
+    payment = once(key(ctx), &quot;pay_&quot;)          # the processor takes the money for the token, under this key
+    if first and token == &quot;tok_retry&quot;:
         # Its answer is lost. Any exception fails the attempt, and superflowd runs the step again.
-        # The same key reaches the provider, which answers with the payment it already has.
-        raise RuntimeError(&quot;the payment provider did not answer&quot;)
-    ctx.progress(f&quot;charged {money(inp.totalMinor)}: {payment}&quot; if first
-                 else f&quot;the provider already has {payment} for this key: not charged twice&quot;)
-    return ChargeOut(payment=payment, chargedMinor=inp.totalMinor)
-
-class PickIn(BaseModel):
-    sku: str
-    quantity: int = Field(ge=1)
-    reservation: str
-
-class PickOut(BaseModel):
-    sku: str
-    picked: int
-    shelf: str
-
-@app.activity(&quot;pick&quot;, description=&quot;Picks one line from its shelf, once for each line&quot;)
-async def pick(inp: PickIn, ctx: Ctx) -&gt; PickOut:
-    seconds = 8 if inp.sku == &quot;piano&quot; else 0              # a piano takes a while to carry
-    for second in range(seconds):
-        await ctx.check_cancelled()                       # a cancelled order stops here
-        ctx.progress(f&quot;carrying the {inp.sku}, {seconds - second} s to go&quot;)
-        await asyncio.sleep(1)
-    return PickOut(sku=inp.sku, picked=inp.quantity, shelf=CATALOGUE[inp.sku][2])
-
-
+        # The same key reaches the processor, which answers with the payment it already has.
+        raise RuntimeError(&quot;the payment processor did not answer&quot;)
+    ctx.progress(f&quot;charged {shop.money(inp.amount)}: {payment}&quot; if first
+                 else f&quot;the processor already has {payment} for this key: not charged twice&quot;)
+    return ChargeOut(payment=payment, amount=inp.amount, currency=inp.currency)
 # ...
-
-
 if __name__ == &quot;__main__&quot;:
     app.run_poller(**poller_options(&quot;SUPERFLOWD_WORKER_&quot;))</code></pre>
-<p>To run it, install the Python SDK's wheel from the packages in a virtual environment, and start the worker:</p>
+<p><code>accept</code> calls <code>ucp_shop.accept</code>, which refuses what UCP's schema refuses before anything is charged. An amount must be a JSON integer, for example, from <code>examples/store/python/ucp_shop.py</code>:</p>
+<pre><code class="language-python">def _int(value, path: str, least: int = 0) -&gt; int:
+    if type(value) is not int or value &lt; least:        # a JSON integer, not &quot;1200&quot;, 12.0 or true
+        raise Refused(f&quot;{path} is an integer of at least {least} (UCP amounts are integer minor units), not {value!r}&quot;)
+    return value</code></pre>
+<p>The webhooks are signed with the <code>cryptography</code> library (pinned in <code>requirements.txt</code>): ES256 with RFC 6979 nonces, and ML-DSA-65 through the OpenSSL its wheels bundle.</p>
+<p>To run it, install the Python SDK's wheel from the packages and the example's requirements in a virtual environment, and start the worker:</p>
 <pre><code class="language-sh">cd ~/store/python
 python3 -m venv venv
-venv/bin/pip install /usr/share/superflowd/sdk/python/platform_sdk-*.whl
+venv/bin/pip install /usr/share/superflowd/sdk/python/platform_sdk-*.whl -r requirements.txt
 SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=../certs/store-1.crt SUPERFLOWD_WORKER_KEY=../certs/store-1.key \
     SUPERFLOWD_WORKER_CA=../certs/ca.crt venv/bin/python worker.py</code></pre>
 <h3 id="go">Go <a class="anchor" href="#go">#</a></h3>
@@ -529,118 +659,88 @@ func once(k, prefix string) (id string, first bool) {
 	done[k] = fmt.Sprintf(&quot;%s%05x&quot;, prefix, h.Sum32()&amp;0xfffff)
 	return done[k], true
 }
-
 // ...
-
-// CartIn is the input. The SDK checks it against the rules in its tags before Run is called.
-type CartIn struct {
-	Order string `json:&quot;order&quot; maxLength:&quot;40&quot;`
-	// what was bought, as mug:2,tee:1
-	Items string `json:&quot;items&quot; maxLength:&quot;200&quot; pattern:&quot;^[a-z]+:[0-9]{1,3}(,[a-z]+:[0-9]{1,3})*$&quot;`
+// AcceptIn is the input. The SDK checks it against the rules in its tags before Run is called.
+type AcceptIn struct {
+	// the UCP checkout, as JSON, status complete_in_progress
+	Checkout string `json:&quot;checkout&quot; maxLength:&quot;20000&quot;`
+	// the payment of Complete Checkout, as JSON
+	Payment string `json:&quot;payment&quot; maxLength:&quot;4000&quot;`
 }
 
-type CartOut struct {
-	Order         string `json:&quot;order&quot;`
-	Lines         []Line `json:&quot;lines&quot;`
-	SubtotalMinor int64  `json:&quot;subtotalMinor&quot;`
-}
-
-func cart(ctx *sdk.Ctx, in CartIn) (CartOut, error) {
-	out := CartOut{Order: in.Order, Lines: []Line{}}
-	for _, item := range strings.Split(in.Items, &quot;,&quot;) {
-		sku, number, _ := strings.Cut(item, &quot;:&quot;)
-		quantity, _ := strconv.Atoi(number)
-		p, sold := catalogue[sku]
-		if !sold || quantity &lt; 1 { // a mistake in the input: say so, and don&#x27;t try again
-			names := make([]string, 0, len(catalogue))
-			for name := range catalogue {
-				names = append(names, name)
-			}
-			sort.Strings(names)
-			return out, sdk.Permanent(fmt.Errorf(&quot;the shop sells %s, not %d of %s&quot;, strings.Join(names, &quot;, &quot;),
-				quantity, sku))
-		}
-		total := p.priceMinor * int64(quantity)
-		out.Lines = append(out.Lines, Line{sku, p.name, quantity, p.priceMinor, total})
-		out.SubtotalMinor += total
+func acceptStep(ctx *sdk.Ctx, in AcceptIn) (obj, error) {
+	out, err := accept(in.Checkout, in.Payment)
+	if err != nil {
+		return nil, failed(err)
 	}
-	// a line in the run&#x27;s log
-	ctx.Progress(fmt.Sprintf(&quot;%d line(s), %s&quot;, len(out.Lines), money(out.SubtotalMinor)))
+	ctx.Progress(fmt.Sprintf(&quot;checkout %v: %d line(s), to %v&quot;, out[&quot;checkout_id&quot;], len(asList(out[&quot;lines&quot;])), out[&quot;country&quot;]))
 	return out, nil
 }
-
 // ...
-
-type ChargeIn struct {
-	Order       string `json:&quot;order&quot;`
-	Reservation string `json:&quot;reservation&quot;`
-	TotalMinor  int64  `json:&quot;totalMinor&quot;`
-	// a card token, never a card number
-	Card string `json:&quot;card&quot; maxLength:&quot;40&quot; pattern:&quot;^tok_[a-z_]+$&quot;`
-}
-
-type ChargeOut struct {
-	Payment      string `json:&quot;payment&quot;`
-	ChargedMinor int64  `json:&quot;chargedMinor&quot;`
-}
-
 func charge(ctx *sdk.Ctx, in ChargeIn) (ChargeOut, error) {
-	payment, first := once(key(ctx), &quot;pay_&quot;) // the provider takes the money, under this key
-	if first &amp;&amp; in.Card == &quot;tok_retry&quot; {
+	token, _ := asObj(in.Instrument[&quot;credential&quot;])[&quot;token&quot;].(string)
+	payment, first := once(key(ctx), &quot;pay_&quot;) // the processor takes the money for the token, under this key
+	if first &amp;&amp; token == &quot;tok_retry&quot; {
 		// Its answer is lost. An error fails the attempt, and superflowd runs the step again.
-		// The same key reaches the provider, which answers with the payment it already has.
-		return ChargeOut{}, errors.New(&quot;the payment provider did not answer&quot;)
+		// The same key reaches the processor, which answers with the payment it already has.
+		return ChargeOut{}, errors.New(&quot;the payment processor did not answer&quot;)
 	}
 	if first {
-		ctx.Progress(&quot;charged &quot; + money(in.TotalMinor) + &quot;: &quot; + payment)
+		ctx.Progress(&quot;charged &quot; + money(in.Amount) + &quot;: &quot; + payment)
 	} else {
-		ctx.Progress(&quot;the provider already has &quot; + payment + &quot; for this key: not charged twice&quot;)
+		ctx.Progress(&quot;the processor already has &quot; + payment + &quot; for this key: not charged twice&quot;)
 	}
-	return ChargeOut{payment, in.TotalMinor}, nil
+	return ChargeOut{payment, in.Amount, in.Currency}, nil
 }
-
-type PickIn struct {
-	Sku         string `json:&quot;sku&quot;`
-	Quantity    int    `json:&quot;quantity&quot;`
-	Reservation string `json:&quot;reservation&quot;`
-}
-
-type PickOut struct {
-	Sku    string `json:&quot;sku&quot;`
-	Picked int    `json:&quot;picked&quot;`
-	Shelf  string `json:&quot;shelf&quot;`
-}
-
-func pick(ctx *sdk.Ctx, in PickIn) (PickOut, error) {
-	seconds := 0
-	if in.Sku == &quot;piano&quot; { // a piano takes a while to carry
-		seconds = 8
-	}
-	for second := 0; second &lt; seconds; second++ {
-		if err := ctx.CheckCancelled(); err != nil { // a cancelled order stops here
-			return PickOut{}, err
-		}
-		ctx.Progress(fmt.Sprintf(&quot;carrying the %s, %d s to go&quot;, in.Sku, seconds-second))
-		time.Sleep(time.Second)
-	}
-	return PickOut{in.Sku, in.Quantity, catalogue[in.Sku].shelf}, nil
-}
-
 // ...
-
-app := sdk.NewApp(&quot;com.example.store&quot;) // a step&#x27;s type is this, a dot, and its name
-sdk.Register(app, sdk.Activity[CartIn, CartOut]{Name: &quot;cart&quot;, Run: cart,
-	Description: &quot;Reads the order&#x27;s items and prices them&quot;})
-
-// ... the other six, then:
-
-cfg, err := sdk.PollerConfigFromEnv(&quot;SUPERFLOWD_WORKER_&quot;)
-if err != nil {
-	log.Fatal(err)
-}
-if err := app.RunPoller(ctx, cfg); err != nil {
-	log.Fatal(err)
+// newApp is the worker&#x27;s steps, by name. ucp_test.go runs them as the server would.
+func newApp() *sdk.App {
+	app := sdk.NewApp(&quot;com.example.store&quot;) // a step&#x27;s type is this, a dot, and its name
+	sdk.Register(app, sdk.Activity[AcceptIn, obj]{Name: &quot;accept&quot;, Run: acceptStep,
+		Description: &quot;Checks the completed UCP checkout and its payment before anything is done&quot;})
+	sdk.Register(app, sdk.Activity[ReserveIn, ReserveOut]{Name: &quot;reserve&quot;, Run: reserve,
+		Description: &quot;Reserves the stock of every line, once&quot;})
+	sdk.Register(app, sdk.Activity[QuoteIn, obj]{Name: &quot;quote&quot;, Run: quoteStep,
+		Description: &quot;Checks the checkout&#x27;s totals against the shop&#x27;s prices, shipping and tax&quot;})
+	sdk.Register(app, sdk.Activity[ChargeIn, ChargeOut]{Name: &quot;charge&quot;, Run: charge,
+		Description: &quot;Takes the payment, once, however often it is asked&quot;})
+	sdk.Register(app, sdk.Activity[OrderIn, obj]{Name: &quot;order&quot;, Run: orderStep,
+		Description: &quot;Creates the UCP Order for the paid checkout&quot;})
+	sdk.Register(app, sdk.Activity[PickIn, PickOut]{Name: &quot;pick&quot;, Run: pick,
+		Description: &quot;Picks one line from its shelf, once for each line&quot;})
+	sdk.Register(app, sdk.Activity[ShipIn, obj]{Name: &quot;ship&quot;, Run: ship,
+		Description: &quot;Books the parcel with the carrier, once, and records it on the order&quot;})
+	sdk.Register(app, sdk.Activity[NotifyIn, obj]{Name: &quot;notify&quot;, Run: notifyStep,
+		Description: &quot;Signs the order webhooks for the platform, and writes the buyer&#x27;s email&quot;})
+	return app
 }</code></pre>
+<p>The checks are in <code>examples/store/go/ucp.go</code>. Go reads the checkout with <code>UseNumber</code>, so <code>1200</code>, <code>&quot;1200&quot;</code> and <code>12.0</code> stay apart:</p>
+<pre><code class="language-go">// integer is a JSON integer: not &quot;1200&quot;, 12.0 or true. UCP amounts are integer minor units.
+func integer(v any, path string, least int64) (int64, error) {
+	var n int64
+	switch x := v.(type) {
+	case json.Number:
+		i, err := strconv.ParseInt(string(x), 10, 64)
+		if err != nil {
+			return 0, refuse(&quot;%s is an integer of at least %d (UCP amounts are integer minor units), not %s&quot;, path, least, x)
+		}
+		n = i
+	case float64: // from a step&#x27;s input, already checked once
+		if x != float64(int64(x)) {
+			return 0, refuse(&quot;%s is an integer of at least %d (UCP amounts are integer minor units), not %v&quot;, path, least, x)
+		}
+		n = int64(x)
+	case int64:
+		n = x
+	default:
+		return 0, refuse(&quot;%s is an integer of at least %d (UCP amounts are integer minor units), not %#v&quot;, path, least, v)
+	}
+	if n &lt; least {
+		return 0, refuse(&quot;%s is an integer of at least %d (UCP amounts are integer minor units), not %d&quot;, path, least, n)
+	}
+	return n, nil
+}</code></pre>
+<p>The webhooks are signed with Go's <code>crypto/ecdsa</code> (ES256) and Cloudflare's <code>circl</code> (ML-DSA-65), pinned in <code>go.mod</code> and <code>go.sum</code>. The first <code>go build</code> fetches <code>circl</code> from the Go module proxy.</p>
 <p>To run it, unpack the Go SDK module from the packages, point the example's module at it, build, and start the worker:</p>
 <pre><code class="language-sh">cd ~/store/go
 mkdir -p ~/superflowd-sdk &amp;&amp; tar -xzf /usr/share/superflowd/sdk/go/platform-sdk-go-*.tar.gz -C ~/superflowd-sdk   # the module, in ~/superflowd-sdk/go
@@ -663,133 +763,65 @@ fn once(ctx: &amp;Ctx, prefix: &amp;str) -&gt; (String, bool) {
     done.insert(key, id.clone());
     (id, true)
 }
-
 // ...
-
 #[derive(Deserialize)]
-struct CartIn {
-    order: String,
-    items: String,
+struct AcceptIn {
+    checkout: String, // the UCP checkout, as JSON, status complete_in_progress
+    payment: String,  // the payment of Complete Checkout, as JSON
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = &quot;camelCase&quot;)]
-struct CartOut {
-    order: String,
-    lines: Vec&lt;Line&gt;,
-    subtotal_minor: i64,
-}
-
-fn cart(i: CartIn, ctx: &amp;Ctx) -&gt; Result&lt;CartOut, StepError&gt; {
+fn accept(i: AcceptIn, ctx: &amp;Ctx) -&gt; Result&lt;Value, StepError&gt; {
     // The rules on the input, as code: StepError::input says the input is wrong, not the step.
-    if i.order.len() &gt; 40 {
-        return Err(StepError::input(&quot;order is at most 40 characters&quot;));
+    if i.checkout.len() &gt; 20_000 || i.payment.len() &gt; 4000 {
+        return Err(StepError::input(&quot;checkout is at most 20000 characters, payment at most 4000&quot;));
     }
-    let mut lines = Vec::new();
-    for item in i.items.split(&#x27;,&#x27;) {
-        let wrong =
-            || StepError::input(format!(&quot;items is what was bought, as mug:2,tee:1, not {}&quot;, i.items));
-        let (sku, number) = item.split_once(&#x27;:&#x27;).ok_or_else(wrong)?;
-        if sku.is_empty() || !sku.bytes().all(|b| b.is_ascii_lowercase()) || number.len() &gt; 3 {
-            return Err(wrong());
-        }
-        let quantity: i64 = number.parse().map_err(|_| wrong())?;
-        let Some((name, price, _)) = product(sku).filter(|_| quantity &gt;= 1) else {
-            return Err(StepError::input(format!(
-                &quot;the shop sells mug, piano, poster, tee, not {quantity} of {sku}&quot;
-            )));
-        };
-        let total_minor = price * quantity;
-        let (sku, name) = (sku.to_string(), name.to_string());
-        lines.push(Line { sku, name, quantity, unit_minor: price, total_minor });
-    }
-    let subtotal_minor = lines.iter().map(|l| l.total_minor).sum();
-    // a line in the run&#x27;s log
-    ctx.progress(format!(&quot;{} line(s), {}&quot;, lines.len(), money(subtotal_minor)));
-    Ok(CartOut { order: i.order, lines, subtotal_minor })
+    let out = ucp::accept(&amp;i.checkout, &amp;i.payment).map_err(refused)?;
+    ctx.progress(format!(&quot;checkout {}: {} line(s), to {}&quot;, out[&quot;checkout_id&quot;].as_str().unwrap_or(&quot;&quot;),
+                         out[&quot;lines&quot;].as_array().map_or(0, Vec::len), out[&quot;country&quot;].as_str().unwrap_or(&quot;&quot;)));
+    Ok(out)
 }
-
 // ...
-
-#[derive(Deserialize)]
-#[serde(rename_all = &quot;camelCase&quot;)]
-struct ChargeIn {
-    #[allow(dead_code)]
-    order: String,
-    #[allow(dead_code)]
-    reservation: String,
-    total_minor: i64,
-    card: String,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = &quot;camelCase&quot;)]
-struct ChargeOut {
-    payment: String,
-    charged_minor: i64,
-}
-
 fn charge(i: ChargeIn, ctx: &amp;Ctx) -&gt; Result&lt;ChargeOut, StepError&gt; {
-    if i.total_minor &lt; 1 || !i.card.starts_with(&quot;tok_&quot;) {
-        return Err(StepError::input(&quot;totalMinor is at least 1, and card is a token&quot;));
+    if i.amount &lt; 1 || i.currency.len() != 3 {
+        return Err(StepError::input(&quot;amount is at least 1, and currency is a three-letter code&quot;));
     }
-    let (payment, first) = once(ctx, &quot;pay_&quot;); // the provider takes the money, under this key
-    if first &amp;&amp; i.card == &quot;tok_retry&quot; {
+    let token = i.instrument[&quot;credential&quot;][&quot;token&quot;].as_str().unwrap_or(&quot;&quot;);
+    let (payment, first) = once(ctx, &quot;pay_&quot;); // the processor takes the money for the token, under this key
+    if first &amp;&amp; token == &quot;tok_retry&quot; {
         // Its answer is lost. An Err fails the attempt, and superflowd runs the step again.
-        // The same key reaches the provider, which answers with the payment it already has.
-        return Err(StepError::failed(&quot;the payment provider did not answer&quot;));
+        // The same key reaches the processor, which answers with the payment it already has.
+        return Err(StepError::failed(&quot;the payment processor did not answer&quot;));
     }
     ctx.progress(if first {
-        format!(&quot;charged {}: {payment}&quot;, money(i.total_minor))
+        format!(&quot;charged {}: {payment} (checkout {})&quot;, ucp::money(i.amount), i.checkout_id)
     } else {
-        format!(&quot;the provider already has {payment} for this key: not charged twice&quot;)
+        format!(&quot;the processor already has {payment} for this key: not charged twice&quot;)
     });
-    Ok(ChargeOut { payment, charged_minor: i.total_minor })
+    Ok(ChargeOut { payment, amount: i.amount, currency: i.currency })
 }
-
-#[derive(Deserialize)]
-struct PickIn {
-    sku: String,
-    quantity: i64,
-    #[allow(dead_code)]
-    reservation: String,
-}
-
-#[derive(Serialize)]
-struct PickOut {
-    sku: String,
-    picked: i64,
-    shelf: &amp;&#x27;static str,
-}
-
-fn pick(i: PickIn, ctx: &amp;Ctx) -&gt; Result&lt;PickOut, StepError&gt; {
-    let seconds = if i.sku == &quot;piano&quot; { 8 } else { 0 }; // a piano takes a while to carry
-    for second in 0..seconds {
-        ctx.check_cancelled()?; // a cancelled order stops here
-        ctx.progress(format!(&quot;carrying the {}, {} s to go&quot;, i.sku, seconds - second));
-        std::thread::sleep(Duration::from_secs(1));
-    }
-    let Some((_, _, shelf)) = product(&amp;i.sku) else {
-        return Err(StepError::input(format!(&quot;no product {}&quot;, i.sku)));
-    };
-    Ok(PickOut { sku: i.sku, picked: i.quantity, shelf })
-}
-
 // ...
+fn main() {
+    let mut app = App::new(&quot;com.example.store&quot;); // a step&#x27;s type is this, a dot, and its name
+    app.step(&quot;accept&quot;, &quot;Checks the completed UCP checkout and its payment before anything is done&quot;, accept);
+    app.step(&quot;reserve&quot;, &quot;Reserves the stock of every line, once&quot;, reserve);
+    app.step(&quot;quote&quot;, &quot;Checks the checkout&#x27;s totals against the shop&#x27;s prices, shipping and tax&quot;, quote);
+    app.step(&quot;charge&quot;, &quot;Takes the payment, once, however often it is asked&quot;, charge);
+    app.step(&quot;order&quot;, &quot;Creates the UCP Order for the paid checkout&quot;, order);
+    app.step(&quot;pick&quot;, &quot;Picks one line from its shelf, once for each line&quot;, pick);
+    app.step(&quot;ship&quot;, &quot;Books the parcel with the carrier, once, and records it on the order&quot;, ship);
+    app.step(&quot;notify&quot;, &quot;Signs the order webhooks for the platform, and writes the buyer&#x27;s email&quot;, notify);
 
-let mut app = App::new(&quot;com.example.store&quot;); // a step&#x27;s type is this, a dot, and its name
-app.step(&quot;cart&quot;, &quot;Reads the order&#x27;s items and prices them&quot;, cart);
-
-// ... the other six, then:
-
-let mut config = PollerConfig::from_env(&quot;SUPERFLOWD_WORKER_&quot;).unwrap_or_else(|e| {
-    eprintln!(&quot;store worker (rust): {e}&quot;);
-    std::process::exit(2)
-});
-config.shutdown = Shutdown::on_signals(); // SIGTERM or Ctrl-C: give back what has not started
-if let Err(e) = app.run_poller(config) {
-    eprintln!(&quot;store worker (rust): {e}&quot;);
-    std::process::exit(1);</code></pre>
+    let mut config = PollerConfig::from_env(&quot;SUPERFLOWD_WORKER_&quot;).unwrap_or_else(|e| {
+        eprintln!(&quot;store worker (rust): {e}&quot;);
+        std::process::exit(2)
+    });
+    config.shutdown = Shutdown::on_signals(); // SIGTERM or Ctrl-C: give back what has not started
+    if let Err(e) = app.run_poller(config) {
+        eprintln!(&quot;store worker (rust): {e}&quot;);
+        std::process::exit(1);
+    }
+}</code></pre>
+<p>The checks are in <code>examples/store/rust/src/ucp.rs</code>. The webhooks are signed with RustCrypto's crates: <code>p256</code> for ES256, deterministic (RFC 6979), and <code>ml-dsa</code> for ML-DSA-65, in FIPS 204's deterministic variant. <code>ml-dsa</code> says of itself that it has never been independently audited; the tests check its signatures against the other languages'.</p>
 <p>To run it, unpack the Rust SDK crate from the packages, point the example's <code>Cargo.toml</code> at it, and build and start the worker:</p>
 <pre><code class="language-sh">cd ~/store/rust
 mkdir -p ~/superflowd-sdk &amp;&amp; tar -xzf /usr/share/superflowd/sdk/rust/platform-sdk-*.crate -C ~/superflowd-sdk     # a .crate is a gzip tarball
@@ -799,110 +831,61 @@ SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=../certs/
     SUPERFLOWD_WORKER_CA=../certs/ca.crt cargo run --release</code></pre>
 <h2 id="the-four-sdks-side-by-side">The four SDKs, side by side <a class="anchor" href="#the-four-sdks-side-by-side">#</a></h2>
 <p>The same ideas have a name in each SDK:</p>
-<div class="table"><table><thead><tr><th></th><th>Java</th><th>Python</th><th>Go</th><th>Rust</th></tr></thead><tbody><tr><td>A step</td><td>a class that implements <code>Step&lt;In, Out&gt;</code></td><td><code>@app.activity(&quot;cart&quot;)</code> on an <code>async def</code></td><td><code>sdk.Register(app, sdk.Activity[In, Out]{...})</code></td><td><code>app.step(&quot;cart&quot;, &quot;...&quot;, cart)</code></td></tr><tr><td>What it takes and gives</td><td>records</td><td>Pydantic models</td><td>structs with <code>json</code> tags</td><td>Serde structs</td></tr><tr><td>A rule on an input</td><td><code>@Field(pattern = ...)</code></td><td><code>Field(pattern=...)</code></td><td>a tag: <code>pattern:&quot;...&quot;</code></td><td>code in the step: <code>Err(StepError::input(...))</code></td></tr><tr><td>A line in the run's log</td><td><code>ctx.progress(...)</code></td><td><code>ctx.progress(...)</code></td><td><code>ctx.Progress(...)</code></td><td><code>ctx.progress(...)</code></td></tr><tr><td>The key for "once"</td><td><code>ctx.execution()</code>, <code>ctx.activity()</code></td><td><code>ctx.execution</code>, <code>ctx.activity</code></td><td><code>ctx.Execution</code>, <code>ctx.Activity</code></td><td><code>ctx.idempotency_key()</code></td></tr><tr><td>Stop when cancelled</td><td><code>ctx.checkCancelled()</code></td><td><code>await ctx.check_cancelled()</code></td><td><code>ctx.CheckCancelled()</code>, returned as the error</td><td><code>ctx.check_cancelled()?</code></td></tr><tr><td>Fail the attempt</td><td>throw</td><td>raise</td><td>return an error</td><td>return <code>Err(StepError::failed(...))</code></td></tr><tr><td>Who started the run</td><td><code>ctx.requestedBy()</code></td><td><code>ctx.requested_by</code></td><td><code>ctx.RequestedBy</code></td><td><code>ctx.requested_by</code></td></tr><tr><td>Start polling</td><td><code>superflowd worker --jar</code></td><td><code>app.run_poller(...)</code></td><td><code>app.RunPoller(ctx, sdk.PollerConfig{...})</code></td><td><code>app.run_poller(config)</code></td></tr><tr><td>Wait for a message</td><td><code>ctx.inbox(Duration.ofSeconds(20))</code></td><td><code>await ctx.inbox(timeout=20)</code></td><td><code>ctx.Inbox(20 * time.Second)</code></td><td><code>ctx.inbox(Duration::from_secs(20))?</code></td></tr><tr><td>Send one</td><td><code>ctx.send(Send.signal(to, name, body))</code></td><td><code>await ctx.send(to, &quot;signal&quot;, name, body)</code></td><td><code>ctx.Signal(to, name, body)</code></td><td><code>ctx.signal(to, name, body).send()?</code></td></tr><tr><td>Report a model call's tokens</td><td><code>ctx.usage(in, out)</code></td><td><code>await ctx.usage(input_tokens=.., output_tokens=..)</code></td><td><code>ctx.Usage(in, out)</code></td><td><code>ctx.usage(in, out)?</code></td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th></th><th>Java</th><th>Python</th><th>Go</th><th>Rust</th></tr></thead><tbody><tr><td>A step</td><td>a class that implements <code>Step&lt;In, Out&gt;</code></td><td><code>@app.activity(&quot;accept&quot;)</code> on an <code>async def</code></td><td><code>sdk.Register(app, sdk.Activity[In, Out]{...})</code></td><td><code>app.step(&quot;accept&quot;, &quot;...&quot;, accept)</code></td></tr><tr><td>What it takes and gives</td><td>records</td><td>Pydantic models</td><td>structs with <code>json</code> tags</td><td>Serde structs, or <code>serde_json::Value</code></td></tr><tr><td>A UCP object in a step's input or result</td><td><code>Map&lt;String, Object&gt;</code></td><td><code>dict[str, Any]</code></td><td><code>map[string]any</code></td><td><code>serde_json::Value</code></td></tr><tr><td>A rule on an input</td><td><code>@Field(pattern = ...)</code></td><td><code>Field(pattern=...)</code></td><td>a tag: <code>pattern:&quot;...&quot;</code></td><td>code in the step: <code>Err(StepError::input(...))</code></td></tr><tr><td>A line in the run's log</td><td><code>ctx.progress(...)</code></td><td><code>ctx.progress(...)</code></td><td><code>ctx.Progress(...)</code></td><td><code>ctx.progress(...)</code></td></tr><tr><td>The key for "once"</td><td><code>ctx.execution()</code>, <code>ctx.activity()</code></td><td><code>ctx.execution</code>, <code>ctx.activity</code></td><td><code>ctx.Execution</code>, <code>ctx.Activity</code></td><td><code>ctx.idempotency_key()</code></td></tr><tr><td>Stop when cancelled</td><td><code>ctx.checkCancelled()</code></td><td><code>await ctx.check_cancelled()</code></td><td><code>ctx.CheckCancelled()</code>, returned as the error</td><td><code>ctx.check_cancelled()?</code></td></tr><tr><td>Fail the attempt</td><td>throw</td><td>raise</td><td>return an error</td><td>return <code>Err(StepError::failed(...))</code></td></tr><tr><td>Fail for good</td><td><code>throw new StepFailed(&quot;input&quot;, ...)</code></td><td><code>raise PermanentFailure(...)</code></td><td><code>return sdk.Permanent(err)</code></td><td><code>Err(StepError::permanent(...))</code></td></tr><tr><td>Who started the run</td><td><code>ctx.requestedBy()</code></td><td><code>ctx.requested_by</code></td><td><code>ctx.RequestedBy</code></td><td><code>ctx.requested_by</code></td></tr><tr><td>Start polling</td><td><code>superflowd worker --jar</code></td><td><code>app.run_poller(...)</code></td><td><code>app.RunPoller(ctx, sdk.PollerConfig{...})</code></td><td><code>app.run_poller(config)</code></td></tr><tr><td>Wait for a message</td><td><code>ctx.inbox(Duration.ofSeconds(20))</code></td><td><code>await ctx.inbox(timeout=20)</code></td><td><code>ctx.Inbox(20 * time.Second)</code></td><td><code>ctx.inbox(Duration::from_secs(20))?</code></td></tr><tr><td>Send one</td><td><code>ctx.send(Send.signal(to, name, body))</code></td><td><code>await ctx.send(to, &quot;signal&quot;, name, body)</code></td><td><code>ctx.Signal(to, name, body)</code></td><td><code>ctx.signal(to, name, body).send()?</code></td></tr><tr><td>Report a model call's tokens</td><td><code>ctx.usage(in, out)</code></td><td><code>await ctx.usage(input_tokens=.., output_tokens=..)</code></td><td><code>ctx.Usage(in, out)</code></td><td><code>ctx.usage(in, out)?</code></td></tr></tbody></table></div>
 <p>The shop's steps use none of the last three rows. They are for steps that talk with their run, as in the <a href="ci-pipeline.html">gate</a>, the <a href="llm-training.html">training job</a> and the <a href="agent-swarm.html">swarm</a>.</p>
-<h3 id="when-an-input-breaks-a-rule">When an input breaks a rule <a class="anchor" href="#when-an-input-breaks-a-rule">#</a></h3>
-<p>With the rule on <code>items</code> broken (<code>mug:two</code>), each worker's first failed attempt said this, in the test's runs:</p>
-<pre><code class="language-text">Java     com.example.store.cart: input.items does not match ^[a-z]+:[0-9]{1,3}(,[a-z]+:[0-9]{1,3})*$
-Python   the input does not match the schema: items: String should match pattern &#x27;^[a-z]+:...&#x27;
-Go       input.items: does not match ^[a-z]+:[0-9]{1,3}(,[a-z]+:[0-9]{1,3})*$
-Rust     items is what was bought, as mug:2,tee:1, not mug:two</code></pre>
-<p>Java, Python and Go check an input against its declared rules before the step is called. In Rust, and in Java written with no annotation, the rule is code and the words are yours.</p>
+<h3 id="when-a-checkout-is-refused">When a checkout is refused <a class="anchor" href="#when-a-checkout-is-refused">#</a></h3>
+<p>With a checkout whose status is <code>paid</code> (not a UCP status), each worker's <code>accept</code> said this, in the test's runs:</p>
+<pre><code class="language-text">Java          on store-1: refused: status &#x27;paid&#x27; is not a UCP checkout status
+Java, plain   on store-1: com.example.store.accept: refused: status &#x27;paid&#x27; is not a UCP checkout status
+Java, Worker  on store-1: com.example.store.accept: refused: status &#x27;paid&#x27; is not a UCP checkout status
+Python        on store-1: refused: status &#x27;paid&#x27; is not a UCP checkout status
+Go            on store-1: refused: status paid is not a UCP checkout status
+Rust          on store-1: refused: status &quot;paid&quot; is not a UCP checkout status</code></pre>
+<p>Each fails the step for good, so the run fails at once, and <code>reserve</code> and <code>charge</code> are never asked. Java, Python and Go also check the step's input (<code>checkout</code> and <code>payment</code>, two strings) against its declared rules before the step is called. In Rust, and in Java written with no annotation, those rules are code and the words are yours.</p>
 <h2 id="two-more-ways-to-write-the-java-worker">Two more ways to write the Java worker <a class="anchor" href="#two-more-ways-to-write-the-java-worker">#</a></h2>
 <h3 id="with-no-annotation-iactivity">With no annotation: IActivity <a class="anchor" href="#with-no-annotation-iactivity">#</a></h3>
 <p>If you would rather write a step as a plain interface, there is a second way. A step implements <code>IActivity&lt;IN, OUT&gt;</code>, which has one method, <code>OUT execute(IN in)</code>. What an annotation said is said in code.</p>
-<p>The same seven steps written this way are <code>examples/store/java-plain</code>. There is not one <code>@</code> in the file, the workflow file is the same, and the same test passes with it (<code>scripts/test-store-plain.sh</code>). An excerpt:</p>
+<p>The same eight steps written this way are <code>examples/store/java-plain</code>. There is not one <code>@</code> in the file, the workflow file is the same, and the same test passes with it (<code>scripts/test-store-plain.sh</code>). An excerpt:</p>
 <pre><code class="language-java">public final class StoreActivities extends Activities {
 
     public StoreActivities() {
         super(&quot;com.example.store&quot;);             // a step&#x27;s type is this, a dot, and its name
-        activity(&quot;cart&quot;, new Cart()).description(&quot;Reads the order&#x27;s items and prices them&quot;);
-        activity(&quot;reserve&quot;, new Reserve()).description(&quot;Reserves the stock of every line, once&quot;);
-        activity(&quot;quote&quot;, QuoteIn.class, QuoteOut.class, StoreActivities::quote)   // a method will do
-                .description(&quot;Shipping and tax for the country it goes to&quot;);
-        activity(&quot;charge&quot;, new Charge()).description(&quot;Takes the payment, once, however often asked&quot;);
-        activity(&quot;pick&quot;, new Pick()).description(&quot;Picks one line from its shelf, once for each line&quot;);
-        activity(&quot;ship&quot;, new Ship()).description(&quot;Books the parcel with the carrier, once&quot;);
-        activity(&quot;confirm&quot;, new Confirm()).description(&quot;Writes the confirmation for the customer&quot;);
-    }
-
-    ...
-
-    /** A rule on an input: an IllegalArgumentException in a record&#x27;s constructor is a refused input. */
-    static void require(boolean holds, String otherwise) {
-        if (!holds) {
-            throw new IllegalArgumentException(otherwise);
-        }
-    }
-
-    public static final class Cart implements IActivity&lt;Cart.In, Cart.Out&gt; {
-
-        public record In(String order, String items) {
-            public In {                                   // the rules on the input, as code
-                require(order.length() &lt;= 40, &quot;order is at most 40 characters&quot;);
-                require(items.matches(&quot;[a-z]+:[0-9]{1,3}(,[a-z]+:[0-9]{1,3})*&quot;),
-                        &quot;items is what was bought, as mug:2,tee:1, not &quot; + items);
-            }
-        }
-
-        public record Out(String order, List&lt;Line&gt; lines, long subtotalMinor) {
-        }
-
-        public Out execute(In in) {
-            List&lt;Line&gt; lines = new ArrayList&lt;&gt;();
-            for (String item : in.items().split(&quot;,&quot;)) {
-                String sku = item.substring(0, item.indexOf(&#x27;:&#x27;));
-                int quantity = Integer.parseInt(item.substring(item.indexOf(&#x27;:&#x27;) + 1));
-                Product product = CATALOGUE.get(sku);
-                if (product == null || quantity &lt; 1) {      // wrong, and only known once looked up
-                    throw new InvalidInput(&quot;the shop sells &quot; + new TreeSet&lt;&gt;(CATALOGUE.keySet())
-                            + &quot;, not &quot; + quantity + &quot; of &quot; + sku);
-                }
-                lines.add(new Line(sku, product.name(), quantity, product.priceMinor(),
-                        product.priceMinor() * quantity));
-            }
-            long subtotal = lines.stream().mapToLong(Line::totalMinor).sum();
-            ActivityContext.current().progress(lines.size() + &quot; line(s), &quot; + money(subtotal));
-            return new Out(in.order(), lines, subtotal);
-        }
-    }
-
     ...
 }</code></pre>
 <p>Each thing the annotations said has a counterpart in code:</p>
-<div class="table"><table><thead><tr><th>With annotations</th><th>With none</th></tr></thead><tbody><tr><td><code>@Activity(name = &quot;cart&quot;, description = &quot;...&quot;)</code> on the class</td><td><code>activity(&quot;cart&quot;, new Cart()).description(&quot;...&quot;)</code>, where the worker is made</td></tr><tr><td><code>implements Step&lt;In, Out&gt;</code>, with <code>run(In in, Ctx ctx)</code></td><td><code>implements IActivity&lt;In, Out&gt;</code>, with <code>execute(In in)</code></td></tr><tr><td><code>@Field(maxLength, pattern, minimum)</code> on a record's fields</td><td>Code in the record's constructor. Throw <code>IllegalArgumentException</code>, and the input is refused in your own words.</td></tr><tr><td><code>ctx.progress(...)</code>, <code>ctx.checkCancelled()</code>: a parameter</td><td><code>ActivityContext.current()</code>, from anywhere on the thread that runs the step</td></tr><tr><td><code>ctx.execution() + &quot;/&quot; + ctx.activity()</code></td><td><code>ActivityContext.current().key()</code></td></tr><tr><td><code>throw new StepFailed(&quot;input&quot;, ...)</code></td><td><code>throw new InvalidInput(...)</code></td></tr><tr><td>a step is a class</td><td>a class, a lambda or a method: <code>activity(&quot;quote&quot;, QuoteIn.class, QuoteOut.class, StoreActivities::quote)</code></td></tr><tr><td><code>extends SdkHandlerSet</code></td><td><code>extends Activities</code>. The service file is the same one.</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>With annotations</th><th>With none</th></tr></thead><tbody><tr><td><code>@Activity(name = &quot;accept&quot;, description = &quot;...&quot;)</code> on the class</td><td><code>activity(&quot;accept&quot;, new Accept()).description(&quot;...&quot;)</code>, where the worker is made</td></tr><tr><td><code>implements Step&lt;In, Out&gt;</code>, with <code>run(In in, Ctx ctx)</code></td><td><code>implements IActivity&lt;In, Out&gt;</code>, with <code>execute(In in)</code></td></tr><tr><td><code>@Field(maxLength, pattern, minimum)</code> on a record's fields</td><td>Code in the record's constructor. Throw <code>IllegalArgumentException</code>, and the input is refused in your own words.</td></tr><tr><td><code>ctx.progress(...)</code>, <code>ctx.checkCancelled()</code>: a parameter</td><td><code>ActivityContext.current()</code>, from anywhere on the thread that runs the step</td></tr><tr><td><code>ctx.execution() + &quot;/&quot; + ctx.activity()</code></td><td><code>ActivityContext.current().key()</code></td></tr><tr><td><code>throw new StepFailed(&quot;input&quot;, ...)</code></td><td><code>throw new InvalidInput(...)</code></td></tr><tr><td>a step is a class</td><td>a class, a lambda or a method: <code>activity(&quot;quote&quot;, QuoteIn.class, Quoted.class, StoreActivities::quote)</code></td></tr><tr><td><code>extends SdkHandlerSet</code></td><td><code>extends Activities</code>. The service file is the same one.</td></tr></tbody></table></div>
 <ul><li><strong>It is the same worker to the server.</strong> The step types are the same. The input's shape (every field there, of its type) is still checked before the step is called. <code>superflowd worker --jar</code> runs either kind, and a jar holds one worker, of one kind.</li><li><strong>What you gain.</strong> A rule can be any code, and its message says what you write. A step can be a method. Nothing is read from annotations.</li><li><strong>What you give up.</strong> The worker's description lists each input's fields and types, but not its rules, because they are code. <code>@Needs</code> has no counterpart. Under <code>superflowd worker</code>, a step makes its own calls either way.</li></ul>
-<p>With a rule broken, the run's log says the constructor's words: <code>com.example.store.cart: items is what was bought, as mug:2,tee:1, not mug:two</code>.</p>
 <p>To run it, build it as in <a href="#1-build-the-jar">Build the jar</a>, from <code>~/store/java-plain</code>. Or use the jar in the packages, <code>examples/store/java-plain/store-activities.jar</code>.</p>
 <h3 id="with-worker">With Worker <a class="anchor" href="#with-worker">#</a></h3>
 <p>The shortest Java form is <code>examples/store/java-worker</code>. Each step is a method that takes a record and gives one, and the worker names them all in one place:</p>
-<pre><code class="language-java">public static Worker worker() {
-    Store shop = new Store();
-    return Worker.of(&quot;com.example.store&quot;)
-            .step(&quot;cart&quot;, &quot;Reads the order&#x27;s items and prices them&quot;, shop::cart)
-            .step(&quot;reserve&quot;, &quot;Reserves the stock of every line, once&quot;, shop::reserve)
-            .step(&quot;quote&quot;, &quot;Shipping and tax for the country it goes to&quot;, Store::quote)
-            .step(&quot;charge&quot;, &quot;Takes the payment, once, however often asked&quot;, shop::charge)
-            .step(&quot;pick&quot;, &quot;Picks one line from its shelf, once for each line&quot;, Store::pick)
-            .step(&quot;ship&quot;, &quot;Books the parcel with the carrier, once&quot;, shop::ship)
-            .step(&quot;confirm&quot;, &quot;Writes the confirmation for the customer&quot;, Store::confirm);
-}
-
-Charge charge(ChargeIn in, StepContext step) {
-    boolean first = !done.containsKey(step.key());
-    String payment = once(step, &quot;pay_&quot;);                // the provider takes the money, under this key
+<pre><code class="language-java">    static Worker worker(Store shop) {
+        return Worker.of(&quot;com.example.store&quot;)
+                .step(&quot;accept&quot;, &quot;Checks the completed UCP checkout and its payment before anything is done&quot;, Store::accept)
+                .step(&quot;reserve&quot;, &quot;Reserves the stock of every line, once&quot;, shop::reserve)
+                .step(&quot;quote&quot;, &quot;Checks the checkout&#x27;s totals against the shop&#x27;s prices, shipping and tax&quot;, Store::quote)
+                .step(&quot;charge&quot;, &quot;Takes the payment, once, however often asked&quot;, shop::charge)
+                .step(&quot;order&quot;, &quot;Creates the UCP Order for the paid checkout&quot;, Store::order)
+                .step(&quot;pick&quot;, &quot;Picks one line from its shelf, once for each line&quot;, Store::pick)
+                .step(&quot;ship&quot;, &quot;Books the parcel with the carrier, once, and records it on the order&quot;, shop::ship)
+                .step(&quot;notify&quot;, &quot;Signs the order webhooks for the platform, and writes the buyer&#x27;s email&quot;, Store::signed);
+    }
+    ...
+    Charge charge(ChargeIn in, StepContext step) {
+        Object token = ((Map&lt;?, ?&gt;) in.instrument().get(&quot;credential&quot;)).get(&quot;token&quot;);
+        boolean first = !done.containsKey(step.key());
+        String payment = once(step, &quot;pay_&quot;);                // the processor takes the money for the token, under this key
     ...
 }</code></pre>
-<ul><li><strong>The run is the method's parameter.</strong> A step that needs it takes a <code>StepContext</code>. <code>quote</code> takes only its input.</li><li><strong>The shop is an object,</strong> not statics. Its steps are its methods, so they share what it has done.</li><li><strong>The rules are <code>Check</code> calls</strong> in each record's constructor. A product the shop doesn't sell is a <code>PermanentFailure</code>.</li><li><strong>The piano waits with <code>step.sleep</code>,</strong> which ends the step at once when the order is cancelled.</li></ul>
+<ul><li><strong>The run is the method's parameter.</strong> A step that needs it takes a <code>StepContext</code>. <code>quote</code> takes only its input.</li><li><strong>The shop is an object,</strong> not statics. Its steps are its methods, so they share what it has done.</li><li><strong>The rules are <code>Check</code> calls</strong> in each record's constructor. A refused checkout is a <code>PermanentFailure</code>.</li><li><strong>The piano waits with <code>step.sleep</code>,</strong> which ends the step at once when the order is cancelled.</li><li><strong><code>notify</code> is the method <code>signed</code>,</strong> because a method called <code>notify</code> would clash with <code>Object.notify</code>.</li></ul>
 <p>The jar's <code>Main-Class</code> is <code>Store</code>, so <code>superflowd worker --jar examples/store/java-worker/store-worker.jar --poll ...</code> runs it, with no services file. <code>scripts/test-store.sh worker</code> runs the same checks against it.</p>
 <h2 id="what-happens-when-things-fail">What happens when things fail <a class="anchor" href="#what-happens-when-things-fail">#</a></h2>
 <p>Each row says what goes wrong, how to make it happen with the <code>superflowctl start</code> command from <a href="#run-an-order">Run an order</a>, and what superflowd does:</p>
-<div class="table"><table><thead><tr><th>Event</th><th>Try it</th><th>What superflowd does</th></tr></thead><tbody><tr><td>The payment provider's answer is lost</td><td><code>--input card=tok_retry</code></td><td><code>charge</code> fails its first attempt and is run again, and no completed step runs again. The same key reaches the provider, so the customer is charged once.</td></tr><tr><td>An item breaks the rule on <code>items</code></td><td><code>--input items=mug:two</code></td><td><code>cart</code> fails with <code>input.items does not match ...</code>. A wrong input is not tried again, so the run fails at once, and nothing was reserved or charged.</td></tr><tr><td>The shop does not sell the item</td><td><code>--input items=sofa:1</code></td><td><code>cart</code> fails, saying what the shop sells, and the run fails at once.</td></tr><tr><td>The order is cancelled while a piano is carried</td><td><code>--input items=piano:1</code>, then <code>superflowctl cancel</code></td><td>The worker hears of it on its next heartbeat, and <code>ctx.checkCancelled()</code> throws. The run ends cancelled (5 s later in our run), and nothing is shipped.</td></tr><tr><td>The worker stops in the middle of a step</td><td></td><td>Its task lease runs out after 30 s. Every step here is <code>idempotent</code>, so the step is run again, by another worker of the pool or by this one once it is back.</td></tr><tr><td>The server stops in the middle of a step</td><td></td><td>Another server takes the run over and adopts the step's task. The step is not run a second time.</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>Event</th><th>Try it</th><th>What superflowd does</th></tr></thead><tbody><tr><td>The payment processor's answer is lost</td><td>a <code>payment</code> whose token is <code>tok_retry</code></td><td><code>charge</code> fails its first attempt and is run again, and no completed step runs again. The same key reaches the processor, so the buyer is charged once.</td></tr><tr><td>A malformed checkout</td><td>a <code>checkout</code> from <code>ucp/fixtures/negative.json</code></td><td><code>accept</code> refuses it, saying why. A refused checkout is not tried again, so the run fails at once, and nothing was reserved or charged.</td></tr><tr><td>Totals the shop did not quote</td><td>a <code>checkout</code> whose totals add up, but not to the shop's prices</td><td><code>quote</code> refuses it, and <code>charge</code> is never asked.</td></tr><tr><td>The order is cancelled while a piano is carried</td><td>a <code>checkout</code> with a piano, then <code>superflowctl cancel</code></td><td>The worker hears of it on its next heartbeat, and <code>ctx.checkCancelled()</code> throws. The run ends cancelled (5 s later in our run), and nothing is shipped or announced.</td></tr><tr><td>The worker stops in the middle of a step</td><td></td><td>Its task lease runs out after 30 s. Every step here is <code>idempotent</code>, so the step is run again, by another worker of the pool or by this one once it is back.</td></tr><tr><td>The server stops in the middle of a step</td><td></td><td>Another server takes the run over and adopts the step's task. The step is not run a second time.</td></tr></tbody></table></div>
 <p>The first four rows are what <code>scripts/test-store.sh</code> checks.</p>
-<p>When the piano's order is cancelled, the payment was already taken. superflowd does not undo a completed step, so the refund is a workflow of its own.</p>
-<p>The stand-in shop lives in the worker's memory, so "once" holds here for one worker. A real warehouse and payment provider hold the keys for every worker.</p>
+<p>When the piano's order is cancelled, the payment was already taken. superflowd does not undo a completed step, so the refund is a workflow of its own. In UCP terms it is an adjustment on the Order, which this example does not make.</p>
+<p>The stand-in shop lives in the worker's memory, so "once" holds here for one worker. A real warehouse and payment processor hold the keys for every worker.</p>
 <h2 id="what-to-take-from-it">What to take from it <a class="anchor" href="#what-to-take-from-it">#</a></h2>
-<ul><li><strong>Give every side effect the step's key.</strong> Every attempt of a step has the same <a href="../glossary.html">idempotency key</a>: the run's id, the step's id and, under <code>forEach</code>, the item. Pass it to whatever does the work, so a retry is the same request and the step can be <code>idempotent</code>.</li><li><strong>Keep "once" where every worker can see it.</strong> Here the stand-in shop is in one worker's memory. In a real system, the warehouse and the payment provider hold the keys for every worker.</li><li><strong>Put rules on the input.</strong> Java, Python and Go check them before the step is called. A wrong input fails at once and is not tried again.</li><li><strong>Check for a cancel inside a long step.</strong> The piano's <code>pick</code> stops at its next check, and nothing after it runs.</li><li><strong>Write undo as its own workflow.</strong> superflowd does not undo a completed step.</li><li><strong>Choose the language per worker.</strong> A workflow names step types, and any worker that serves a type can run it.</li></ul>
+<ul><li><strong>Let the protocol answer, and the workflow finish.</strong> UCP's <code>complete_in_progress</code> is the place to hand an order to a workflow. The platform gets its answer at once, and the order finishes even when a server stops on the way.</li><li><strong>Check the protocol's objects at the first step.</strong> <code>accept</code> refuses a malformed checkout before anything is reserved or charged, and a refusal is not tried again.</li><li><strong>Give every side effect the step's key.</strong> Every attempt of a step has the same <a href="../glossary.html">idempotency key</a>: the run's id, the step's id and, under <code>forEach</code>, the item. Pass it to whatever does the work, so a retry is the same request and the step can be <code>idempotent</code>.</li><li><strong>Keep "once" where every worker can see it.</strong> Here the stand-in shop is in one worker's memory. In a real system, the warehouse and the payment processor hold the keys for every worker.</li><li><strong>Check for a cancel inside a long step.</strong> The piano's <code>pick</code> stops at its next check, and nothing after it runs.</li><li><strong>Write undo as its own workflow.</strong> superflowd does not undo a completed step.</li><li><strong>Choose the language per worker.</strong> A workflow names step types, and any worker that serves a type can run it.</li></ul>
 <h2 id="next-steps">Next steps <a class="anchor" href="#next-steps">#</a></h2>
-<ul><li><a href="../workflows.html">Workflow files</a>: every field this workflow uses, and how templates work.</li><li><a href="../workers.html">Add a worker</a>: register, certify and run a worker of your own.</li><li>The SDK pages, for everything a step can do: <a href="../sdk/java.html">Java</a>, <a href="../sdk/python.html">Python</a>, <a href="../sdk/go.html">Go</a> and <a href="../sdk/rust.html">Rust</a>.</li><li><a href="ci-pipeline.html">A CI pipeline</a>: steps that talk with their run, with an approval gate.</li><li>To run a Java worker on Kubernetes, see <code>examples/payments</code>. Its <code>k8s</code> folder has the image and the chart's values.</li></ul>
+<ul><li><a href="../workflows.html">Workflow files</a>: every field this workflow uses, and how templates work.</li><li><a href="../workers.html">Add a worker</a>: register, certify and run a worker of your own.</li><li>The SDK pages, for everything a step can do: <a href="../sdk/java.html">Java</a>, <a href="../sdk/python.html">Python</a>, <a href="../sdk/go.html">Go</a> and <a href="../sdk/rust.html">Rust</a>.</li><li><a href="https://ucp.dev/2026-08-25/specification/overview/">The UCP specification</a>, version 2026-08-25: checkout, orders and message signatures in full.</li><li>To run a Java worker on Kubernetes, see <code>examples/payments</code>. Its <code>k8s</code> folder has the image and the chart's values.</li></ul>
 <footer>superflowd 1.0.0-dev documentation.</footer></main></div></body></html>

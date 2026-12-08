@@ -308,11 +308,12 @@ started hello 42d576c8-d895-4731-9493-1099e68cdf4a
     <h2 class="wide">If it has steps, and it has to finish, it fits.</h2>
     <div class="cards five">
       <a class="card" href="docs/examples/store-order.html">
-        <span class="dag"><i>cart</i><b>→</b><i>reserve</i><b>→</b><i>charge</i><b>→</b><i>ship</i></span>
+        <span class="dag"><i>checkout</i><b>→</b><i>charge</i><b>→</b><i>order</i><b>→</b><i>ship</i></span>
         <h3>Orders and payments</h3>
-        <p>An online shop's order from the cart to the parcel: stock held, the card charged exactly once, the parcel
-          booked and the customer told.</p>
-        <span class="more">A shop's order, step by step <span aria-hidden="true">→</span></span>
+        <p>The order behind a Universal Commerce Protocol (UCP) checkout: stock held, the card charged exactly once,
+          the order shipped and the buyer's agent told. The example speaks UCP, checked against UCP's published
+          schemas (version 2026-08-25).</p>
+        <span class="more">A shop's order over UCP, step by step <span aria-hidden="true">→</span></span>
       </a>
       <a class="card" href="docs/examples/sales-analysis.html">
         <span class="dag"><i>import ×3</i><b>→</b><i>analyse</i><b>→</b><i>report</i></span>
@@ -353,7 +354,7 @@ started hello 42d576c8-d895-4731-9493-1099e68cdf4a
       run, stop a server, switch a machine off, and watch the work carry on. Each button also shows the command and the
       API call an engineer would use for the same thing.</p>
     <div class="consoleframe">
-      <iframe id="console-frame" src="console/?v=dc9b45e35f" title="A simulated superflowd console: runs, the queue and the cluster" loading="lazy"></iframe>
+      <iframe id="console-frame" src="console/?v=7b60f6c68d" title="A simulated superflowd console: runs, the queue and the cluster" loading="lazy"></iframe>
     </div>
     <p class="console-alt"><a class="more" href="guide/#console">Open the console full screen, in the user guide <span aria-hidden="true">→</span></a></p>
     <h3 class="tries-title">Things to try</h3>
@@ -472,6 +473,11 @@ started hello 42d576c8-d895-4731-9493-1099e68cdf4a
           give them new instructions while they work, and ask them questions. Every instruction gets exactly one answer.</dd></div>
         <div><dt>They survive crashes too</dt><dd>Agents are runs like any other: when a machine fails, their work is
           carried on, not lost.</dd></div>
+        <div><dt>Shopping agents that check out</dt><dd>AI shopping agents can check out through the Universal Commerce
+          Protocol (UCP). superflowd runs the order behind it, so it finishes even when a server doesn't.
+          <a href="docs/examples/store-order.html">The shop example</a> speaks UCP, checked against UCP's published
+          schemas (version 2026-08-25), and signs its webhooks with ES256, as UCP requires, and with a post-quantum
+          ML-DSA signature beside it.</dd></div>
       </dl>
       <figure class="measured">
         <figcaption>
