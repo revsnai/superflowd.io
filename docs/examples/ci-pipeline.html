@@ -13,7 +13,7 @@
 <ul><li>A superflowd server with the settings in <a href="#the-workers-three-pools">The workers: three pools</a>.</li><li>Workers in three pools: Linux on amd64, Linux on arm64, and macOS on arm64.</li><li>The pipeline's steps. This page writes out the approval gate. The pipeline's other steps take no messages, so write them as <a href="store-order.html">the shop's order</a> is written.</li><li>An API key in <code>SUPERFLOWD_API_KEY</code>, to send the approval.</li></ul>
 <blockquote><p><strong>Note:</strong> The workflow files are written out on this page in full. They are not in the packages. The step code that talks with its run is in <code>examples/messages</code>, which the packages carry.</p></blockquote>
 <h2 id="the-shape-of-the-workflow">The shape of the workflow <a class="anchor" href="#the-shape-of-the-workflow">#</a></h2>
-<p>The pipeline has six <a href="../glossary.html">levels</a>. A level's steps run in parallel, and the next level starts when all of them have completed:</p>
+<p>The pipeline has six <a href="../glossary.html">levels</a>. Steps that don't depend on each other run in parallel, and each step starts as soon as the steps it depends on have completed:</p>
 <pre><code class="language-text">checkout ─┬─ lint ───────────────┐
           ├─ test ───────────────┤
           ├─ build-linux-amd64 ──┼─ package ── approve ── deploy ── report

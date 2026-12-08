@@ -418,8 +418,8 @@ p.more { margin: 18px 0 0; font-size: 15px; color: var(--muted); }
   <h3 id="how-run">A run, from start to end</h3>
   <ul>
     <li>A workflow file lists <b>steps</b>. Each step names the steps it waits for (<code>dependsOn</code>).</li>
-    <li>The server runs the steps in <b>levels</b>. The steps of one level run at the same time. The next level starts
-      when all of them are done.</li>
+    <li>The server starts each step as soon as the steps it waits for are done, so steps that don't wait for each
+      other run at the same time. The log numbers them in <b>levels</b>.</li>
     <li>Each thing that happens is one <b>event</b> in the run's log: <code>execution_started</code>, then
       <code>batch_started</code> for each level, <code>activity_requested</code> for each step, and
       <code>activity_completed</code> or <code>activity_failed</code> when it ends. At last comes

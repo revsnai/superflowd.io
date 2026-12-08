@@ -27,7 +27,7 @@
 <pre><code class="language-text">            ┌─ pack ────┐
  receive ───┤           ├─── ship          level 0: receive    level 1: pack, invoice    level 2: ship
             └─ invoice ─┘</code></pre>
-<p>A step with no <code>dependsOn</code> is in level 0. A step is in the level after its last dependency. The steps of a level run at the same time, and the next level starts when all of them have completed.</p>
+<p>A step with no <code>dependsOn</code> is in level 0. A step is in the level after its last dependency. A step starts as soon as every step it depends on has completed, so steps with nothing between them run at the same time, and a slow step holds up only the steps that depend on it.</p>
 <p><code>ship</code> reads the results of <code>pack</code> and <code>invoice</code> with <code>{{steps.pack.slept}}</code> and <code>{{steps.invoice.slept}}</code>. A step may read only the results of steps it depends on, and <code>superflowd check</code> refuses a file that breaks this rule. That is why <code>ship</code> reads the order from <code>{{input.order}}</code>, not from <code>receive</code>.</p>
 <h2 id="run-it">Run it <a class="anchor" href="#run-it">#</a></h2>
 <p>Start the run and follow it:</p>

@@ -31,7 +31,7 @@ GET /checkout-sessions/{id}       ----&gt;   asks superflowd for the order      
 the platform&#x27;s webhook URL        &lt;------------------------------------------    notify: signed Order events</code></pre>
 <ul><li><strong>The endpoint is the shop's web tier.</strong> It answers the platform at once and keeps no work of its own. It is <code>examples/store/python/ucp_server.py</code>, written once, in Python (<a href="#the-shops-ucp-endpoint">The shop's UCP endpoint</a>).</li><li><strong>The workflow is the order.</strong> UCP lets a business answer Complete Checkout with <code>complete_in_progress</code> and finish the order later. The workflow is that later. It is the same in every language: the Java, Python, Go and Rust workers each implement its eight steps.</li><li><strong>The results are UCP objects.</strong> The workflow creates the UCP Order, records the shipment on it, and signs the order webhooks that tell the platform.</li></ul>
 <h2 id="how-the-order-flows">How the order flows <a class="anchor" href="#how-the-order-flows">#</a></h2>
-<p>The workflow has eight steps in seven levels. A level is the set of steps whose dependencies have all completed. Its steps run in parallel, and the next level starts when all of them have completed (see the <a href="../glossary.html">Glossary</a>):</p>
+<p>The workflow has eight steps in seven levels. Steps that don't depend on each other run in parallel, and each step starts as soon as the steps it depends on have completed (see the <a href="../glossary.html">Glossary</a>):</p>
 <pre><code class="language-text">level 0               accept               checks the UCP checkout
                      /      \
 level 1        reserve      quote          in parallel
