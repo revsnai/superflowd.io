@@ -86,9 +86,9 @@ h1 em, h2 em { font-family: var(--font-serif); font-style: italic; font-weight: 
 .brand i { font-style: normal; font-weight: 500; color: var(--fg-2); }
 .ver { font: 500 12px var(--font-mono); color: var(--fg-2); border: 1px solid var(--line-2); border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
 .links { margin-left: auto; display: flex; gap: 2px; font-size: 15px; }
-.links a { color: var(--fg-2); padding: 6px 11px; border-radius: 7px; white-space: nowrap; }
+.links a { color: var(--fg-2); padding: 8px 12px; border-radius: 7px; white-space: nowrap; font-size: 12px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; }
 .links a:hover { color: var(--heading); background: var(--surface); text-decoration: none; }
-.top-cta { margin-left: 8px; }
+.top-cta { margin-left: 8px; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
 .menu { display: none; position: relative; }
 .menu summary { list-style: none; width: 40px; height: 40px; border: 1px solid var(--line-2); border-radius: 9px; display: grid; place-content: center; gap: 4px; cursor: pointer; }
 .menu summary::-webkit-details-marker { display: none; }
