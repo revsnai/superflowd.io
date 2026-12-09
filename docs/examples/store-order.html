@@ -537,7 +537,7 @@ sudo superflowctl start store-order --input checkout=&quot;$(cat checkout.json)&
 python3 -m venv venv &amp;&amp; venv/bin/pip install -r requirements.txt
 sudo superflowd key create --name shop-ucp --operator     # prints the key once: put it in ~/store/api.key
 chmod 600 ~/store/api.key
-STORE_FLOWD=http://127.0.0.1:7700 STORE_SUPERFLOWD_KEY_FILE=~/store/api.key venv/bin/python ucp_server.py --port 8780</code></pre>
+STORE_SUPERFLOWD=http://127.0.0.1:7700 STORE_SUPERFLOWD_KEY_FILE=~/store/api.key venv/bin/python ucp_server.py --port 8780</code></pre>
 <p>The endpoint listens on <code>127.0.0.1:8780</code>. A platform then checks out like this:</p>
 <pre><code class="language-sh">agent=&#x27;UCP-Agent: profile=&quot;https://platform.example/.well-known/ucp&quot;&#x27;
 curl -s http://127.0.0.1:8780/.well-known/ucp
