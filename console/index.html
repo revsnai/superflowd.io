@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>superflowd Field Guide</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="superflowd 1.0.0-dev: what it is, how it works, a simulated console, then install it, run a workflow, and write your own workflow and worker.">
+<meta name="description" content="superflowd 1.1.0-dev: what it is, how it works, a simulated console, then install it, run a workflow, and write your own workflow and worker.">
 <link rel="stylesheet" href="../fonts/fonts.css">
 <style>
 /* Layout: a docs site. A sticky top bar; a sticky left index of sections with a filter; one reading column with code
@@ -302,7 +302,7 @@ p.more { margin: 18px 0 0; font-size: 15px; color: var(--muted); }
 
 <header class="top"><div class="top-in">
   <a class="brand" href="../" title="The site's home"><i style="font-style:normal;font-weight:500;color:var(--fg-2)">super</i>flow<span>d</span></a>
-  <span class="ver">1.0.0-dev</span>
+  <span class="ver">1.1.0-dev</span>
   <nav aria-label="Top">
     <a href="#console">Console</a><a href="#install">Install</a><a href="#first-run">First run</a><a href="#workflows">Workflows</a><a href="#workers">Workers</a><a href="#security">Security</a><a href="#examples">Examples</a><a href="../docs/index.html">Docs</a>
   </nav>
@@ -339,7 +339,7 @@ p.more { margin: 18px 0 0; font-size: 15px; color: var(--muted); }
 </div></details>
 
 <section id="overview">
-  <span class="kicker">superflowd 1.0.0-dev</span>
+  <span class="kicker">superflowd 1.1.0-dev</span>
   <h1>Durable workflows from a JSON file</h1>
   <p class="lede">You write a workflow as a JSON file of steps. superflowd runs it, and records each step in an append-only
     event log in PostgreSQL before it acts on it. If a server dies in the middle of a run, nothing is lost: another
@@ -599,13 +599,13 @@ p.more { margin: 18px 0 0; font-size: 15px; color: var(--muted); }
   <p><b>You need</b> Ubuntu 22.04 or 24.04, and <code>sudo</code>. PostgreSQL goes on the same machine. It
     takes about five minutes. The package bundles its own Java runtime and comes from the
     <a href="https://github.com/revsnai/superflowd/releases">release on GitHub</a>. The commands are for amd64: on
-    arm64, use <code>superflowd_1.0.0-dev_arm64.deb</code>. On macOS, the installer on the
+    arm64, use <code>superflowd_1.1.0-dev_arm64.deb</code>. On macOS, the installer on the
     <a href="../#install">front page</a> installs the tarball instead.</p>
   <p>Install the package and PostgreSQL, create the database, and start the server:</p>
   <div class="code"><div class="code-bar"><span class="lang">sh</span></div><pre>sudo apt-get update
 sudo apt-get install -y curl
-curl -fsSLO https://github.com/revsnai/superflowd/releases/download/v1.0.0-dev/superflowd_1.0.0-dev_amd64.deb
-sudo apt-get install -y ./superflowd_1.0.0-dev_amd64.deb postgresql python3-venv
+curl -fsSLO https://github.com/revsnai/superflowd/releases/download/v1.1.0-dev/superflowd_1.1.0-dev_amd64.deb
+sudo apt-get install -y ./superflowd_1.1.0-dev_amd64.deb postgresql python3-venv
 
 sudo /usr/lib/superflowd/bin/setup-postgres     <span class="c"># the role, the database, then superflowd migrate</span>
 sudo systemctl enable --now superflowd
@@ -899,7 +899,7 @@ SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=hello-1.c
         <code>maxLength:"100"</code> puts a rule on a field.</li>
       <li><b>To fail the attempt,</b> return an error.</li>
       <li><b>The SDK is the module <code>example.com/platform/sdk</code>,</b> standard library only. It is not
-        published: unpack <code>sdk/go/platform-sdk-go-1.0.0-dev.tar.gz</code> from a package and point your
+        published: unpack <code>sdk/go/platform-sdk-go-1.1.0-dev.tar.gz</code> from a package and point your
         module at it with a <code>replace</code>.</li>
     </ul>
   </div>
@@ -1118,7 +1118,7 @@ if let Err(e) = app.run_poller(config) {
   </table></div>
 </section>
 
-<footer>superflowd 1.0.0-dev · the full reference is the
+<footer>superflowd 1.1.0-dev · the full reference is the
   <a href="../docs/index.html">documentation</a></footer>
 </main>
 </div>
