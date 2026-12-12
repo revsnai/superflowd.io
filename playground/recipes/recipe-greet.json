@@ -1,0 +1,8 @@
+{
+  "id": "recipe-greet",
+  "description": "One worker step: the recipes' worker greets someone",
+  "defaults": { "name": "world" },
+  "activities": [
+    { "id": "greet", "type": "com.example.recipes.greet", "config": { "name": "{{input.name}}" } }
+  ]
+}

@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' ; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>superflowd: the last tool for enterprise background work automation</title>
 <meta name="description" content="superflowd is the last tool for enterprise background work automation. It runs the background work your business depends on (orders, payments, data imports, reports, AI agents) step by step, and records every step before it happens. When a server fails halfway, another carries on from the last recorded step. It runs on your own machines, and needs only PostgreSQL.">
 <link rel="icon" href="favicon.svg?v=d0aeb3301a" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="site.css?v=e4d6f3d1c0">
+<link rel="stylesheet" href="site.css?v=6901cd8b2b">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
@@ -63,55 +63,44 @@
         <a class="btn btn-primary" href="#console">Try it live</a>
         <a class="btn btn-ghost" href="#how">See how it works <span aria-hidden="true">→</span></a>
       </div>
-      <p class="fine try-it"><b>Try the live panel:</b> it is a simulated nightly report. Press
-        <span class="kbd">Crash</span> to stop the server running it, or click a running region to cancel it, and
-        watch the record carry on.</p>
+      <p class="fine try-it"><b>Try the live panel:</b> press <span class="kbd">Start</span> and a real workflow runs in
+        your browser: superflowd's own database schema and SQL on PostgreSQL compiled to WebAssembly, its own workflow
+        parser, and a small in-page run loop with in-page workers. Every row is an event as it is recorded.</p>
     </div>
 
-    <div class="demo" id="demo" aria-label="A simulated run that never ends: the round it goes, the child runs it starts, its event log, and the two servers that can hold it">
+    <div class="demo" id="demo" aria-label="The playground: a real run of a workflow in your browser, its steps and its event log">
       <div class="demo-bar">
-        <span class="demo-title"><span class="dot run" id="demo-dot"></span><span id="demo-name">nightly-report</span> <span class="demo-id" id="demo-id">7c41d9e2</span></span>
-        <span class="tag">simulated</span>
+        <span class="demo-title"><span class="dot" id="pg-dot"></span><span id="pg-name">hello</span> <span class="demo-id" id="pg-id">not started</span></span>
+        <span class="tag">in your browser</span>
       </div>
-      <div class="servers">
-        <div class="server" id="srv-a"><b>superflowd-a</b><span id="srv-a-state">standing by</span></div>
-        <div class="server holds" id="srv-b"><b>superflowd-b</b><span id="srv-b-state">running the report</span></div>
+      <div class="pg-pick">
+        <label><span>Workflow</span>
+          <select id="pg-workflow">
+            <option value="hello">hello: greet on a worker, then echo</option>
+            <option value="recipe-parallel">recipe-parallel: two steps side by side</option>
+            <option value="recipe-order">recipe-order: a result passed on</option>
+            <option value="recipe-photos">recipe-photos: one child run per photo</option>
+            <option value="recipe-limits">recipe-limits: a token budget and a time limit</option>
+          </select></label>
+        <label id="pg-name-field"><span>name</span><input id="pg-input" value="Ada" maxlength="100" autocomplete="off" spellcheck="false"></label>
       </div>
       <div class="round">
-        <div class="loop">
-          <span class="night" title="The run goes round: after wait it starts the next night, in the same log"><span class="again" id="demo-again">↻</span> night <b id="demo-night">13</b></span>
-          <ol class="chain" id="demo-chain" aria-label="The steps of one night, in order">
-            <li class="done" data-step="fetch">fetch</li>
-            <li class="done" data-step="regions">regions</li>
-            <li data-step="publish">publish</li>
-            <li data-step="wait">wait</li>
-          </ol>
-        </div>
-        <div class="kids" id="demo-kids" role="group" aria-label="The child runs that the regions step starts, one for each region">
-          <button class="kid done" type="button" data-region="eu" title="eu: completed" disabled>eu</button>
-          <button class="kid done" type="button" data-region="us" title="us: completed" disabled>us</button>
-          <button class="kid cancelled" type="button" data-region="apac" title="apac: cancelled (deadline passed)" disabled>apac</button>
-          <button class="kid done" type="button" data-region="latam" title="latam: completed" disabled>latam</button>
-          <span class="kids-hint" id="demo-hint" hidden>click a running region to cancel it</span>
-        </div>
+        <ol class="chain" id="pg-chain" aria-label="The workflow's steps, level by level">
+          <li data-step="greet">greet</li>
+          <li data-step="reply">reply</li>
+        </ol>
+        <div class="kids" id="pg-kids" role="group" aria-label="The run's child runs" hidden></div>
       </div>
-      <ol class="log" id="demo-log" aria-live="off">
-        <li><span class="o">318</span><span class="t">02:00:03</span><span class="e">activity_requested</span><span class="d">regions  attempt 1</span></li>
-        <li><span class="o">319</span><span class="t">02:00:03</span><span class="e">activity_progress</span><span class="d">4 child runs, 2 at a time</span></li>
-        <li><span class="o">320</span><span class="t">02:00:04</span><span class="e">activity_progress</span><span class="d">child eu started</span></li>
-        <li><span class="o">321</span><span class="t">02:00:04</span><span class="e">activity_progress</span><span class="d">child us started</span></li>
-        <li><span class="o">322</span><span class="t">02:00:05</span><span class="e">activity_progress</span><span class="d">child eu completed · 1 of 4</span></li>
-        <li><span class="o">323</span><span class="t">02:00:05</span><span class="e">activity_progress</span><span class="d">child apac started</span></li>
-        <li><span class="o">324</span><span class="t">02:00:06</span><span class="e">activity_progress</span><span class="d">child us completed · 2 of 4</span></li>
-        <li><span class="o">325</span><span class="t">02:00:06</span><span class="e">activity_progress</span><span class="d">child latam started</span></li>
-        <li><span class="o">326</span><span class="t">02:00:08</span><span class="e">activity_progress</span><span class="d">child latam completed · 3 of 4</span></li>
-        <li><span class="o">327</span><span class="t">02:00:09</span><span class="e">activity_progress</span><span class="d cut">child apac cancelled · 4 of 4</span></li>
-        <li><span class="o">328</span><span class="t">02:00:09</span><span class="e ok">activity_completed</span><span class="d">regions  joined: 3 of 4 done</span></li>
+      <ol class="log" id="pg-log" aria-live="polite">
+        <li class="note"><span class="o">◆</span><span class="d">Press Start: PostgreSQL in WebAssembly (PGlite, about 4 MB
+          compressed) loads only now, superflowd's 33 migrations run on it, then the workflow runs.</span></li>
       </ol>
       <div class="demo-foot">
-        <span class="pg"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="3.6" rx="5.5" ry="2.1"/><path d="M2.5 3.6v8.8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1V3.6M2.5 8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1"/></svg><span><span class="pg-name">PostgreSQL · </span><b id="demo-count">329</b> entries on record</span></span>
-        <button class="btn btn-danger btn-sm" id="demo-kill" type="button">Crash superflowd-b</button>
+        <span class="pg"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="3.6" rx="5.5" ry="2.1"/><path d="M2.5 3.6v8.8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1V3.6M2.5 8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1"/></svg><span><span class="pg-name">PostgreSQL · </span><b id="pg-count">0</b> entries on record</span></span>
+        <button class="btn btn-primary btn-sm" id="pg-start" type="button">Start</button>
       </div>
+      <p class="pg-label">A playground: real schema, SQL and parser in your browser; a small in-page run loop; not the
+        production server. <a href="playground/">The full playground</a></p>
     </div>
   </div>
 </section>
@@ -397,31 +386,34 @@ started hello 42d576c8-d895-4731-9493-1099e68cdf4a
 <section class="band" id="console">
   <div class="wrap">
     <p class="eyebrow">Try it live</p>
-    <h2 class="wide">Run a simulated online shop. Then try to break it.</h2>
-    <p class="sub">This console is a simulation that runs in your browser, following the engine's real rules and
-      timings. It runs a shop's orders, returns, payments and refunds, and its product photos on two GPUs. Start a
-      run, stop a server, switch a machine off, and watch the work carry on. Each button also shows the command and the
-      API call an engineer would use for the same thing.</p>
-    <div class="consoleframe">
-      <iframe id="console-frame" src="console/?v=1241a12290" title="A simulated superflowd console: runs, the queue and the cluster" loading="lazy"></iframe>
+    <h2 class="wide">Run the recipes in your browser, on superflowd's own database.</h2>
+    <p class="sub">The playground runs the user guide's recipes for real: superflowd's 33 database migrations, unchanged, on
+      PostgreSQL compiled to WebAssembly, its workflow parser, and a small run loop in the page that drives the same SQL
+      functions the server's engine calls, with workers in the page that claim their tasks as real workers do. See each
+      run's events, steps, queue and child runs; approve a waiting run, cancel one, crash a worker and watch the retry.
+      It is not the production server: one tab is one node, and nothing leaves your browser.</p>
+    <div class="consoleframe playframe" id="playground-box">
+      <div class="play-start">
+        <button class="btn btn-primary" id="playground-open" type="button">Open the playground here</button>
+        <p class="fine">It loads about 17 MB (about 5 MB compressed) only when you open it: PostgreSQL in WebAssembly,
+          superflowd's migrations and its workflow parser. Every run stays in this tab.</p>
+      </div>
     </div>
-    <p class="console-alt"><a class="more" href="guide/#console">Open the console full screen, in the user guide <span aria-hidden="true">→</span></a></p>
+    <p class="console-alt"><a class="more" href="playground/">Open the playground on its own page <span aria-hidden="true">→</span></a></p>
     <h3 class="tries-title">Things to try</h3>
     <ul class="tries">
-      <li><b>Crash a server mid-run.</b> Start <code>hello-many</code> with pause 20. In Cluster, stop the server
-        running it, then go back to Runs: after a short pause the other server carries on, and nothing is lost.</li>
-      <li><b>Charge a card exactly once.</b> Start <code>card-payment</code>. The card network times out on the first
-        try; the second try carries the same payment reference, so the customer is charged once. The log shows both.</li>
-      <li><b>Send work only where it can run.</b> In Queue, switch off <code>gpu-1</code>, then start
-        <code>product-images</code>: its two GPU steps wait, because no machine with a GPU is on. Switch it back on and
-        they run.</li>
-      <li><b>Queue for scarce hardware.</b> Start <code>recommendations</code> twice. Its training step needs both GPUs,
-        so the second run waits its turn. Cluster shows what each GPU is doing.</li>
-      <li><b>Fail, fix, retry.</b> In Queue, set <code>shop-1</code>'s steps to "fail", then start
-        <code>returns-refund</code>: it fails after three tries. Set them back and press Retry: it carries on from the
-        step that failed.</li>
-      <li><b>Fan out, then cancel.</b> Start <code>order-batch</code>: one order run starts for each order, two at a
-        time. Press Cancel on the batch while they run: its orders are cancelled first.</li>
+      <li><b>Wait for a person.</b> Pick <code>Waiting for a person</code> and start it: its step waits for the signal
+        approve. Press Approve, and the run carries on; or cancel it, and its step stops.</li>
+      <li><b>Crash a worker mid-step.</b> In <code>Deadlines and budgets</code>, start a run and press Crash while
+        <code>summarize</code> runs: its task's lease runs out, and the task is run again.</li>
+      <li><b>Send work only where it can run.</b> <code>The right worker</code> needs 4 GB: its step waits in the queue
+        until you start <code>recipes-big</code>, the only worker with that much.</li>
+      <li><b>Go over a budget.</b> Start <code>Deadlines and budgets</code> with 8 calls: past 1,000 tokens the run is
+        cancelled, and the step hears of it.</li>
+      <li><b>One child run per item.</b> <code>One child run per item</code> starts a child for each photo, two at a time;
+        the one that is not a photo fails, and the others go on.</li>
+      <li><b>Break the workflow.</b> Open its file and add a key it does not know: superflowd's own parser says what is
+        wrong, as <code>superflowd check</code> does.</li>
     </ul>
   </div>
 </section>
@@ -760,8 +752,8 @@ chaos: server-stop: 5 of 5 as expected
       <a class="card" href="#console">
         <span class="path-n">1</span>
         <h3>Try it in your browser</h3>
-        <p>No install. Run the simulated shop and payments system, crash a server, and watch the work carry on.</p>
-        <span class="more">Open the console <span aria-hidden="true">↑</span></span>
+        <p>No install. Run the recipes on superflowd's own database schema in your browser: approve a waiting run, crash a worker, watch the retry.</p>
+        <span class="more">Open the playground <span aria-hidden="true">↑</span></span>
       </a>
       <a class="card" href="guide/">
         <span class="path-n">2</span>
@@ -842,8 +834,8 @@ sudo superflowctl events "$id" --follow --timeout 120s</code></pre>
 <section class="closing">
   <div class="wrap closing-in">
     <h2>Watch it survive a crash, <em>then decide.</em></h2>
-    <p>Crash a server in the simulated console in a minute, or have your engineers install it and restart the server
-      under a real run.</p>
+    <p>Run a recipe in the playground in a minute, or have your engineers install it and restart the server under a
+      real run.</p>
     <div class="cta-row">
       <a class="btn btn-primary" href="#console">Try it live</a>
       <a class="btn btn-ghost" href="guide/">Open the user guide <span aria-hidden="true">→</span></a>
@@ -899,6 +891,6 @@ sudo superflowctl events "$id" --follow --timeout 120s</code></pre>
   </div>
 </footer>
 
-<script src="site.js?v=30695438e0"></script>
+<script src="site.js?v=9f07ce4cd4"></script>
 </body>
 </html>

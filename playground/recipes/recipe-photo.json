@@ -1,0 +1,12 @@
+{
+  "id": "recipe-photo",
+  "description": "Makes a thumbnail of one photo: the child run that recipe-photos starts for each",
+  "inputs": {
+    "photo": { "type": "string", "maxLength": 200 },
+    "width": { "type": "number" }
+  },
+  "activities": [
+    { "id": "resize", "type": "com.example.recipes.resize", "idempotency": "idempotent",
+      "config": { "photo": "{{input.photo}}", "width": "{{input.width}}" } }
+  ]
+}

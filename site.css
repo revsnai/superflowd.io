@@ -166,6 +166,14 @@ h1 em, h2 em { font-family: var(--font-serif); font-style: italic; font-weight: 
 .log li.note .o { color: var(--warn); }
 .log li.note.lap, .log li.note.lap .o { color: var(--accent); }
 @media (prefers-reduced-motion: no-preference) { .log li.in { animation: row 0.22s ease-out; } @keyframes row { from { opacity: 0; transform: translateY(6px); } } }
+.pg-pick { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--code-dim); }
+.pg-pick label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.pg-pick select, .pg-pick input { font: 12.5px var(--font-mono); color: var(--code-fg); background: var(--bg); border: 1px solid var(--line-2); border-radius: 7px; padding: 4px 8px; min-width: 0; max-width: 100%; }
+.pg-pick input { width: 11ch; }
+.pg-pick [hidden] { display: none; }
+.chain li.bad { color: var(--bad); }
+.pg-label { padding: 9px 16px 12px; border-top: 1px solid var(--line); font: 11.5px/1.5 var(--font-body); color: var(--muted); }
+.pg-label a { white-space: nowrap; }
 .demo-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 16px; border-top: 1px solid var(--line); }
 .pg { font-size: 12.5px; color: var(--code-dim); display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .pg svg { width: 15px; height: 15px; fill: none; stroke: var(--accent); stroke-width: 1.2; flex: none; }
@@ -231,8 +239,11 @@ h1 em, h2 em { font-family: var(--font-serif); font-style: italic; font-weight: 
 .codewin .c { color: var(--code-dim); } .codewin .w { color: var(--violet); } .codewin .d { color: var(--cyan); }
 .codewin .p { color: var(--code-dim); user-select: none; } .codewin .g { color: var(--ok); }
 
-/* ---- the console, framed from the guide ---- */
+/* ---- the playground, framed once the visitor opens it ---- */
 .consoleframe iframe { display: block; width: 100%; height: 900px; border: 0; background: transparent; color-scheme: dark; }
+.playframe { margin-top: 26px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--code-bg); overflow: hidden; }
+.play-start { display: grid; justify-items: start; gap: 12px; padding: 34px 28px; }
+.play-start .fine { max-width: 44em; }
 .tries-title { margin-top: 28px; font: 500 12.5px var(--font-mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
 .tries { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 32px; margin-top: 18px; }
 .tries li { padding-top: 18px; border-top: 1px solid var(--line); color: var(--fg-2); font-size: 15.5px; }

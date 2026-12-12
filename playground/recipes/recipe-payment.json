@@ -1,0 +1,21 @@
+{
+  "id": "recipe-payment",
+  "description": "Retries a step that fails now and then, stops at a permanent failure, and keeps a charge to one",
+  "defaults": { "currency": "EUR", "failures": "0" },
+  "inputs": {
+    "card":        { "type": "string", "pattern": "[0-9]{16}" },
+    "amountMinor": { "type": "number" },
+    "currency":    { "type": "string", "values": ["EUR", "GBP", "USD"] },
+    "failures":    { "type": "number" }
+  },
+  "activities": [
+    { "id": "rate", "type": "com.example.recipes.fetch-rate", "idempotency": "idempotent",
+      "retry": { "attempts": 4, "firstDelay": "1s" },
+      "config": { "currency": "{{input.currency}}", "failures": "{{input.failures}}" } },
+    { "id": "charge", "type": "com.example.recipes.charge", "dependsOn": ["rate"], "idempotency": "idempotent",
+      "config": { "card": "{{input.card}}", "amountMinor": "{{input.amountMinor}}", "rate": "{{steps.rate.rate}}" } },
+    { "id": "receipt", "type": "com.example.recipes.send-receipt", "dependsOn": ["charge"], "idempotency": "none",
+      "retry": { "attempts": 1 },
+      "config": { "payment": "{{steps.charge.payment}}" } }
+  ]
+}

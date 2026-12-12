@@ -1,0 +1,18 @@
+{
+  "id": "recipe-limits",
+  "description": "A run with a deadline and a token budget, and a step with a time limit",
+  "timeoutMinutes": 10,
+  "budget": { "tokens": 1000 },
+  "defaults": { "calls": "2", "publishSeconds": "1" },
+  "inputs": {
+    "calls":          { "type": "number" },
+    "publishSeconds": { "type": "number" }
+  },
+  "activities": [
+    { "id": "summarize", "type": "com.example.recipes.summarize", "idempotency": "idempotent", "timeoutSeconds": 120,
+      "config": { "calls": "{{input.calls}}" } },
+    { "id": "publish", "type": "builtin.sleep", "dependsOn": ["summarize"], "idempotency": "idempotent",
+      "timeoutSeconds": 5, "retry": { "attempts": 1 },
+      "config": { "seconds": "{{input.publishSeconds}}" } }
+  ]
+}

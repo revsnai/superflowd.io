@@ -1,0 +1,19 @@
+{
+  "id": "recipe-photos",
+  "description": "Starts one child run of recipe-photo for each photo in a list, two at a time",
+  "starts": ["recipe-photo"],
+  "defaults": { "photos": "beach.jpg,dog.jpg,notes.txt,sunset.jpg", "width": "320" },
+  "inputs": {
+    "photos": { "type": "string", "maxLength": 1000 },
+    "width":  { "type": "number" }
+  },
+  "activities": [
+    { "id": "list", "type": "com.example.recipes.split", "idempotency": "idempotent",
+      "config": { "text": "{{input.photos}}" } },
+    { "id": "resize", "type": "builtin.child", "dependsOn": ["list"], "timeoutSeconds": 600,
+      "config": { "workflow": "recipe-photo", "children": "{{steps.list.items}}", "as": "photo",
+                  "input": { "width": "{{input.width}}" }, "maxParallel": 2, "onChildFailure": "continue" } },
+    { "id": "report", "type": "builtin.echo", "dependsOn": ["resize"],
+      "config": { "completed": "{{steps.resize.completed}}", "failed": "{{steps.resize.failed}}" } }
+  ]
+}

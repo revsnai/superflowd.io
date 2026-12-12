@@ -1,0 +1,7 @@
+{
+  "id": "recipe-echo",
+  "description": "One built-in step: the server echoes a message back",
+  "activities": [
+    { "id": "say", "type": "builtin.echo", "config": { "message": "Hello from the server" } }
+  ]
+}

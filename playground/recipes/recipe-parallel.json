@@ -1,0 +1,12 @@
+{
+  "id": "recipe-parallel",
+  "description": "A diamond: one step, two steps side by side, then one step that waits for both",
+  "defaults": { "order": "A-1001" },
+  "activities": [
+    { "id": "receive", "type": "builtin.echo", "config": { "order": "{{input.order}}" } },
+    { "id": "pack",    "type": "builtin.sleep", "dependsOn": ["receive"], "config": { "seconds": 2 } },
+    { "id": "invoice", "type": "builtin.sleep", "dependsOn": ["receive"], "config": { "seconds": 2 } },
+    { "id": "ship",    "type": "builtin.echo",  "dependsOn": ["pack", "invoice"],
+      "config": { "order": "{{input.order}}", "packed": "{{steps.pack.slept}}", "invoiced": "{{steps.invoice.slept}}" } }
+  ]
+}

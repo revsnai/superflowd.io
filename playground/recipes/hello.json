@@ -1,0 +1,23 @@
+{
+  "id": "hello",
+  "name": "Hello",
+  "description": "Greets someone on a worker, then has the server echo the greeting back",
+  "defaults": { "name": "world" },
+  "inputs": { "name": { "type": "string", "maxLength": 100 } },
+  "activities": [
+    {
+      "id": "greet",
+      "type": "com.example.hello.greet",
+      "description": "Builds the greeting (on the hello worker)",
+      "config": { "name": "{{input.name}}" },
+      "idempotency": "idempotent"
+    },
+    {
+      "id": "reply",
+      "type": "builtin.echo",
+      "description": "Echoes the greeting (on the server)",
+      "dependsOn": ["greet"],
+      "config": { "message": "{{steps.greet.greeting}}", "by": "{{steps.greet.by}}" }
+    }
+  ]
+}

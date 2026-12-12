@@ -1,0 +1,18 @@
+{
+  "id": "recipe-order",
+  "description": "Passes the run's inputs to a step, and that step's result to the next",
+  "defaults": { "quantity": "1", "express": "false" },
+  "inputs": {
+    "order":    { "type": "string", "pattern": "A-[0-9]{4}" },
+    "item":     { "type": "string", "values": ["mug", "poster", "t-shirt"] },
+    "quantity": { "type": "number" },
+    "express":  { "type": "boolean" }
+  },
+  "activities": [
+    { "id": "price", "type": "com.example.recipes.price",
+      "config": { "item": "{{input.item}}", "quantity": "{{input.quantity}}", "express": "{{input.express}}" } },
+    { "id": "confirm", "type": "builtin.echo", "dependsOn": ["price"],
+      "config": { "message": "Order {{input.order}}: {{input.quantity}} x {{input.item}}, {{steps.price.totalMinor}} cents",
+                  "totalMinor": "{{steps.price.totalMinor}}" } }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "recipe-approval",
+  "description": "Waits up to an hour for a person to approve a release, then releases it",
+  "inputs": { "release": { "type": "string", "maxLength": 80 } },
+  "activities": [
+    { "id": "approve", "type": "com.example.recipes.wait-for-approval", "idempotency": "idempotent",
+      "timeoutSeconds": 3600, "retry": { "attempts": 1 },
+      "config": { "release": "{{input.release}}" } },
+    { "id": "release", "type": "builtin.echo", "dependsOn": ["approve"],
+      "config": { "release": "{{input.release}}", "approvedBy": "{{steps.approve.approvedBy}}" } }
+  ]
+}

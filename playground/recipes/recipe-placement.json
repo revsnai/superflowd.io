@@ -1,0 +1,12 @@
+{
+  "id": "recipe-placement",
+  "description": "Runs one step on any worker, and one only on a worker with 4 GB of memory to spare",
+  "defaults": { "datasets": "reviews,ratings" },
+  "activities": [
+    { "id": "list", "type": "com.example.recipes.split", "idempotency": "idempotent",
+      "config": { "text": "{{input.datasets}}" } },
+    { "id": "train", "type": "com.example.recipes.train", "dependsOn": ["list"], "idempotency": "idempotent",
+      "requires": { "memory_mb": 4096 },
+      "config": { "dataset": "{{steps.list.items[0]}}" } }
+  ]
+}

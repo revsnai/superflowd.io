@@ -1,7 +1,6 @@
 // The site's behaviours: the small-screen menu, the top bar's mark on the section being read, links that open the
-// "For engineers" panel they point into, tabs with copy buttons, the timeline of the recorded swarm run, the frame of
-// the simulated console (kept as tall as the console in it), and the hero's simulated run, which never ends: the
-// visitor can cancel its child runs and crash the server that holds it.
+// "For engineers" panel they point into, tabs with copy buttons, the timeline of the recorded swarm run, the hero's
+// live panel (the real playground, loaded when the visitor starts it), and the playground framed in "Try it live".
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -128,223 +127,103 @@
     gantt.append(axis);
   }
 
-  // ---- the console: its frame is as tall as the console in it ---------------------------------------------------
-  const frame = $('#console-frame');
-  if (frame) {
-    const fit = () => {
+  // ---- the live panel: the real playground, loaded only when the visitor starts it --------------------------------
+  // playground/js/embed.js brings PGlite (PostgreSQL in WebAssembly), superflowd's migrations, its workflow parser
+  // (WebAssembly), the in-page run loop and workers. The panel shows the run's steps and its events as recorded.
+  const start = $('#pg-start');
+  if (start) {
+    const pick = $('#pg-workflow'), input = $('#pg-input'), nameField = $('#pg-name-field');
+    const log = $('#pg-log'), chain = $('#pg-chain'), kidsBox = $('#pg-kids'), count = $('#pg-count');
+    const dot = $('#pg-dot'), title = $('#pg-name'), runId = $('#pg-id');
+    const INPUTS = { hello: () => ({ name: input.value }), 'recipe-order': () => ({ order: 'A-1001', item: 'mug', quantity: '3', express: 'true' }) };
+    let pg = null, booting = null, run = null, drawing = false, again = false;
+    const stamp = (d) => [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
+    const note = (text) => { const li = el('li', 'note in'); li.append(el('span', 'o', '◆'), el('span', 'd', text)); log.replaceChildren(li); };
+    const steps = (w) => w.levels.flat().map((id) => w.steps.find((x) => x.id === id));
+    const showSteps = (w, st) => chain.replaceChildren(...steps(w).map((s) => {
+      const r = st && st.record(s.id);
+      const cls = !r ? '' : r.status === 'COMPLETED' ? 'done' : r.status === 'FAILED' ? 'bad' : 'now';
+      const li = el('li', cls, s.id);
+      li.title = `${s.id}: ${s.type}${r ? `, ${r.status.toLowerCase()}` : ''}`;
+      return li;
+    }));
+    pick.addEventListener('change', () => {
+      nameField.hidden = pick.value !== 'hello';
+      title.textContent = pick.value;
+      if (pg) showSteps(pg.engine.workflow(pick.value), null);
+    });
+    const draw = async () => {
+      if (!run || !pg) return;
+      if (drawing) { again = true; return; }
+      drawing = true;
       try {
-        const doc = frame.contentDocument, part = doc && doc.getElementById('console');
-        if (!part) return;
-        doc.documentElement.style.overflow = 'hidden';
-        frame.style.height = Math.ceil(part.getBoundingClientRect().height + 40) + 'px';
-      } catch (e) { /* a page opened from a file cannot look inside its frame: the fixed height stays */ }
-    };
-    const watch = () => {
-      fit();
-      try { new frame.contentWindow.ResizeObserver(fit).observe(frame.contentDocument.getElementById('console')); } catch (e) { /* as above */ }
-    };
-    frame.addEventListener('load', watch);
-    try { if (frame.contentDocument && frame.contentDocument.readyState === 'complete') watch(); } catch (e) { /* as above */ }
-  }
-
-  // ---- the hero: a simulated run that never ends, on two servers -------------------------------------------------
-  // nightly-report goes round: each night it fetches, starts a child run for each region (two at a time), joins them,
-  // publishes, and sleeps until the next night. A child run that passes its deadline is cancelled, and so is one the
-  // visitor clicks; the visitor can also kill the server that holds the run. Nothing here talks to a server.
-  const log = $('#demo-log'), kill = $('#demo-kill');
-  if (!log || !kill) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {                  // the still log stays, and so no hint
-    kill.hidden = true;
-    const hint = $('.try-it');
-    if (hint) hint.hidden = true;
-    return;
-  }
-
-  const servers = {
-    a: { name: 'superflowd-a', box: $('#srv-a'), state: $('#srv-a-state') },
-    b: { name: 'superflowd-b', box: $('#srv-b'), state: $('#srv-b-state') },
-  };
-  const count = $('#demo-count'), nightEl = $('#demo-night'), again = $('#demo-again'), hint = $('#demo-hint');
-  const steps = Object.fromEntries($$('#demo-chain [data-step]').map((li) => [li.dataset.step, li]));
-  const kids = $$('#demo-kids .kid').map((chip, item) => ({ chip, item, name: chip.dataset.region, state: '', cancel: null }));
-  const AT_ONCE = 2;
-
-  // the page opens in night 13, just after its child runs were joined: that is the still log's last row
-  let holder = 'b', epoch = 2, offset = Number(count.textContent.replace(/\D/g, '')), night = Number(nightEl.textContent);
-  let down = false, held = Promise.resolve(), holdAgain = null, inflight = null;
-
-  const pause = (ms) => new Promise((done) => setTimeout(done, ms));
-  const between = (a, b) => a + Math.random() * (b - a);
-  const stamp = (d) => [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
-  const trim = () => { while (log.children.length > 16) log.firstElementChild.remove(); };
-  const row = (type, detail, tone) => {
-    const li = el('li', 'in');
-    li.append(el('span', 'o', String(offset)), el('span', 't', stamp(new Date())),
-      el('span', tone === 'ok' || tone === 'bad' ? `e ${tone}` : 'e', type), el('span', tone === 'cut' ? 'd cut' : 'd', detail));
-    log.append(li);
-    offset += 1;
-    count.textContent = offset.toLocaleString('en');
-    trim();
-  };
-  const note = (sign, text, cls) => {
-    const li = el('li', cls ? `note in ${cls}` : 'note in');
-    li.append(el('span', 'o', sign), el('span', 'd', text));
-    log.append(li);
-    trim();
-  };
-  // one writer: rows appear in the order they were asked for, a beat apart, and only while a server holds the run
-  let last = Promise.resolve();
-  const write = (fn) => {
-    const shown = last.then(() => held).then(fn);
-    last = shown.then(() => pause(between(230, 360)));
-    return shown;
-  };
-  const event = (type, detail, tone) => write(() => row(type, detail, tone));
-
-  const mark = (step, state) => { steps[step].className = state; };
-  const WORDS = { wait: 'waiting', run: 'running. Click to cancel this child run', done: 'completed' };
-  const set = (k, state, why) => {
-    k.state = state;
-    k.chip.className = `kid ${state}`;
-    k.chip.disabled = state !== 'run';
-    const text = `${k.name}: ${state === 'cancelled' ? `cancelled (${why})` : WORDS[state]}`;
-    k.chip.title = text;
-    k.chip.setAttribute('aria-label', text);
-  };
-
-  // a step a worker runs: the worker goes on if the server stops, so its one request stands
-  async function workerStep(step, ms, failsOnce) {
-    for (let attempt = 1; ; attempt += 1) {
-      await event('activity_requested', `${step}  attempt ${attempt}`);
-      inflight = { step, kind: 'worker' };
-      mark(step, 'now');
-      await pause(ms);
-      if (attempt > 1 || !failsOnce) break;
-      await event('activity_failed', `${step}  attempt 1 failed, will retry`, 'bad');
-      await pause(500);
-    }
-    await event('activity_completed', `${step}  completed`, 'ok');
-    inflight = null;
-    mark(step, 'done');
-  }
-
-  // a step the server itself runs (builtin.sleep): if its server stops, it has no outcome and is run again
-  async function sleepStep(step, ms) {
-    for (let attempt = 1; ; attempt += 1) {
-      await event('activity_requested', `${step}  attempt ${attempt}`);
-      inflight = { step, kind: 'server' };
-      mark(step, 'now');
-      const under = epoch;
-      await pause(ms);
-      if (!down && epoch === under) break;
-    }
-    inflight = null;
-    await event('activity_completed', `${step}  completed`, 'ok');
-    mark(step, 'done');
-  }
-
-  // builtin.child with a list: a child run for each region, at most AT_ONCE open; the step ends when all have ended
-  async function fanOut(step) {
-    await event('activity_requested', `${step}  attempt 1`);
-    inflight = { step, kind: 'children' };
-    mark(step, 'now');
-    await event('activity_progress', `${kids.length} child runs, ${AT_ONCE} at a time`);
-    const late = Math.random() < 0.55 ? Math.floor(Math.random() * kids.length) : -1;   // one may pass its deadline
-    let next = 0, ended = 0;
-    const lane = async () => {
-      while (next < kids.length) {
-        const k = kids[next++];
-        await event('activity_progress', `child ${k.name} started`);
-        set(k, 'run');
-        const why = await new Promise((end) => {
-          const timer = k.item === late ? setTimeout(end, between(2600, 3100), 'deadline passed') : setTimeout(end, between(900, 1700), '');
-          k.cancel = () => { clearTimeout(timer); set(k, 'cancelled', 'by you'); end('by you'); };
-        });
-        k.cancel = null;
-        const n = ++ended;
-        await event('activity_progress', `child ${k.name} ${why ? 'cancelled' : 'completed'} · ${n} of ${kids.length}`, why ? 'cut' : '');
-        set(k, why ? 'cancelled' : 'done', why);
+        const recs = await pg.engine.records(run.id), st = await pg.engine.state(run.id);
+        showSteps(pg.engine.workflow(run.workflow), st);
+        log.replaceChildren(...recs.slice(-11).map((r) => {
+          const li = el('li');
+          const tone = /completed$/.test(r.type) ? 'e ok' : /failed$|cancelled$/.test(r.type) ? 'e bad' : 'e';
+          li.append(el('span', 'o', String(r.offset)), el('span', 't', stamp(new Date(r.at))), el('span', tone, r.type), el('span', 'd', pg.what(r.payload)));
+          return li;
+        }));
+        count.textContent = recs.length.toLocaleString('en');
+        const kids = await pg.db.rows('SELECT child_id, item, status FROM wf.run_children($1)', [run.id]);
+        kidsBox.hidden = !kids.length;
+        kidsBox.replaceChildren(...kids.map((k) => {
+          const c = el('span', `kid ${k.status === 'completed' ? 'done' : k.status === 'running' ? 'run' : k.status === 'failed' || k.status === 'cancelled' ? 'cancelled' : ''}`, `child ${k.item}`);
+          c.title = `${k.child_id}: ${k.status}`;
+          return c;
+        }));
+        dot.className = `dot ${st.terminal ? (st.status === 'COMPLETED' ? 'ok' : 'bad') : 'run'}`;
+        if (st.terminal) { start.disabled = false; start.textContent = 'Run again'; }
+      } finally {
+        drawing = false;
+        if (again) { again = false; setTimeout(draw, 60); }
       }
     };
-    await Promise.all(Array.from({ length: AT_ONCE }, lane));
-    const done = kids.filter((k) => k.state === 'done').length;
-    await event('activity_completed', `${step}  joined: ${done} of ${kids.length} done`, 'ok');
-    inflight = null;
-    mark(step, 'done');
+    start.addEventListener('click', async () => {
+      start.disabled = true;
+      try {
+        if (!pg) {
+          booting = booting || import('./playground/js/embed.js').then(async (m) => {
+            const p = await m.boot({ status: note });
+            p.what = m.what;
+            p.on((key) => { if (run && (key === `events:${run.id}` || key.startsWith('ended:') || key === 'runs')) draw(); });
+            return p;
+          });
+          pg = await booting;
+        }
+        const id = pick.value;
+        const r = await pg.engine.start(id, (INPUTS[id] || (() => ({})))());
+        if (r.error) { note(`refused: ${r.error}`); start.disabled = false; return; }
+        run = { id: r.id, workflow: id };
+        runId.textContent = r.id.slice(0, 8);
+        title.textContent = id;
+        draw();
+      } catch (e) {
+        note(`The playground could not start here: ${e.message}`);
+        start.disabled = false;
+      }
+    });
+    window.__livePanel = { state: () => run && pg && pg.engine.state(run.id), cold: () => pg && pg.cold };
   }
 
-  async function run() {
-    for (let resumed = true; ; resumed = false) {                 // the first pass picks night 13 up after its join
-      if (!resumed) {
-        await event('batch_started', 'batch 0');
-        await workerStep('fetch', between(900, 1300));
-        await event('batch_completed', 'batch 0 completed');
-        await event('batch_started', 'batch 1');
-        await fanOut('regions');
-      }
-      await event('batch_completed', 'batch 1 completed');
-      await event('batch_started', 'batch 2');
-      await workerStep('publish', between(900, 1200), !resumed && Math.random() < 0.3);
-      await event('batch_completed', 'batch 2 completed');
-      await event('batch_started', 'batch 3');
-      await sleepStep('wait', between(1500, 1900));
-      await event('batch_completed', 'batch 3 completed');
-      await write(() => {                                         // the last step is not an end: the run goes round
-        note('↻', `Night ${night} done. The report runs every night, in the same record: on to night ${night + 1}.`, 'lap');
-        night += 1;
-        nightEl.textContent = String(night);
-        Object.keys(steps).forEach((step) => mark(step, ''));
-        kids.forEach((k) => set(k, 'wait'));
-        again.classList.add('go');
-        setTimeout(() => again.classList.remove('go'), 1200);
+  // ---- "Try it live": the playground page, framed only once the visitor opens it --------------------------------
+  const open = $('#playground-open');
+  if (open) {
+    open.addEventListener('click', () => {
+      const box = $('#playground-box');
+      const frame = el('iframe');
+      frame.id = 'playground-frame';
+      frame.title = 'The superflowd playground';
+      frame.src = 'playground/?embed';
+      box.replaceChildren(frame);
+      const fit = () => {
+        try { frame.style.height = Math.max(900, Math.ceil(frame.contentDocument.documentElement.scrollHeight)) + 'px'; } catch (e) { /* fixed height */ }
+      };
+      frame.addEventListener('load', () => {
+        fit();
+        try { new frame.contentWindow.ResizeObserver(fit).observe(frame.contentDocument.body); } catch (e) { /* fixed height */ }
       });
-      await pause(500);
-    }
+    });
   }
-
-  const paint = () => {
-    for (const [key, s] of Object.entries(servers)) {
-      if (s.box.classList.contains('dead')) continue;
-      const holds = key === holder && !down;
-      s.box.classList.toggle('holds', holds);
-      s.state.textContent = holds ? 'running the report' : down ? 'waiting to take over' : 'standing by';
-    }
-    kill.textContent = `Crash ${servers[holder].name}`;
-    kill.disabled = down || servers[holder === 'a' ? 'b' : 'a'].box.classList.contains('dead');   // it needs a standby
-  };
-
-  kill.addEventListener('click', () => {
-    if (kill.disabled) return;
-    const dead = holder, next = dead === 'a' ? 'b' : 'a';
-    down = true;
-    held = new Promise((open) => { holdAgain = open; });
-    servers[dead].box.classList.remove('holds');
-    servers[dead].box.classList.add('dead');
-    servers[dead].state.textContent = 'stopped';
-    paint();
-    setTimeout(() => {                                            // its lease runs out; the other server takes the run
-      holder = next;
-      epoch += 1;
-      down = false;
-      const was = inflight;
-      const then = !was ? '' : was.kind === 'worker' ? ` ${was.step} was still running on its worker, so it carries on there: not started twice.`
-        : was.kind === 'children' ? ` The regions kept running on their own; ${servers[next].name} waits for them again.`
-        : ` ${was.step} is safe to repeat, so it starts again.`;
-      note('◆', `${servers[dead].name} went down. ${servers[next].name} picked the run up from the record, at entry ${offset}, and carries on.${then}`);
-      paint();
-      setTimeout(holdAgain, 450);
-      setTimeout(() => { servers[dead].box.classList.remove('dead'); paint(); }, 3600);   // it comes back, standing by
-    }, 1700);
-  });
-  kids.forEach((k) => k.chip.addEventListener('click', () => { if (k.cancel) k.cancel(); }));
-
-  // the rows the page came with are given times that lead up to now
-  const secs = (t) => { const [h, m, s] = t.split(':'); return (+h * 60 + +m) * 60 + +s; };
-  const seeded = $$('.t', log), end = seeded.length ? secs(seeded[seeded.length - 1].textContent) : 0;
-  for (const t of seeded) t.textContent = stamp(new Date(Date.now() - 700 - (end - secs(t.textContent)) * 1000));
-
-  kids.forEach((k) => set(k, k.chip.classList.contains('cancelled') ? 'cancelled' : 'done', 'deadline passed'));
-  hint.hidden = false;
-  paint();
-  pause(700).then(run);
 })();
