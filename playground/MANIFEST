@@ -1,12 +1,12 @@
 # The browser playground, vendored by scripts/vendor-playground.sh from superflowd-wasm. Do not edit: run it again.
-# superflowd-wasm revision: c60b56f7eec1db81950fcaa75195ad79175371ca
+# superflowd-wasm revision: b5130c711514bfb1118bf0cfdc36ca01095b0b15
 # PGlite 0.6.0 (@electric-sql/pglite, sha512-g3tAPFjRLEdN1g5FvawTl4ETo9LtmVwBRUJYnH6Erl6mhlKFRGB2mYhPABffIuXMYxki64mX0Al8U4UFUhuYDQ==), Apache-2.0
 # Pyodide 314.0.8 (pyodide, sha512-74Wq1kXOC+CCEzAfxuRAO701nAcCMLjf8NrwvWpu8S41dVMXwXmLQ05dYB+F4e46AdnGo0oq7YHSVUpHsoarLQ==), MPL-2.0: the core only
 # yaegi v0.16.3 (github.com/traefik/yaegi, Apache-2.0), in langs/go/stepvm.wasm: go1.27.5, GOOS=js GOARCH=wasm
 # index.html: its fonts link rewritten to the site's (../fonts/fonts.css)
 1dbe85e1e4a6b6e4c1ef31ce2c89ec19862e1c86c46e81f5e6812318debc46d3  css/playground.css
-bc1d99a38453f09d54e761dd501d20337181bad4f40a282cf12ecc1490635ab6  index.html
-1aa65b531d43e44eb420a3fee8c907e313ee1c8cce2786bbda1efd31a6440a52  js/app.js
+c5de9e8a3d799637d30d1106d129b8d1b455c7fb6ac4abbbd9b84de5306b5f10  index.html
+6bae4b9b164d08aa27a8c7b173da90506f069ddb6a6962df0a56f1f069a7aa19  js/app.js
 67ccf6abc331f92137ce756cd95cbbd23c7a4e2a11afc33f1e44042446a359fa  js/bus.js
 a5a59a6ea73f173e4c2af733f4222f307501cb0c661192c8c232b582de3bb991  js/children.js
 30cb9958d5330c2c609ada61d81157c5d2aad034e0e11718e2e63962b7979ebc  js/db.js

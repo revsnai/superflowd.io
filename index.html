@@ -9,7 +9,7 @@
 <meta name="description" content="superflowd is the last tool for enterprise background work automation. It runs the background work your business depends on (orders, payments, data imports, reports, AI agents) step by step, and records every step before it happens. When a server fails halfway, another carries on from the last recorded step. It runs on your own machines, and needs only PostgreSQL.">
 <link rel="icon" href="favicon.svg?v=d0aeb3301a" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="site.css?v=6a622333bf">
+<link rel="stylesheet" href="site.css?v=d600f90a12">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
@@ -60,22 +60,63 @@
         runs on. superflowd runs each one step by step, and records every step before it happens. If a machine fails halfway, another picks up from the last recorded
         step. Nothing is lost, and nothing is quietly done twice.</p>
       <div class="cta-row">
-        <a class="btn btn-primary" id="hero-playground" href="playground/" target="_blank" rel="noopener">Open the playground <span aria-hidden="true">↗</span><span class="sr"> (opens in a new tab)</span></a>
+        <a class="btn btn-primary" href="#console">Try it live</a>
         <a class="btn btn-ghost" href="#how">See how it works <span aria-hidden="true">→</span></a>
       </div>
-      <p class="fine try-it"><b>The playground</b> opens in a new tab: superflowd's real database schema and SQL on
-        PostgreSQL compiled to WebAssembly, its real workflow parser, and a small in-page run loop with in-page workers,
-        all in your browser. It is a playground, not the production server.</p>
+      <p class="fine try-it"><b>Try the live panel:</b> it is a simulated nightly report. Press
+        <span class="kbd">Crash</span> to stop the server running it, or pick a running region to crash its worker or
+        cancel it, and watch the record carry on.</p>
     </div>
 
-    <figure class="preview">
-      <img class="preview-shot" src="playground-preview.png" width="1200" height="760" decoding="async"
-        alt="A screenshot of the superflowd playground, laid out as a code editor: on the left the files of the recipe Passing data (its workflow, the settings, and its step price in Python, Go, JavaScript, Java and Rust); in the middle the step price in Python, open in the editor, and below it the finished run's events; on the right the run, COMPLETED, its two steps price and confirm, and its inputs">
-      <figcaption>
-        <span class="preview-note">The playground is a code editor for the recipes: edit a workflow or a step, press Run, watch the events. It opens in its own tab.</span>
-        <a class="btn btn-primary btn-sm" href="playground/" target="_blank" rel="noopener">Open the playground <span aria-hidden="true">↗</span><span class="sr"> (opens in a new tab)</span></a>
-      </figcaption>
-    </figure>
+    <div class="demo" id="demo" aria-label="A simulated run that never ends: the round it goes, the child runs it starts, its event log, and the two servers that can hold it">
+      <div class="demo-bar">
+        <span class="demo-title"><span class="dot run" id="demo-dot"></span><span id="demo-name">nightly-report</span> <span class="demo-id" id="demo-id">7c41d9e2</span></span>
+        <span class="tag">simulated</span>
+      </div>
+      <div class="servers">
+        <div class="server" id="srv-a"><b>superflowd-a</b><span id="srv-a-state">standing by</span></div>
+        <div class="server holds" id="srv-b"><b>superflowd-b</b><span id="srv-b-state">running the report</span></div>
+      </div>
+      <div class="round">
+        <div class="loop">
+          <span class="night" title="The run goes round: after wait it starts the next night, in the same log"><span class="again" id="demo-again">↻</span> night <b id="demo-night">13</b></span>
+          <ol class="chain" id="demo-chain" aria-label="The steps of one night, in order">
+            <li class="done" data-step="fetch">fetch</li>
+            <li class="done" data-step="regions" title="regions: builtin.child, a child run per region, 2 at a time; onChildFailure: continue">regions</li>
+            <li data-step="publish">publish</li>
+            <li data-step="wait">wait</li>
+          </ol>
+        </div>
+        <div class="kids" id="demo-kids" role="group" aria-label="The child runs that the regions step starts, one for each region">
+          <button class="kid done" type="button" data-region="eu" title="eu: completed" aria-disabled="true">eu</button>
+          <button class="kid done" type="button" data-region="us" title="us: completed" aria-disabled="true">us</button>
+          <button class="kid cancelled" type="button" data-region="apac" title="apac: cancelled (deadline passed)" aria-disabled="true">apac</button>
+          <button class="kid done" type="button" data-region="latam" title="latam: completed" aria-disabled="true">latam</button>
+          <span class="kids-hint" id="demo-hint" hidden>pick a running region to crash or cancel it</span>
+          <div class="kid-menu" id="kid-menu" role="menu" aria-label="This region's child run" hidden>
+            <button type="button" role="menuitem" data-act="crash" tabindex="-1"><b>Crash</b> its worker</button>
+            <button type="button" role="menuitem" data-act="cancel" tabindex="-1"><b>Cancel</b> this child run</button>
+          </div>
+        </div>
+      </div>
+      <ol class="log" id="demo-log" aria-live="off">
+        <li><span class="o">318</span><span class="t">02:00:03</span><span class="e">activity_requested</span><span class="d">regions  attempt 1</span></li>
+        <li><span class="o">319</span><span class="t">02:00:03</span><span class="e">activity_progress</span><span class="d">4 child runs, 2 at a time</span></li>
+        <li><span class="o">320</span><span class="t">02:00:04</span><span class="e">activity_progress</span><span class="d">child eu started</span></li>
+        <li><span class="o">321</span><span class="t">02:00:04</span><span class="e">activity_progress</span><span class="d">child us started</span></li>
+        <li><span class="o">322</span><span class="t">02:00:05</span><span class="e">activity_progress</span><span class="d">child eu completed · 1 of 4</span></li>
+        <li><span class="o">323</span><span class="t">02:00:05</span><span class="e">activity_progress</span><span class="d">child apac started</span></li>
+        <li><span class="o">324</span><span class="t">02:00:06</span><span class="e">activity_progress</span><span class="d">child us completed · 2 of 4</span></li>
+        <li><span class="o">325</span><span class="t">02:00:06</span><span class="e">activity_progress</span><span class="d">child latam started</span></li>
+        <li><span class="o">326</span><span class="t">02:00:08</span><span class="e">activity_progress</span><span class="d">child latam completed · 3 of 4</span></li>
+        <li><span class="o">327</span><span class="t">02:00:09</span><span class="e">activity_progress</span><span class="d cut">child apac cancelled · 4 of 4</span></li>
+        <li><span class="o">328</span><span class="t">02:00:09</span><span class="e ok">activity_completed</span><span class="d">regions  joined: 3 of 4 done</span></li>
+      </ol>
+      <div class="demo-foot">
+        <span class="pg"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="3.6" rx="5.5" ry="2.1"/><path d="M2.5 3.6v8.8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1V3.6M2.5 8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1"/></svg><span><span class="pg-name">PostgreSQL · </span><b id="demo-count">329</b> entries on record</span></span>
+        <button class="btn btn-danger btn-sm" id="demo-kill" type="button">Crash superflowd-b</button>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -868,6 +909,6 @@ sudo superflowctl events "$id" --follow --timeout 120s</code></pre>
   </div>
 </footer>
 
-<script src="site.js?v=2fb17da750"></script>
+<script src="site.js?v=e9e12d2d42"></script>
 </body>
 </html>

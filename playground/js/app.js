@@ -119,7 +119,7 @@ async function boot() {
   window.__playground.resolve();
 }
 
-function say(s) { $('boot').textContent = s; $('boot').title = s; $('loader-msg').textContent = s; log(s); }
+function say(s) { $('boot').textContent = s; $('boot').title = s; const m = $('loader-msg'); if (m) m.textContent = s; log(s); }
 
 const files = () => FILES.map((f) => ({ file: f, text: ui.files[f] }));
 
@@ -1133,11 +1133,11 @@ window.__playground = {
 boot().catch((e) => {
   $('boot').textContent = `The playground could not start: ${e.message}`;
   $('boot').className = 'sb-item sb-boot bad';
-  $('loader-msg').textContent = `The playground could not start: ${e.message}`;
-  document.querySelector('.loader-title').textContent = 'The playground could not start';
+  const msg = $('loader-msg'), title = document.querySelector('.loader-title'), reload = $('loader-reload');
+  if (msg) msg.textContent = `The playground could not start: ${e.message}`;
+  if (title) title.textContent = 'The playground could not start';
   document.body.classList.add('boot-failed');
-  $('loader-reload').hidden = false;
-  $('loader-reload').addEventListener('click', () => location.reload());
+  if (reload) { reload.hidden = false; reload.addEventListener('click', () => location.reload()); }
   log(`The playground could not start: ${e.message}`, 'bad');
   console.error(e);
   window.__playground.error = String(e && e.stack || e);
