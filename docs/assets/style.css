@@ -15,7 +15,7 @@ nav{width:290px;flex:none;background:var(--side);border-right:1px solid var(--li
 nav .brand{font:700 19px var(--mono);letter-spacing:.06em;color:var(--heading);display:block;margin-bottom:6px}
 nav .brand:hover,.mbar .brand:hover{text-decoration:none}
 nav .ver{display:inline-block;font:500 11.5px var(--mono);letter-spacing:.06em;color:var(--fg-2);border:1px solid var(--line-2);border-radius:999px;padding:1px 9px;margin-bottom:14px}
-nav h4{margin:24px 0 8px;padding:0 10px;font:700 11.5px/1.4 var(--sans);letter-spacing:.16em;color:var(--muted)}
+nav h4{margin:22px 0 8px;padding:18px 10px 0;border-top:1px solid var(--line-2);font:700 13.5px/1.4 var(--sans);letter-spacing:.14em;color:var(--fg-2)}nav .ver+h4,nav h4:first-of-type{border-top:0;padding-top:0}
 nav ul{list-style:none;margin:0;padding:0}
 nav li a{display:block;padding:5px 10px;border-radius:7px;color:var(--fg-2);font:500 13px/1.4 var(--sans);letter-spacing:.055em}
 nav li a:hover{color:var(--heading);background:var(--surface);text-decoration:none}
@@ -99,7 +99,7 @@ figure.diagram figcaption{padding:2px 18px 12px;font-size:14.5px;line-height:1.5
 figure.as-source pre{border-radius:0}
 footer{margin-top:64px;color:var(--muted);font-size:13.5px;border-top:1px solid var(--line);padding-top:14px}
 .mbar{display:none}
-aside.need{position:relative;margin:18px 0 26px;padding:20px 28px;border:1px solid rgba(216,192,140,.30);border-left:3px solid #d8c08c;border-radius:4px 12px 12px 4px;background:rgba(216,192,140,.07);color:#f2e6c9;font:500 21px/1.55 "Albert Sans","Atkinson Hyperlegible Next",system-ui,sans-serif;letter-spacing:-.005em}aside.need p:first-child::before,aside.need p:last-child::after{font:500 1.3em/0 "Albert Sans","Atkinson Hyperlegible Next",system-ui,sans-serif;color:#d8c08c;vertical-align:-.16em}aside.need p:first-child::before{content:"“";margin-right:.08em}aside.need p:last-child::after{content:"”";margin-left:.05em}
+aside.need{position:relative;margin:18px 0 26px;padding:20px 28px;border:1px solid #45494a;border-left:3px solid #d8c08c;border-radius:4px 12px 12px 4px;background:#353839;color:#fffff0;font:500 18px/1.6 "Albert Sans","Atkinson Hyperlegible Next",system-ui,sans-serif;letter-spacing:-.005em}aside.need p:first-child::before,aside.need p:last-child::after{font:500 1.3em/0 "Albert Sans","Atkinson Hyperlegible Next",system-ui,sans-serif;color:#d8c08c;vertical-align:-.16em}aside.need p:first-child::before{content:"“";margin-right:.08em}aside.need p:last-child::after{content:"”";margin-left:.05em}
 aside.need p{margin:0}aside.need p+p{margin-top:10px}
 aside.need code{font-size:.8em}aside.need strong{color:inherit}
 .page-concepts main h1,.page-concepts main h2,.page-concepts main h3,.page-concepts main h4{text-transform:uppercase}
@@ -108,7 +108,7 @@ aside.need code{font-size:.8em}aside.need strong{color:inherit}
 .page-concepts main h2::before{content:"";display:block;height:1px;margin:0 0 34px;background:linear-gradient(90deg,transparent,var(--line-2) 18%,var(--accent) 50%,var(--line-2) 82%,transparent)}
 .page-concepts main h2::after{content:"";position:absolute;top:-4px;left:50%;width:9px;height:9px;margin-left:-4.5px;transform:rotate(45deg);background:var(--bg);border:1px solid var(--accent);box-shadow:0 0 0 4px var(--bg)}
 .page-concepts main h3{font-size:16.5px;letter-spacing:.07em}.page-concepts main h4{font-size:15px;letter-spacing:.08em}
-@media (max-width:820px){.page-concepts main h1{font-size:27px}.page-concepts main h2{font-size:18.5px;letter-spacing:.06em;margin-top:48px}.page-concepts main h2::before{margin-bottom:28px}aside.need{font-size:18.5px;line-height:1.55;padding:16px 18px}}
+@media (max-width:820px){.page-concepts main h1{font-size:27px}.page-concepts main h2{font-size:18.5px;letter-spacing:.06em;margin-top:48px}.page-concepts main h2::before{margin-bottom:28px}aside.need{font-size:16.5px;line-height:1.6;padding:14px 16px}}
 @media (max-width:820px){.wrap{flex-direction:column}main{order:1;padding:24px 16px 64px}h1{font-size:30px}body{font-size:16.5px}
 .mbar{order:0;display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 16px;background:var(--side);border-bottom:1px solid var(--line)}
 .mbar .brand{font:700 19px var(--mono);letter-spacing:-.03em;color:var(--heading)}.mbar .jump{font-size:12px;letter-spacing:.14em;text-transform:uppercase}
