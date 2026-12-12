@@ -48,6 +48,15 @@
     <button type="button" role="tab" id="m-events" data-pane="events" aria-selected="false" tabindex="-1">Events</button>
   </div>
 </nav>
+<div class="loader" id="loader" role="status" aria-live="polite">
+  <div class="loader-card">
+    <span class="loader-spin" aria-hidden="true"></span>
+    <p class="loader-title">Starting the playground</p>
+    <p class="loader-msg" id="loader-msg">Loading PostgreSQL (PGlite) and superflowd's migrations…</p>
+    <p class="loader-note">The first visit downloads PostgreSQL and the workflow parser; later visits are quicker.</p>
+    <button type="button" class="primary loader-reload" id="loader-reload" hidden>Reload</button>
+  </div>
+</div>
 <main class="workbench" id="main">
   <aside class="explorer pane" id="pane-files" aria-labelledby="explorer-h">
     <div class="pane-h"><h2 id="explorer-h">Explorer</h2></div>
@@ -125,7 +134,7 @@
 <footer class="statusbar" aria-label="Status">
   <span class="sb-item sb-run" id="sb-run"><span class="dot" aria-hidden="true"></span><span id="sb-run-text">no run</span></span>
   <button type="button" class="sb-item sb-btn" id="sb-db" title="Where the database is kept (About)">PGlite</button>
-  <span class="sb-item sb-boot" id="boot" role="status" aria-live="polite">Loading PostgreSQL (PGlite) and superflowd's migrations…</span>
+  <span class="sb-item sb-boot" id="boot">Loading PostgreSQL (PGlite) and superflowd's migrations…</span>
   <span class="tb-gap"></span>
   <span class="sb-item" id="sb-pos">Ln 1, Col 1</span>
   <span class="sb-item" id="sb-lang">JSON</span>
