@@ -10,41 +10,41 @@
 <p>It needs the recipes' worker, as <a href="recipe-one-step.html#set-up-the-recipes">Recipe: one step</a> sets it up, and a second worker that this page adds.</p>
 <h2 id="the-workflow">The workflow <a class="anchor" href="#the-workflow">#</a></h2>
 <p>This is <code>examples/recipes/workflows/recipe-placement.json</code>:</p>
-<pre><code class="language-json">{
-  &quot;id&quot;: &quot;recipe-placement&quot;,
-  &quot;description&quot;: &quot;Runs one step on any worker, and one only on a worker with 4 GB of memory to spare&quot;,
-  &quot;defaults&quot;: { &quot;datasets&quot;: &quot;reviews,ratings&quot; },
-  &quot;activities&quot;: [
-    { &quot;id&quot;: &quot;list&quot;, &quot;type&quot;: &quot;com.example.recipes.split&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;,
-      &quot;config&quot;: { &quot;text&quot;: &quot;{{input.datasets}}&quot; } },
-    { &quot;id&quot;: &quot;train&quot;, &quot;type&quot;: &quot;com.example.recipes.train&quot;, &quot;dependsOn&quot;: [&quot;list&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;,
-      &quot;requires&quot;: { &quot;memory_mb&quot;: 4096 },
-      &quot;config&quot;: { &quot;dataset&quot;: &quot;{{steps.list.items[0]}}&quot; } }
-  ]
-}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">json</span></div><pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;recipe-placement&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Runs one step on any worker, and one only on a worker with 4 GB of memory to spare&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;defaults&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;datasets&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;reviews,ratings&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;activities&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;list&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.recipes.split&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;text&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.datasets}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;train&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.recipes.train&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;list&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;requires&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;memory_mb&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">4096</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;dataset&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.list.items[0]}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span></code></pre></div>
 <p><code>list</code> may run on any worker of its namespace. <code>train</code> requires 4096 MB: a worker gets its task only with that much memory free, and only if its registry entry has that much at all. <code>{{steps.list.items[0]}}</code> is the first element of the list that <code>list</code> returned.</p>
 <p>A <code>requires</code> block can also name <code>os</code>, <code>arch</code>, <code>accelerator</code>, <code>isolation</code> and <code>gpu</code>. Only steps that polling workers run may have one.</p>
 <h2 id="the-workers">The workers <a class="anchor" href="#the-workers">#</a></h2>
 <p><code>recipes-1</code> has 1024 MB in the registry, so it never gets <code>train</code>. Add a worker that has 8 GB, in a pool of its own:</p>
-<pre><code class="language-sh">sudo superflowd worker-cert issue --worker recipes-big --pool recipes-big --out ~/recipes/certs
-sudo chown -R &quot;$(id -u):$(id -g)&quot; ~/recipes/certs
-sudo superflowd worker register --worker recipes-big --pool recipes-big --namespace com.example.recipes --tenant &#x27;*&#x27; --memory-mb 8192</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">sudo<span class="w"> </span>superflowd<span class="w"> </span>worker-cert<span class="w"> </span>issue<span class="w"> </span>--worker<span class="w"> </span>recipes-big<span class="w"> </span>--pool<span class="w"> </span>recipes-big<span class="w"> </span>--out<span class="w"> </span>~/recipes/certs
+sudo<span class="w"> </span>chown<span class="w"> </span>-R<span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>id<span class="w"> </span>-u<span class="k">)</span><span class="s2">:</span><span class="k">$(</span>id<span class="w"> </span>-g<span class="k">)</span><span class="s2">&quot;</span><span class="w"> </span>~/recipes/certs
+sudo<span class="w"> </span>superflowd<span class="w"> </span>worker<span class="w"> </span>register<span class="w"> </span>--worker<span class="w"> </span>recipes-big<span class="w"> </span>--pool<span class="w"> </span>recipes-big<span class="w"> </span>--namespace<span class="w"> </span>com.example.recipes<span class="w"> </span>--tenant<span class="w"> </span><span class="s1">&#39;*&#39;</span><span class="w"> </span>--memory-mb<span class="w"> </span><span class="m">8192</span></code></pre></div>
 <p>The server queues a task only for the pools in which every enabled worker may run it. So <code>train</code> goes to the pool <code>recipes-big</code> alone, and every other step of the recipes goes to both pools. In a settings file, the same two workers are these entries of <code>examples/recipes/superflowd.yaml</code>:</p>
-<pre><code class="language-yaml">      - {worker: recipes-1, pool: recipes, namespaces: [com.example.recipes], tenants: [&quot;*&quot;], memoryMb: 1024, slots: 4}
-      - {worker: recipes-big, pool: recipes-big, namespaces: [com.example.recipes], tenants: [&quot;*&quot;], memoryMb: 8192, slots: 4}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">yaml</span></div><pre><code class="language-yaml"><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">worker</span><span class="p">:</span><span class="w"> </span><span class="nv">recipes-1</span><span class="p p-Indicator">,</span><span class="nt"> pool</span><span class="p">:</span><span class="w"> </span><span class="nv">recipes</span><span class="p p-Indicator">,</span><span class="nt"> namespaces</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">com.example.recipes</span><span class="p p-Indicator">],</span><span class="nt"> tenants</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;*&quot;</span><span class="p p-Indicator">],</span><span class="nt"> memoryMb</span><span class="p">:</span><span class="w"> </span><span class="nv">1024</span><span class="p p-Indicator">,</span><span class="nt"> slots</span><span class="p">:</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">worker</span><span class="p">:</span><span class="w"> </span><span class="nv">recipes-big</span><span class="p p-Indicator">,</span><span class="nt"> pool</span><span class="p">:</span><span class="w"> </span><span class="nv">recipes-big</span><span class="p p-Indicator">,</span><span class="nt"> namespaces</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">com.example.recipes</span><span class="p p-Indicator">],</span><span class="nt"> tenants</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;*&quot;</span><span class="p p-Indicator">],</span><span class="nt"> memoryMb</span><span class="p">:</span><span class="w"> </span><span class="nv">8192</span><span class="p p-Indicator">,</span><span class="nt"> slots</span><span class="p">:</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">}</span></code></pre></div>
 <h2 id="run-it">Run it <a class="anchor" href="#run-it">#</a></h2>
 <p>Start a run while only <code>recipes-1</code> is running:</p>
-<pre><code class="language-sh">sudo superflowctl start recipe-placement
-sudo superflowd queue</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">sudo<span class="w"> </span>superflowctl<span class="w"> </span>start<span class="w"> </span>recipe-placement
+sudo<span class="w"> </span>superflowd<span class="w"> </span>queue</code></pre></div>
 <p><code>list</code> completes on <code>recipes-1</code>. <code>train</code> waits, ready in the pool <code>recipes-big</code>:</p>
-<pre><code class="language-text">POOL                    READY   OLDEST (s)   LEASED
-recipes-big                 1          3.7        0</code></pre>
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">POOL                    READY   OLDEST (s)   LEASED
+recipes-big                 1          3.7        0</code></pre></div>
 <p>Now start the second worker. It runs the same program, and says how much memory its steps may use:</p>
-<pre><code class="language-sh">SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=$HOME/recipes/certs/recipes-big.crt \
-  SUPERFLOWD_WORKER_KEY=$HOME/recipes/certs/recipes-big.key SUPERFLOWD_WORKER_CA=$HOME/recipes/certs/ca.crt \
-  SUPERFLOWD_WORKER_MEMORY_MB=8192 ~/recipes/venv/bin/python examples/recipes/worker/worker.py</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh"><span class="nv">SUPERFLOWD_WORKER_SERVER</span><span class="o">=</span>https://127.0.0.1:7443<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_CERT</span><span class="o">=</span><span class="nv">$HOME</span>/recipes/certs/recipes-big.crt<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">SUPERFLOWD_WORKER_KEY</span><span class="o">=</span><span class="nv">$HOME</span>/recipes/certs/recipes-big.key<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_CA</span><span class="o">=</span><span class="nv">$HOME</span>/recipes/certs/ca.crt<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">SUPERFLOWD_WORKER_MEMORY_MB</span><span class="o">=</span><span class="m">8192</span><span class="w"> </span>~/recipes/venv/bin/python<span class="w"> </span>examples/recipes/worker/worker.py</code></pre></div>
 <p><code>recipes-big</code> claims <code>train</code> at once, and the run completes. <code>sudo superflowctl events &lt;id&gt;</code> shows where each step was queued (some progress lines left out):</p>
-<pre><code class="language-text">   6 18:37:39.521  activity_progress    list  queued for pools recipes, recipes-big
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">   6 18:37:39.521  activity_progress    list  queued for pools recipes, recipes-big
    7 18:37:39.522  activity_completed   list  completed {&quot;items&quot;:[&quot;reviews&quot;,&quot;ratings&quot;],&quot;node&quot;:&quot;node-r&quot;}
   ...
   11 18:37:39.529  activity_requested   train  attempt 1
@@ -52,7 +52,7 @@ recipes-big                 1          3.7        0</code></pre>
   14 18:37:39.573  activity_progress    train  queued for pool recipes-big
   15 18:37:43.602  activity_completed   train  completed {&quot;model&quot;:&quot;model-of-reviews&quot;,&quot;node&quot;:&quot;node-r&quot;}
   16 18:37:43.605  batch_completed      batch 1 completed
-  17 18:37:43.607  execution_completed  COMPLETED</code></pre>
+  17 18:37:43.607  execution_completed  COMPLETED</code></pre></div>
 <p>Start the second worker within the step's time limit: <code>steps.timeout</code>, 60 s by default, counts from when the task was queued.</p>
 <h2 id="try-this">Try this <a class="anchor" href="#try-this">#</a></h2>
 <p>Change <code>memory_mb</code> to 16384, which no worker has, and restart the server. <code>train</code> stays queued, and <code>sudo superflowd queue</code> lists it as unmatched: no registered pool may run it.</p>

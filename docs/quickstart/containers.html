@@ -13,79 +13,79 @@
 <p>Run the commands from an empty folder. Step 3 makes a folder, <code>superflowd-demo</code>, in it.</p>
 <h2 id="1-pull-the-images">1. Pull the images <a class="anchor" href="#1-pull-the-images">#</a></h2>
 <p>superflowd publishes two images: the server, and the hello worker that runs the sample workflows' steps. Pull both:</p>
-<pre><code class="language-sh">podman pull ghcr.io/revsnai/superflowd:1.1.0-dev
-podman pull ghcr.io/revsnai/superflowd-hello-worker:1.1.0-dev</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">podman<span class="w"> </span>pull<span class="w"> </span>ghcr.io/revsnai/superflowd:1.1.0-dev
+podman<span class="w"> </span>pull<span class="w"> </span>ghcr.io/revsnai/superflowd-hello-worker:1.1.0-dev</code></pre></div>
 <p><code>ghcr.io/revsnai/superflowd</code> holds the server and the client, <code>superflowctl</code>. <code>ghcr.io/revsnai/superflowd-hello-worker</code> is the hello worker, written with the Go SDK. To check the server's image, run <code>podman run --rm ghcr.io/revsnai/superflowd:1.1.0-dev version</code>. It prints <code>superflowd 1.1.0-dev</code>.</p>
 <h2 id="2-postgresql">2. PostgreSQL <a class="anchor" href="#2-postgresql">#</a></h2>
 <p>The server keeps every run in PostgreSQL. Create a network for the three containers, start PostgreSQL 16 on it, and wait until it accepts connections:</p>
-<pre><code class="language-sh">podman network create superflowd-demo
-podman run -d --name superflowd-postgres --network superflowd-demo \
-  -e POSTGRES_USER=superflowd -e POSTGRES_PASSWORD=change-me -e POSTGRES_DB=superflowd docker.io/library/postgres:16-alpine
-until podman exec superflowd-postgres pg_isready -h 127.0.0.1 -U superflowd -q; do sleep 1; done</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span><span class="tested" title="The tests run this sample as it is written here">tested</span></div><pre><code class="language-sh">podman<span class="w"> </span>network<span class="w"> </span>create<span class="w"> </span>superflowd-demo
+podman<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>superflowd-postgres<span class="w"> </span>--network<span class="w"> </span>superflowd-demo<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-e<span class="w"> </span><span class="nv">POSTGRES_USER</span><span class="o">=</span>superflowd<span class="w"> </span>-e<span class="w"> </span><span class="nv">POSTGRES_PASSWORD</span><span class="o">=</span>change-me<span class="w"> </span>-e<span class="w"> </span><span class="nv">POSTGRES_DB</span><span class="o">=</span>superflowd<span class="w"> </span>docker.io/library/postgres:16-alpine
+<span class="k">until</span><span class="w"> </span>podman<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>superflowd-postgres<span class="w"> </span>pg_isready<span class="w"> </span>-h<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>-U<span class="w"> </span>superflowd<span class="w"> </span>-q<span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="k">done</span></code></pre></div>
 <p>PostgreSQL now has a database <code>superflowd</code>, with the user <code>superflowd</code> and the password <code>change-me</code>. The last line returns once PostgreSQL is ready.</p>
 <h2 id="3-the-schema-and-the-server">3. The schema and the server <a class="anchor" href="#3-the-schema-and-the-server">#</a></h2>
 <p>The server reads its database settings from the environment. A small settings file adds the rest:</p>
-<pre><code class="language-sh">mkdir -p superflowd-demo
-cat &gt; superflowd-demo/superflowd.yaml &lt;&lt;&#x27;YAML&#x27;
-superflowd:
-  server:
-    dataDir: /var/lib/superflowd
-    http: {host: 0.0.0.0}
-  steps:
-    namespaces:
-      - {name: hello, namespace: com.example.hello}
-  queue:
-    api: {host: 0.0.0.0}
-    tls: {generate: true, serverNames: [superflowd, localhost]}
-    registry:
-      - {worker: hello-1, pool: default, namespaces: [com.example.hello], tenants: [&quot;*&quot;]}
-YAML
-DB=&quot;-e SUPERFLOWD_DATABASE_URL=jdbc:postgresql://superflowd-postgres:5432/superflowd -e SUPERFLOWD_DATABASE_PASSWORD=change-me&quot;
-podman run --rm --network superflowd-demo $DB ghcr.io/revsnai/superflowd:1.1.0-dev migrate
-podman run -d --name superflowd --network superflowd-demo -p 127.0.0.1:7700:7700 $DB \
-  -v &quot;$PWD/superflowd-demo/superflowd.yaml:/etc/superflowd/superflowd.yaml:ro&quot; -v superflowd-workers:/var/lib/superflowd/workers \
-  ghcr.io/revsnai/superflowd:1.1.0-dev
-until podman exec superflowd superflowctl health 2&gt;/dev/null; do sleep 1; done</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span><span class="tested" title="The tests run this sample as it is written here">tested</span></div><pre><code class="language-sh">mkdir<span class="w"> </span>-p<span class="w"> </span>superflowd-demo
+cat<span class="w"> </span>&gt;<span class="w"> </span>superflowd-demo/superflowd.yaml<span class="w"> </span><span class="s">&lt;&lt;&#39;YAML&#39;</span>
+<span class="s">superflowd:</span>
+<span class="s">  server:</span>
+<span class="s">    dataDir: /var/lib/superflowd</span>
+<span class="s">    http: {host: 0.0.0.0}</span>
+<span class="s">  steps:</span>
+<span class="s">    namespaces:</span>
+<span class="s">      - {name: hello, namespace: com.example.hello}</span>
+<span class="s">  queue:</span>
+<span class="s">    api: {host: 0.0.0.0}</span>
+<span class="s">    tls: {generate: true, serverNames: [superflowd, localhost]}</span>
+<span class="s">    registry:</span>
+<span class="s">      - {worker: hello-1, pool: default, namespaces: [com.example.hello], tenants: [&quot;*&quot;]}</span>
+<span class="s">YAML</span>
+<span class="nv">DB</span><span class="o">=</span><span class="s2">&quot;-e SUPERFLOWD_DATABASE_URL=jdbc:postgresql://superflowd-postgres:5432/superflowd -e SUPERFLOWD_DATABASE_PASSWORD=change-me&quot;</span>
+podman<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--network<span class="w"> </span>superflowd-demo<span class="w"> </span><span class="nv">$DB</span><span class="w"> </span>ghcr.io/revsnai/superflowd:1.1.0-dev<span class="w"> </span>migrate
+podman<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>superflowd<span class="w"> </span>--network<span class="w"> </span>superflowd-demo<span class="w"> </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:7700:7700<span class="w"> </span><span class="nv">$DB</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$PWD</span><span class="s2">/superflowd-demo/superflowd.yaml:/etc/superflowd/superflowd.yaml:ro&quot;</span><span class="w"> </span>-v<span class="w"> </span>superflowd-workers:/var/lib/superflowd/workers<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>ghcr.io/revsnai/superflowd:1.1.0-dev
+<span class="k">until</span><span class="w"> </span>podman<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>superflowd<span class="w"> </span>superflowctl<span class="w"> </span>health<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="k">done</span></code></pre></div>
 <p>The settings file sets up the hello steps, served by polling workers, and the poll API, with one trusted worker:</p>
 <div class="table"><table><thead><tr><th>Setting</th><th>What it does here</th></tr></thead><tbody><tr><td><code>server.dataDir</code></td><td>The server's data folder, <code>/var/lib/superflowd</code>.</td></tr><tr><td><code>server.http</code></td><td>The HTTP API listens on every interface, so the published port reaches it.</td></tr><tr><td><code>steps.namespaces</code></td><td>Workflows may use the steps of <code>com.example.hello</code>, which polling workers run.</td></tr><tr><td><code>queue.api</code></td><td>The poll API listens on every interface. It serves HTTPS with client certificates, on port 7443.</td></tr><tr><td><code>queue.tls</code></td><td><code>generate: true</code> makes what is missing at the first start. <code>serverNames</code> are the names workers dial.</td></tr><tr><td><code>queue.registry</code></td><td>The one trusted worker, <code>hello-1</code>, in the pool <code>default</code>.</td></tr></tbody></table></div>
 <p>Then the commands:</p>
 <ol><li><code>migrate</code> creates the schema. <code>POSTGRES_USER=superflowd</code> made <code>superflowd</code> the database's superuser, which is why <code>migrate</code> needs no bootstrap here.</li><li>The second <code>podman run</code> starts the server, as the container <code>superflowd</code>. It publishes the HTTP API on <code>127.0.0.1:7700</code>, mounts the settings file, and mounts a volume, <code>superflowd-workers</code>, for the workers' certificates.</li><li>The last line waits until <code>superflowctl health</code> answers.</li></ol>
 <p>At its first start, the server makes its own CA and server certificate (<code>queue.tls.generate</code>, in <code>/var/lib/superflowd/tls</code>).</p>
 <p>You should see <code>migrate</code> end with <code>migrations: applied</code> and a count, then <code>up to date</code>. The wait ends with:</p>
-<pre><code class="language-text">UP</code></pre>
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">UP</code></pre></div>
 <h2 id="4-the-worker">4. The worker <a class="anchor" href="#4-the-worker">#</a></h2>
 <p>The server's CA issues the worker its certificate, into the <code>superflowd-workers</code> volume. The worker mounts that volume, then polls <code>https://superflowd:7443</code>. It needs no port of its own, and nothing connects to it.</p>
-<pre><code class="language-sh">podman exec superflowd superflowd worker-cert issue --worker hello-1 --pool default --out /var/lib/superflowd/workers
-podman run -d --name superflowd-hello --network superflowd-demo --user 10001 -v superflowd-workers:/certs:ro \
-  -e SUPERFLOWD_WORKER_SERVER=https://superflowd:7443 -e SUPERFLOWD_WORKER_CERT=/certs/hello-1.crt -e SUPERFLOWD_WORKER_KEY=/certs/hello-1.key \
-  -e SUPERFLOWD_WORKER_CA=/certs/ca.crt ghcr.io/revsnai/superflowd-hello-worker:1.1.0-dev</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span><span class="tested" title="The tests run this sample as it is written here">tested</span></div><pre><code class="language-sh">podman<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>superflowd<span class="w"> </span>superflowd<span class="w"> </span>worker-cert<span class="w"> </span>issue<span class="w"> </span>--worker<span class="w"> </span>hello-1<span class="w"> </span>--pool<span class="w"> </span>default<span class="w"> </span>--out<span class="w"> </span>/var/lib/superflowd/workers
+podman<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>superflowd-hello<span class="w"> </span>--network<span class="w"> </span>superflowd-demo<span class="w"> </span>--user<span class="w"> </span><span class="m">10001</span><span class="w"> </span>-v<span class="w"> </span>superflowd-workers:/certs:ro<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-e<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_SERVER</span><span class="o">=</span>https://superflowd:7443<span class="w"> </span>-e<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_CERT</span><span class="o">=</span>/certs/hello-1.crt<span class="w"> </span>-e<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_KEY</span><span class="o">=</span>/certs/hello-1.key<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-e<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_CA</span><span class="o">=</span>/certs/ca.crt<span class="w"> </span>ghcr.io/revsnai/superflowd-hello-worker:1.1.0-dev</code></pre></div>
 <p><code>--user 10001</code> runs the worker as the server's uid, which owns the files in the volume. The <code>SUPERFLOWD_WORKER_</code> variables give the worker the server's poll address, its certificate and key, and the CA.</p>
 <p>You should see <code>superflowd worker-cert issue</code> report the files it wrote:</p>
-<pre><code class="language-text">wrote /var/lib/superflowd/workers/hello-1.key, /var/lib/superflowd/workers/hello-1.crt and /var/lib/superflowd/workers/ca.crt
-identity: urn:worker:hello-1 (pool default); add it to the registry with: superflowd worker register --worker hello-1 --pool default --namespace &lt;ns&gt;</code></pre>
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">wrote /var/lib/superflowd/workers/hello-1.key, /var/lib/superflowd/workers/hello-1.crt and /var/lib/superflowd/workers/ca.crt
+identity: urn:worker:hello-1 (pool default); add it to the registry with: superflowd worker register --worker hello-1 --pool default --namespace &lt;ns&gt;</code></pre></div>
 <p>You don't need <code>superflowd worker register</code> here: the settings file's registry already has <code>hello-1</code>.</p>
 <p>The server uses the image's own workflows (<code>/etc/superflowd/workflows</code>: hello and hello-many). To use yours, mount a folder over it.</p>
 <h2 id="5-a-key-and-a-workflow">5. A key and a workflow <a class="anchor" href="#5-a-key-and-a-workflow">#</a></h2>
 <p>Every request to the HTTP API needs an API key. Create an operator key, then run the <code>hello</code> workflow with it:</p>
-<pre><code class="language-sh">export SUPERFLOWD_API_KEY=$(podman exec superflowd superflowd key create --name admin --operator)
-podman exec -e SUPERFLOWD_API_KEY superflowd superflowctl start hello --input name=Ada --wait
-podman exec -e SUPERFLOWD_API_KEY superflowd superflowctl list
-podman exec superflowd superflowd queue</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span><span class="tested" title="The tests run this sample as it is written here">tested</span></div><pre><code class="language-sh"><span class="nb">export</span><span class="w"> </span><span class="nv">SUPERFLOWD_API_KEY</span><span class="o">=</span><span class="k">$(</span>podman<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>superflowd<span class="w"> </span>superflowd<span class="w"> </span>key<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>admin<span class="w"> </span>--operator<span class="k">)</span>
+podman<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-e<span class="w"> </span>SUPERFLOWD_API_KEY<span class="w"> </span>superflowd<span class="w"> </span>superflowctl<span class="w"> </span>start<span class="w"> </span>hello<span class="w"> </span>--input<span class="w"> </span><span class="nv">name</span><span class="o">=</span>Ada<span class="w"> </span>--wait
+podman<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-e<span class="w"> </span>SUPERFLOWD_API_KEY<span class="w"> </span>superflowd<span class="w"> </span>superflowctl<span class="w"> </span>list
+podman<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>superflowd<span class="w"> </span>superflowd<span class="w"> </span>queue</code></pre></div>
 <p>These commands:</p>
 <ol><li>Create an operator key, and keep it in <code>SUPERFLOWD_API_KEY</code>. The key is shown only once, and the database keeps only its hash.</li><li>Run <code>superflowctl</code> inside the server's container, with the key, to start a run of <code>hello</code> and follow it to its end.</li><li>List the runs.</li><li>Show the task queue, by pool.</li></ol>
 <p>The output of <code>superflowctl start</code> looks like this, with your own ids, times and offsets:</p>
-<pre><code class="language-text">started hello 42d576c8-d895-4731-9493-1099e68cdf4a
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">started hello 42d576c8-d895-4731-9493-1099e68cdf4a
    0 17:59:53.010  execution_started    started hello
    ...
-  11 17:59:53.158  execution_completed  COMPLETED</code></pre>
+  11 17:59:53.158  execution_completed  COMPLETED</code></pre></div>
 <p><code>superflowctl list</code> shows the run as <code>COMPLETED</code>. <code>superflowd queue</code> shows, for each pool, the tasks ready, the oldest one's wait in seconds, and the tasks leased.</p>
 <p>The port is published on <code>127.0.0.1:7700</code>. So with <code>superflowctl</code> installed on your machine, <code>superflowctl list</code> works from the host too.</p>
 <h2 id="clean-up">Clean up <a class="anchor" href="#clean-up">#</a></h2>
 <p>Remove the containers, the volume, the network and the folder:</p>
-<pre><code class="language-sh">podman rm -f superflowd superflowd-hello superflowd-postgres
-podman volume rm superflowd-workers
-podman network rm superflowd-demo
-rm -r superflowd-demo</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span><span class="tested" title="The tests run this sample as it is written here">tested</span></div><pre><code class="language-sh">podman<span class="w"> </span>rm<span class="w"> </span>-f<span class="w"> </span>superflowd<span class="w"> </span>superflowd-hello<span class="w"> </span>superflowd-postgres
+podman<span class="w"> </span>volume<span class="w"> </span>rm<span class="w"> </span>superflowd-workers
+podman<span class="w"> </span>network<span class="w"> </span>rm<span class="w"> </span>superflowd-demo
+rm<span class="w"> </span>-r<span class="w"> </span>superflowd-demo</code></pre></div>
 <h2 id="if-something-goes-wrong">If something goes wrong <a class="anchor" href="#if-something-goes-wrong">#</a></h2>
 <ul><li><code>podman logs superflowd</code> shows the server's log, and <code>podman logs superflowd-hello</code> the worker's.</li><li><code>podman exec superflowd superflowd check</code> reads the config and the workflows as the server would.</li><li><a href="../troubleshooting.html">Troubleshooting</a> lists common messages, with their causes and fixes.</li></ul>
 <h2 id="next-steps">Next steps <a class="anchor" href="#next-steps">#</a></h2>

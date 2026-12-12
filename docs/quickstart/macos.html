@@ -14,38 +14,38 @@
 <p>The formula installs a tarball that bundles its own Java 26 runtime, and depends on <code>postgresql@16</code>.</p>
 <h2 id="1-install-with-homebrew">1. Install with Homebrew <a class="anchor" href="#1-install-with-homebrew">#</a></h2>
 <p>superflowd's formula is in the tap <code>revsnai/superflowd</code>, the GitHub repository <code>revsnai/homebrew-superflowd</code>. Install it by its full name, and Homebrew adds the tap first:</p>
-<pre><code class="language-sh">brew install revsnai/superflowd/superflowd</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">brew<span class="w"> </span>install<span class="w"> </span>revsnai/superflowd/superflowd</code></pre></div>
 <p>The formula downloads the macOS tarball for your Mac's processor from superflowd's <a href="https://github.com/revsnai/superflowd/releases">GitHub release</a>, and Homebrew checks it against the SHA-256 in the formula. Homebrew installs <code>superflowd</code>, <code>superflowctl</code> and <code>postgresql@16</code>. The formula also makes an operator API key, in <code>$(brew --prefix)/etc/superflowd/admin.key</code>. At the end, Homebrew shows the formula's notes, which list the commands of steps 2 and 3.</p>
 <p>To check the install, run <code>superflowctl version</code>. It prints <code>superflowctl</code> and its version.</p>
 <h2 id="2-start-postgresql-and-create-the-schema">2. Start PostgreSQL and create the schema <a class="anchor" href="#2-start-postgresql-and-create-the-schema">#</a></h2>
 <p>The server keeps every run in PostgreSQL. Start PostgreSQL, create the server's role and database, and create the schema:</p>
-<pre><code class="language-sh">brew services start postgresql@16
-superflowd migrate --print-bootstrap | &quot;$(brew --prefix postgresql@16)/bin/psql&quot; -d postgres
-superflowd migrate</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">brew<span class="w"> </span>services<span class="w"> </span>start<span class="w"> </span>postgresql@16
+superflowd<span class="w"> </span>migrate<span class="w"> </span>--print-bootstrap<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>brew<span class="w"> </span>--prefix<span class="w"> </span>postgresql@16<span class="k">)</span><span class="s2">/bin/psql&quot;</span><span class="w"> </span>-d<span class="w"> </span>postgres
+superflowd<span class="w"> </span>migrate</code></pre></div>
 <p><code>superflowd migrate --print-bootstrap</code> prints the SQL that a superuser runs once. It creates the server's login role, its database, and the roles the schema grants to. <code>superflowd migrate</code> then creates the schema. You should see it end with <code>migrations: applied</code> and a count, then <code>up to date</code>.</p>
 <p>Homebrew's PostgreSQL trusts local connections, so the config (<code>$(brew --prefix)/etc/superflowd/superflowd.yaml</code>) needs no password.</p>
 <h2 id="3-start-the-server">3. Start the server <a class="anchor" href="#3-start-the-server">#</a></h2>
 <p>Start the server as a Homebrew service, and wait until it is ready:</p>
-<pre><code class="language-sh">brew services start superflowd
-superflowctl health --wait 60s</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">brew<span class="w"> </span>services<span class="w"> </span>start<span class="w"> </span>superflowd
+superflowctl<span class="w"> </span>health<span class="w"> </span>--wait<span class="w"> </span>60s</code></pre></div>
 <p><code>brew services</code> runs the server under launchd. <code>superflowctl health --wait 60s</code> asks the server whether it is ready, for up to 60 s. You should see:</p>
-<pre><code class="language-text">UP</code></pre>
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">UP</code></pre></div>
 <p>The server logs to <code>$(brew --prefix)/var/log/superflowd.log</code>. <code>superflowctl</code> uses the operator key the formula made in <code>$(brew --prefix)/etc/superflowd/admin.key</code>.</p>
 <h2 id="4-start-the-hello-worker-and-run-a-workflow">4. Start the hello worker and run a workflow <a class="anchor" href="#4-start-the-hello-worker-and-run-a-workflow">#</a></h2>
 <p>At its first start, the server made its CA and its certificate in <code>$(brew --prefix)/etc/superflowd/tls</code>. The CA now issues the hello worker a certificate for <code>hello-1</code>, a worker the registry trusts. Then the worker polls the server, and you start a run of <code>hello</code>:</p>
-<pre><code class="language-sh">superflowd worker-cert issue --worker hello-1 --pool default --out ~/hello-certs
-python3 -m venv ~/hello-venv
-~/hello-venv/bin/pip install &quot;$(brew --prefix superflowd)&quot;/libexec/sdk/python/platform_sdk-*.whl
-SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=~/hello-certs/hello-1.crt SUPERFLOWD_WORKER_KEY=~/hello-certs/hello-1.key \
-  SUPERFLOWD_WORKER_CA=~/hello-certs/ca.crt ~/hello-venv/bin/python &quot;$(brew --prefix superflowd)&quot;/libexec/examples/hello/python/worker.py &amp;
-superflowctl start hello --input name=Ada --wait</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">superflowd<span class="w"> </span>worker-cert<span class="w"> </span>issue<span class="w"> </span>--worker<span class="w"> </span>hello-1<span class="w"> </span>--pool<span class="w"> </span>default<span class="w"> </span>--out<span class="w"> </span>~/hello-certs
+python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>~/hello-venv
+~/hello-venv/bin/pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>brew<span class="w"> </span>--prefix<span class="w"> </span>superflowd<span class="k">)</span><span class="s2">&quot;</span>/libexec/sdk/python/platform_sdk-*.whl
+<span class="nv">SUPERFLOWD_WORKER_SERVER</span><span class="o">=</span>https://127.0.0.1:7443<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_CERT</span><span class="o">=</span>~/hello-certs/hello-1.crt<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_KEY</span><span class="o">=</span>~/hello-certs/hello-1.key<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">SUPERFLOWD_WORKER_CA</span><span class="o">=</span>~/hello-certs/ca.crt<span class="w"> </span>~/hello-venv/bin/python<span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>brew<span class="w"> </span>--prefix<span class="w"> </span>superflowd<span class="k">)</span><span class="s2">&quot;</span>/libexec/examples/hello/python/worker.py<span class="w"> </span><span class="p">&amp;</span>
+superflowctl<span class="w"> </span>start<span class="w"> </span>hello<span class="w"> </span>--input<span class="w"> </span><span class="nv">name</span><span class="o">=</span>Ada<span class="w"> </span>--wait</code></pre></div>
 <p>These commands:</p>
 <ol><li>Issue <code>hello-1</code> a key and a certificate, into <code>~/hello-certs</code>, with the CA's certificate.</li><li>Install the Python SDK in a virtual environment, <code>~/hello-venv</code>.</li><li>Start the worker in the background. The <code>SUPERFLOWD_WORKER_</code> variables give it the server's poll address, its certificate and key, and the CA.</li><li>Start a run of <code>hello</code>, and follow its event log until it ends.</li></ol>
 <p>The output of <code>superflowctl start</code> looks like this, with your own ids, times and offsets:</p>
-<pre><code class="language-text">started hello 42d576c8-d895-4731-9493-1099e68cdf4a
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">started hello 42d576c8-d895-4731-9493-1099e68cdf4a
    0 17:59:53.010  execution_started    started hello
    ...
-  11 17:59:53.158  execution_completed  COMPLETED</code></pre>
+  11 17:59:53.158  execution_completed  COMPLETED</code></pre></div>
 <p>The exit status is 0 when the run completed.</p>
 <p>macOS offers steps no strong isolation. Register Macs with <code>isolation: process</code> (<a href="../platforms.html">Platform notes</a>).</p>
 <h2 id="if-something-goes-wrong">If something goes wrong <a class="anchor" href="#if-something-goes-wrong">#</a></h2>

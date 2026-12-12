@@ -10,64 +10,64 @@
 <p>It needs the recipes' worker, as <a href="recipe-one-step.html#set-up-the-recipes">Recipe: one step</a> sets it up.</p>
 <h2 id="the-workflow">The workflow <a class="anchor" href="#the-workflow">#</a></h2>
 <p>This is <code>examples/recipes/workflows/recipe-limits.json</code>:</p>
-<pre><code class="language-json">{
-  &quot;id&quot;: &quot;recipe-limits&quot;,
-  &quot;description&quot;: &quot;A run with a deadline and a token budget, and a step with a time limit&quot;,
-  &quot;timeoutMinutes&quot;: 10,
-  &quot;budget&quot;: { &quot;tokens&quot;: 1000 },
-  &quot;defaults&quot;: { &quot;calls&quot;: &quot;2&quot;, &quot;publishSeconds&quot;: &quot;1&quot; },
-  &quot;inputs&quot;: {
-    &quot;calls&quot;:          { &quot;type&quot;: &quot;number&quot; },
-    &quot;publishSeconds&quot;: { &quot;type&quot;: &quot;number&quot; }
-  },
-  &quot;activities&quot;: [
-    { &quot;id&quot;: &quot;summarize&quot;, &quot;type&quot;: &quot;com.example.recipes.summarize&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 120,
-      &quot;config&quot;: { &quot;calls&quot;: &quot;{{input.calls}}&quot; } },
-    { &quot;id&quot;: &quot;publish&quot;, &quot;type&quot;: &quot;builtin.sleep&quot;, &quot;dependsOn&quot;: [&quot;summarize&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;,
-      &quot;timeoutSeconds&quot;: 5, &quot;retry&quot;: { &quot;attempts&quot;: 1 },
-      &quot;config&quot;: { &quot;seconds&quot;: &quot;{{input.publishSeconds}}&quot; } }
-  ]
-}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">json</span></div><pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;recipe-limits&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;A run with a deadline and a token budget, and a step with a time limit&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;timeoutMinutes&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;budget&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;tokens&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1000</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;defaults&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;calls&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;publishSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;1&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;inputs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;calls&quot;</span><span class="p">:</span><span class="w">          </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;number&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;publishSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;number&quot;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;activities&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;summarize&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.recipes.summarize&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">120</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;calls&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.calls}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;publish&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;builtin.sleep&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;summarize&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;retry&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;attempts&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;seconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.publishSeconds}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span></code></pre></div>
 <div class="table"><table><thead><tr><th>Field</th><th>Where</th><th>What it limits</th></tr></thead><tbody><tr><td><code>timeoutMinutes</code></td><td>top level</td><td>The run's deadline: 10 minutes from its start. Once it passes, no attempt starts, and the run fails.</td></tr><tr><td><code>budget</code></td><td>top level</td><td>What the run, and every run below it, may use: 1000 tokens, as its steps report them.</td></tr><tr><td><code>timeoutSeconds</code></td><td>on a step</td><td>The longest one attempt of the step may run. <code>publish</code> stands in for slow work and gets 5 s.</td></tr></tbody></table></div>
 <p>Both time limits have defaults in the settings: <code>runs.timeout</code> for the run, <code>steps.timeout</code> for a step.</p>
 <h2 id="the-workers-step">The worker's step <a class="anchor" href="#the-workers-step">#</a></h2>
 <p><code>summarize</code> stands in for a step that calls a model. After each call, it reports the tokens the call used with <code>ctx.usage</code>:</p>
-<pre><code class="language-python">@app.activity(&quot;summarize&quot;, description=&quot;Calls a model a few times, and reports the tokens each call used&quot;)
-async def summarize(inp: SummarizeIn, ctx: Ctx) -&gt; SummarizeOut:
-    n = 0
-    while n &lt; inp.calls:
-        await ctx.check_cancelled()
-        await asyncio.sleep(0.5)                       # stands in for one model call
-        n += 1
-        used = await ctx.usage(input_tokens=200, output_tokens=100)
-        ctx.progress(f&quot;call {n}: {used[&#x27;usage&#x27;][&#x27;inputTokens&#x27;] + used[&#x27;usage&#x27;][&#x27;outputTokens&#x27;]} tokens so far&quot;)
-        if used[&quot;over&quot;]:                               # the run is over its budget, and is cancelled: call no more
-            break
-    return SummarizeOut(summary=f&quot;summary after {n} calls&quot;)</code></pre>
+<div class="code"><div class="code-head"><span class="lang">python</span></div><pre><code class="language-python"><span class="nd">@app</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s2">&quot;summarize&quot;</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">&quot;Calls a model a few times, and reports the tokens each call used&quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">summarize</span><span class="p">(</span><span class="n">inp</span><span class="p">:</span> <span class="n">SummarizeIn</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">Ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SummarizeOut</span><span class="p">:</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">while</span> <span class="n">n</span> <span class="o">&lt;</span> <span class="n">inp</span><span class="o">.</span><span class="n">calls</span><span class="p">:</span>
+        <span class="k">await</span> <span class="n">ctx</span><span class="o">.</span><span class="n">check_cancelled</span><span class="p">()</span>
+        <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>                       <span class="c1"># stands in for one model call</span>
+        <span class="n">n</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">used</span> <span class="o">=</span> <span class="k">await</span> <span class="n">ctx</span><span class="o">.</span><span class="n">usage</span><span class="p">(</span><span class="n">input_tokens</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">output_tokens</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
+        <span class="n">ctx</span><span class="o">.</span><span class="n">progress</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;call </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">used</span><span class="p">[</span><span class="s1">&#39;usage&#39;</span><span class="p">][</span><span class="s1">&#39;inputTokens&#39;</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">used</span><span class="p">[</span><span class="s1">&#39;usage&#39;</span><span class="p">][</span><span class="s1">&#39;outputTokens&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> tokens so far&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">used</span><span class="p">[</span><span class="s2">&quot;over&quot;</span><span class="p">]:</span>                               <span class="c1"># the run is over its budget, and is cancelled: call no more</span>
+            <span class="k">break</span>
+    <span class="k">return</span> <span class="n">SummarizeOut</span><span class="p">(</span><span class="n">summary</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;summary after </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> calls&quot;</span><span class="p">)</span></code></pre></div>
 <p>The answer's <code>over</code> is true once the report has passed a budget, and the server cancels the run. The step then stops calling the model.</p>
 <h2 id="run-it">Run it <a class="anchor" href="#run-it">#</a></h2>
 <p>Start a run within every limit, then ask what it used:</p>
-<pre><code class="language-sh">sudo superflowctl start recipe-limits --wait
-sudo superflowctl usage &lt;id&gt;</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">sudo<span class="w"> </span>superflowctl<span class="w"> </span>start<span class="w"> </span>recipe-limits<span class="w"> </span>--wait
+sudo<span class="w"> </span>superflowctl<span class="w"> </span>usage<span class="w"> </span>&lt;id&gt;</code></pre></div>
 <p>The run completes, and its two calls used 600 of its 1000 tokens:</p>
-<pre><code class="language-text">this run:      600 tokens (400 in, 200 out), cost 0.0000, 2 call(s)
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">this run:      600 tokens (400 in, 200 out), cost 0.0000, 2 call(s)
 with its tree: 600 tokens (400 in, 200 out), cost 0.0000, 2 call(s)
-budget:        1000 tokens</code></pre>
+budget:        1000 tokens</code></pre></div>
 <p>Now ask for 8 calls. The fourth takes the run to 1200 tokens, and the run is cancelled. <code>superflowctl</code> exits with status 3:</p>
-<pre><code class="language-sh">sudo superflowctl start recipe-limits --input calls=8 --wait</code></pre>
-<pre><code class="language-text">   9 18:37:49.439  activity_progress    summarize  call 3: 900 tokens so far
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">sudo<span class="w"> </span>superflowctl<span class="w"> </span>start<span class="w"> </span>recipe-limits<span class="w"> </span>--input<span class="w"> </span><span class="nv">calls</span><span class="o">=</span><span class="m">8</span><span class="w"> </span>--wait</code></pre></div>
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">   9 18:37:49.439  activity_progress    summarize  call 3: 900 tokens so far
   10 18:37:49.439  activity_progress    summarize  call 4: 1200 tokens so far
   11 18:37:49.440  activity_completed   summarize  completed {&quot;node&quot;:&quot;node-r&quot;,&quot;summary&quot;:&quot;summary after 4 calls&quot;}
   12 18:37:49.441  cancel_requested     cancel requested by budget exceeded: 1200 tokens used of 1000
   13 18:37:49.443  batch_completed      batch 0 completed
-  14 18:37:49.444  execution_cancelled  CANCELLED: cancelled by budget exceeded: 1200 tokens used of 1000</code></pre>
+  14 18:37:49.444  execution_cancelled  CANCELLED: cancelled by budget exceeded: 1200 tokens used of 1000</code></pre></div>
 <p>Last, make <code>publish</code> take 10 s, past its limit of 5 s. Its one attempt times out, and the run fails:</p>
-<pre><code class="language-sh">sudo superflowctl start recipe-limits --input publishSeconds=10 --wait</code></pre>
-<pre><code class="language-text">  12 18:37:50.525  activity_requested   publish  attempt 1
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">sudo<span class="w"> </span>superflowctl<span class="w"> </span>start<span class="w"> </span>recipe-limits<span class="w"> </span>--input<span class="w"> </span><span class="nv">publishSeconds</span><span class="o">=</span><span class="m">10</span><span class="w"> </span>--wait</code></pre></div>
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">  12 18:37:50.525  activity_requested   publish  attempt 1
   13 18:37:51.567  activity_progress    publish  sleeping, 8 s left
   ...
   17 18:37:55.525  activity_failed      publish  attempt 1 failed (no more attempts): timed out: it ran past its limit of 5 s
-  18 18:37:55.528  execution_failed     FAILED: activity &#x27;builtin.sleep:publish&#x27; failed: timed out: it ran past its limit of 5 s</code></pre>
+  18 18:37:55.528  execution_failed     FAILED: activity &#x27;builtin.sleep:publish&#x27; failed: timed out: it ran past its limit of 5 s</code></pre></div>
 <h2 id="try-this">Try this <a class="anchor" href="#try-this">#</a></h2>
 <p>Remove <code>&quot;retry&quot;: {&quot;attempts&quot;: 1}</code> from <code>publish</code>, and restart the server. An attempt that times out is retried when the step is idempotent, so <code>publish</code> now times out 3 times before the run fails. Each attempt counts against the run's deadline.</p>
 <h2 id="next-steps">Next steps <a class="anchor" href="#next-steps">#</a></h2>

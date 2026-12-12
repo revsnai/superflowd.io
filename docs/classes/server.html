@@ -29,7 +29,7 @@
 <h3 id="main">Main <a class="anchor" href="#main">#</a></h3>
 <p><code>public final class Main</code> · <code>server/src/main/java/com/example/product/Main.java</code></p>
 <p>The server distribution's one entry point, <code>bin/&lt;name&gt;</code>:</p>
-<pre><code class="language-text">  server   [--config FILE] [--engine.property=value ...]   run the server
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">  server   [--config FILE] [--engine.property=value ...]   run the server
   migrate  [--config FILE] [--dry-run | --status | --print-bootstrap] [--wait SPAN]
   check    [--config FILE]                                 read the config and every workflow, then exit
   chaos    WORKFLOW [--input k=v ...]                      a dry run of one workflow under injected faults, and a report
@@ -38,7 +38,7 @@
   key      create --name NAME (--tenant T | --operator) | revoke NAME | list   API keys in the database
   gen-key  [--name NAME]                                   a new API key and its config entry
   hash-key KEY                                             the SHA-256 a config file stores for KEY
-  version</code></pre>
+  version</code></pre></div>
 <p>The config file is <code>--config</code>, else <code>$&lt;NAME&gt;_CONFIG</code>, else <code>/etc/&lt;name&gt;/&lt;name&gt;.yaml</code>.</p>
 <h3 id="productinfo">ProductInfo <a class="anchor" href="#productinfo">#</a></h3>
 <p><code>public final class ProductInfo</code> · <code>server/src/main/java/com/example/product/ProductInfo.java</code></p>
@@ -46,7 +46,7 @@
 <h3 id="specreference">SpecReference <a class="anchor" href="#specreference">#</a></h3>
 <p><code>public final class SpecReference</code> · <code>server/src/main/java/com/example/product/SpecReference.java</code></p>
 <p>Prints the workflow file reference (Markdown) from the spec classes themselves: every component of <code>WorkflowSpec</code>, <code>WorkflowSpec.Input</code>, <code>ActivitySpec</code> and its <code>Placement</code> and <code>Needs</code>, with its JSON type, and the fields of a <code>retry</code> block (<a href="#workflowloader"><code>WorkflowLoader.RETRY_FIELDS</code></a>, each with its setting's kind and default). The words for each field are kept here; a field the classes gain without words here fails the docs build, so the reference cannot fall behind the classes it describes.</p>
-<pre><code class="language-text">java -cp &#x27;lib/*&#x27; com.example.product.SpecReference &gt; workflow-spec.md</code></pre>
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">java -cp &#x27;lib/*&#x27; com.example.product.SpecReference &gt; workflow-spec.md</code></pre></div>
 <h2 id="comexampleproductadmin">com.example.product.admin <a class="anchor" href="#comexampleproductadmin">#</a></h2>
 <h3 id="adminapi">AdminApi <a class="anchor" href="#adminapi">#</a></h3>
 <p><code>public final class AdminApi</code> · <code>server/src/main/java/com/example/product/admin/AdminApi.java</code></p>
@@ -97,10 +97,10 @@
 <h3 id="await">Await <a class="anchor" href="#await">#</a></h3>
 <p><code>public final class Await</code> · <code>server/src/main/java/com/example/product/children/Await.java</code></p>
 <p><code>builtin.await</code> (docs/workflows.md, "Wait for a signal"): a step that waits for an outside decision, an approval, a webhook, a person, holding no worker, and takes it through the API's <code>signal</code> messages.</p>
-<pre><code class="language-java">{&quot;id&quot;: &quot;approve&quot;, &quot;type&quot;: &quot;builtin.await&quot;,
- &quot;config&quot;: {&quot;signal&quot;: &quot;approval.decision&quot;, &quot;timeoutSeconds&quot;: 86400,
-            &quot;announce&quot;: {&quot;subject&quot;: &quot;Publish 3 listings&quot;, &quot;payload&quot;: &quot;{{steps.prepare}}&quot;},
-            &quot;acceptFrom&quot;: [&quot;approvals&quot;]}}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">java</span></div><pre><code class="language-java"><span class="p">{</span><span class="s">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;approve&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;builtin.await&quot;</span><span class="p">,</span>
+<span class="w"> </span><span class="s">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="s">&quot;signal&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;approval.decision&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">86400</span><span class="p">,</span>
+<span class="w">            </span><span class="s">&quot;announce&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="s">&quot;subject&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;Publish 3 listings&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;payload&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;{{steps.prepare}}&quot;</span><span class="p">},</span>
+<span class="w">            </span><span class="s">&quot;acceptFrom&quot;</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="s">&quot;approvals&quot;</span><span class="o">]</span><span class="p">}}</span></code></pre></div>
 <p>Each attempt records its wait (db/V1020's wf.activity_awaiting, and the feed's <code>activity.awaiting</code> item): the signal, the rendered announce (at most 64 KiB), the attempt and its deadline. It completes on the first signal named <code>signal</code> on the run's channel sent after the attempt began, by a key in <code>acceptFrom</code> (absent: any sender that may signal the run), whose body, if it has <code>attempt</code>, names this attempt: <code>{&quot;outcome&quot;: &quot;complete&quot;, &quot;result&quot;: {...}}</code> completes the step with the result; <code>{&quot;outcome&quot;: &quot;fail&quot;, &quot;kind&quot;: &quot;permanent&quot;|&quot;failed&quot;, &quot;message&quot;: &quot;...&quot;}</code> fails it (permanent: not retried). Any other signal of the name is answered <code>final: refused</code> with why, and changes nothing. No signal by the deadline: the attempt fails with kind <code>timeout</code>, not retried. A cancel of the run: cancelled.</p>
 <p>The step is idempotent: a retried attempt waits again, and signals sent before it began do not count. The wait is the database's: a server that takes the run over asks for the next attempt, which carries on the wait of the one that had no outcome (its deadline, the signals after its start, its decision if it had one). While it waits it holds a parked virtual thread of the server that runs it, no worker, no platform thread, and one look at the database each notification of the run's messages (at least every 2 s).</p>
 <h3 id="childfailed">ChildFailed <a class="anchor" href="#childfailed">#</a></h3>
@@ -125,13 +125,13 @@
 <h3 id="controlplanecontroller">ControlPlaneController <a class="anchor" href="#controlplanecontroller">#</a></h3>
 <p><code>public final class ControlPlaneController</code> · <code>server/src/main/java/com/example/product/children/ControlPlaneController.java</code></p>
 <p>The control plane over the API (docs/control-plane.md, section 6), each limited to the caller's tenant as the engine's own routes are (<code>Tenancy.checkExecution</code>: another tenant's run is not found):</p>
-<pre><code class="language-text">  POST /executions/{id}/messages   {class: signal|query, name, body, key, replyBySeconds}  202 {seq, final, ...} | 409 refused
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">  POST /executions/{id}/messages   {class: signal|query, name, body, key, replyBySeconds}  202 {seq, final, ...} | 409 refused
   GET  /executions/{id}/messages?after=&amp;wait=&amp;limit=   {messages, next}   (a long poll: wait up to 25 s)
   GET  /executions/{id}/spec       {spec, generation, observed, protocol} of a child run; 404 otherwise
   GET  /executions/{id}/children   [{execution, workflow, status, round, step, item}]
   GET  /executions/{id}/lineage    {execution, root, runs: [{execution, parent, workflow, step, item, round, depth,
                                    status, isolationFloor, usage}]}: the whole tree the run is in, parents first
-  GET  /executions/{id}/usage      {run, tree, budget, over}: what it used itself, and with every run below it</code></pre>
+  GET  /executions/{id}/usage      {run, tree, budget, over}: what it used itself, and with every run below it</code></pre></div>
 <h3 id="controlplanesweeper">ControlPlaneSweeper <a class="anchor" href="#controlplanesweeper">#</a></h3>
 <p><code>public final class ControlPlaneSweeper implements AutoCloseable</code> · <code>server/src/main/java/com/example/product/children/ControlPlaneSweeper.java</code></p>
 <p>Every server's control-plane sweeps (any server may run them; each decision is one of V1010's functions):</p>
@@ -262,7 +262,7 @@
 <h3 id="platformmain">PlatformMain <a class="anchor" href="#platformmain">#</a></h3>
 <p><code>public final class PlatformMain</code> · <code>server/src/main/java/com/example/product/server/PlatformMain.java</code></p>
 <p>superflowd as the platform's coordinator: its platform profile (PLATFORM-ON-SUPERFLOWD.md, phase 2), with the coordinator's own command line, so the cluster's render is unchanged and only the image is (section 2.6):</p>
-<pre><code class="language-text">  PlatformMain &lt;app-dir&gt;[:&lt;app-dir&gt;...] [spring args...]</code></pre>
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">  PlatformMain &lt;app-dir&gt;[:&lt;app-dir&gt;...] [spring args...]</code></pre></div>
 <ul><li>the apps as the coordinator loads and checks them (<code>Coordinator.prepare</code>), and its layer as it is (<code>Coordinator.Extension</code>: the registry, grants, consent, quotas, the bridges, delegation renewal, releases and experiments, approvals);</li><li>its dispatch replaced by superflowd's (<a href="#superflowddispatch"><code>SuperflowdDispatch</code></a>): placement off, the nodes' steps on superflowd's queue, whose claim is proved equal to its Cedar policy and audited;</li><li>superflowd's own additions (<a href="#platformprofile"><code>PlatformProfile</code></a>): the takeover of a stopped coordinator's runs (<a href="#takeover"><code>Takeover</code></a>, with its defaults unless the command line says otherwise), run deadlines and the lease watch, the retry guard, the control plane (<code>builtin.child</code>, a child's spec, messages), the event log's partitions.</li></ul>
 <p>A child workflow's protocol (the messages it accepts and emits) is its app's <code>pack/protocols/&lt;workflow&gt;.json</code>.</p>
 <h3 id="platformprofile">PlatformProfile <a class="anchor" href="#platformprofile">#</a></h3>
@@ -273,10 +273,10 @@
 <h3 id="productcontroller">ProductController <a class="anchor" href="#productcontroller">#</a></h3>
 <p><code>final class ProductController</code> · <code>server/src/main/java/com/example/product/server/ProductController.java</code></p>
 <p>What the product adds to the engine's API: listing executions, a workflow's own definition, and the server's info (version, workers). Read-only, and limited to the caller's tenant like the engine's own routes.</p>
-<pre><code class="language-text">  GET /executions?workflow=&amp;status=&amp;limit=&amp;before=   newest first
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">  GET /executions?workflow=&amp;status=&amp;limit=&amp;before=   newest first
   GET /workflows/{id}                                         the workflow file as loaded, and its input schema
   GET /info                                                   name, version, workflows, workers (operator key)
-  GET /healthz, GET /readyz                                   process up; PostgreSQL reachable</code></pre>
+  GET /healthz, GET /readyz                                   process up; PostgreSQL reachable</code></pre></div>
 <h3 id="productserver">ProductServer <a class="anchor" href="#productserver">#</a></h3>
 <p><code>public final class ProductServer</code> · <code>server/src/main/java/com/example/product/server/ProductServer.java</code></p>
 <p>The server: the engine's application (<code>JavaApplication</code>, unchanged) with this product's profile around it.</p>
@@ -340,13 +340,13 @@
 <h3 id="admin">Admin <a class="anchor" href="#admin">#</a></h3>
 <p><code>public final class Admin</code> · <code>server/src/main/java/com/example/product/tasks/Admin.java</code></p>
 <p>The operator's commands for polling workers:</p>
-<pre><code class="language-text">  ca init [--dir DIR] [--server-name NAME ...] [--force]    the CA and the server&#x27;s certificate (queue.tls.dir)
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">  ca init [--dir DIR] [--server-name NAME ...] [--force]    the CA and the server&#x27;s certificate (queue.tls.dir)
   worker-cert issue --worker ID --pool P [--out DIR] [--days N]
   worker register --worker ID --pool P [--os linux] [--arch amd64] [--accelerator none] [--isolation process]
                   [--slots 4] [--memory-mb 4096] [--gpus 0] [--tenant T ...] [--namespace N ...] [--capability C ...] [--disabled]
                   [--registry-only]
   worker list | enable ID | disable ID | remove ID
-  queue                                                   the queue by pool, and what no worker may run</code></pre>
+  queue                                                   the queue by pool, and what no worker may run</code></pre></div>
 <p><code>worker register</code> also adds to the settings file the entry of <code>steps.namespaces</code> that each of its namespaces needs and has not got (<a href="#namespaceentry"><code>NamespaceEntry</code></a>), unless <code>--registry-only</code>.</p>
 <h3 id="attempt">Attempt <a class="anchor" href="#attempt">#</a></h3>
 <p><code>record Attempt(…)</code> · <code>server/src/main/java/com/example/product/tasks/Attempt.java</code></p>
@@ -385,9 +385,9 @@
 <h3 id="javastephost">JavaStepHost <a class="anchor" href="#javastephost">#</a></h3>
 <p><code>public final class JavaStepHost implements AutoCloseable</code> · <code>server/src/main/java/com/example/product/worker/JavaStepHost.java</code></p>
 <p><code>&lt;name&gt; worker</code>: serves the steps of a Java app (written with the Java SDK: <code>Step</code>, <code>@Activity</code>, registered as an <a href="sdk-java.html#sdkhandlerset"><code>SdkHandlerSet</code></a> in <code>META-INF/services/com.example.platform.runtime.HandlerSet</code>) over the step protocol, so the server runs them like any Python, Go or Rust worker's.</p>
-<pre><code class="language-java">  GET  /health     ok
-  GET  /describe   the app description (platform-sdk/1)
-  POST /activity   one step: {&quot;progress&quot;: ...} lines, then {&quot;result&quot;: {...}} or {&quot;error&quot;: {kind, message}}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">java</span></div><pre><code class="language-java"><span class="w">  </span><span class="n">GET</span><span class="w">  </span><span class="o">/</span><span class="n">health</span><span class="w">     </span><span class="n">ok</span>
+<span class="w">  </span><span class="n">GET</span><span class="w">  </span><span class="o">/</span><span class="n">describe</span><span class="w">   </span><span class="n">the</span><span class="w"> </span><span class="n">app</span><span class="w"> </span><span class="nf">description</span><span class="w"> </span><span class="p">(</span><span class="n">platform</span><span class="o">-</span><span class="n">sdk</span><span class="o">/</span><span class="mi">1</span><span class="p">)</span>
+<span class="w">  </span><span class="n">POST</span><span class="w"> </span><span class="o">/</span><span class="n">activity</span><span class="w">   </span><span class="n">one</span><span class="w"> </span><span class="n">step</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="s">&quot;progress&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">...}</span><span class="w"> </span><span class="n">lines</span><span class="p">,</span><span class="w"> </span><span class="n">then</span><span class="w"> </span><span class="p">{</span><span class="s">&quot;result&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{...}}</span><span class="w"> </span><span class="n">or</span><span class="w"> </span><span class="p">{</span><span class="s">&quot;error&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="n">kind</span><span class="p">,</span><span class="w"> </span><span class="n">message</span><span class="p">}}</span></code></pre></div>
 <p>The jars are loaded in a class loader of their own. They hold one app: a <code>Main-Class</code> with <code>public static Worker worker()</code> (<a href="superflowd-sdk.html#worker"><code>Worker</code></a>), or a <code>HandlerSet</code> of the SDK's (one namespace).</p>
 <h2 id="comexampleproductworkflows">com.example.product.workflows <a class="anchor" href="#comexampleproductworkflows">#</a></h2>
 <h3 id="declaredactivity">DeclaredActivity <a class="anchor" href="#declaredactivity">#</a></h3>
@@ -402,10 +402,10 @@
 <h3 id="workerrender">WorkerRender <a class="anchor" href="#workerrender">#</a></h3>
 <p><code>final class WorkerRender</code> · <code>server/src/main/java/com/example/product/workflows/WorkerRender.java</code></p>
 <p>A step with <code>&quot;render&quot;: &quot;worker&quot;</code> (docs/workflows.md, "Worker-rendered steps"): the server renders nothing. Each attempt is one call of the step's handler, so one task, whose input is the step as written and its scope:</p>
-<pre><code class="language-java">{&quot;render&quot;: &quot;worker&quot;, &quot;config&quot;: {...the step&#x27;s config as written...}, &quot;forEach&quot;: &quot;{{...}}&quot; (when it has one),
- &quot;scope&quot;: {&quot;input&quot;: {...the start&#x27;s configuration over the workflow&#x27;s defaults...},
-           &quot;steps&quot;: {...the results of exactly the steps it depends on...},
-           &quot;execution&quot;: {&quot;id&quot;: &quot;...&quot;, &quot;workflow&quot;: &quot;...&quot;}}}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">java</span></div><pre><code class="language-java"><span class="p">{</span><span class="s">&quot;render&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;worker&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{...</span><span class="na">the</span><span class="w"> </span><span class="n">step</span><span class="err">&#39;</span><span class="n">s</span><span class="w"> </span><span class="n">config</span><span class="w"> </span><span class="n">as</span><span class="w"> </span><span class="n">written</span><span class="p">...},</span><span class="w"> </span><span class="s">&quot;forEach&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;{{...}}&quot;</span><span class="w"> </span><span class="p">(</span><span class="n">when</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="n">has</span><span class="w"> </span><span class="n">one</span><span class="p">),</span>
+<span class="w"> </span><span class="s">&quot;scope&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="s">&quot;input&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{...</span><span class="na">the</span><span class="w"> </span><span class="n">start</span><span class="err">&#39;</span><span class="n">s</span><span class="w"> </span><span class="n">configuration</span><span class="w"> </span><span class="n">over</span><span class="w"> </span><span class="n">the</span><span class="w"> </span><span class="n">workflow</span><span class="err">&#39;</span><span class="n">s</span><span class="w"> </span><span class="n">defaults</span><span class="p">...},</span>
+<span class="w">           </span><span class="s">&quot;steps&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{...</span><span class="na">the</span><span class="w"> </span><span class="n">results</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="n">exactly</span><span class="w"> </span><span class="n">the</span><span class="w"> </span><span class="n">steps</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="n">depends</span><span class="w"> </span><span class="n">on</span><span class="p">...},</span>
+<span class="w">           </span><span class="s">&quot;execution&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="s">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;...&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;workflow&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;...&quot;</span><span class="p">}}}</span></code></pre></div>
 <p>The worker renders the config (and runs the <code>forEach</code> items) itself; its result is the step's result, as for any step. An input over <a href="#workerrender"><code>WorkerRender.MAX_INPUT</code></a> fails the attempt with kind <code>input</code>, naming its size, never its content.</p>
 <h3 id="workflowloader">WorkflowLoader <a class="anchor" href="#workflowloader">#</a></h3>
 <p><code>public final class WorkflowLoader</code> · <code>server/src/main/java/com/example/product/workflows/WorkflowLoader.java</code></p>

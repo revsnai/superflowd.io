@@ -16,244 +16,322 @@
 <blockquote><p><strong>Note:</strong> The example is in <code>examples/ci-buildbarn</code> of the source tree. It is not in the packages.</p></blockquote>
 <h2 id="the-shape-of-the-workflow">The shape of the workflow <a class="anchor" href="#the-shape-of-the-workflow">#</a></h2>
 <p>The pipeline has six <a href="../glossary.html">levels</a>, one step in each. A step starts when the one before it has completed:</p>
-<pre><code class="language-text">checkout ── build ── test ── approve ── deploy ── report
-              │        │
-              └────────┴──── Buildbarn: every action of bazel build and bazel test</code></pre>
+<figure class="diagram wide"><div class="canvas"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 732.80 121.30" width="733" height="121" role="img" aria-label="Six levels, one step in each; build and test send every action of bazel build and bazel test to Buildbarn." focusable="false">
+<g id="d1-graph0" transform="scale(1 1) rotate(0) translate(14.4 106.9)">
+<g id="d1-node1">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M142.83,-92.5C142.83,-92.5 77.17,-92.5 77.17,-92.5 72.33,-92.5 67.5,-87.67 67.5,-82.83 67.5,-82.83 67.5,-73.17 67.5,-73.17 67.5,-68.33 72.33,-63.5 77.17,-63.5 77.17,-63.5 142.83,-63.5 142.83,-63.5 147.67,-63.5 152.5,-68.33 152.5,-73.17 152.5,-73.17 152.5,-82.83 152.5,-82.83 152.5,-87.67 147.67,-92.5 142.83,-92.5" />
+<text text-anchor="middle" x="110" y="-74.6" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">checkout</text>
+</g>
+
+<g id="d1-node2">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M302.33,-92.5C302.33,-92.5 259.67,-92.5 259.67,-92.5 254.83,-92.5 250,-87.67 250,-82.83 250,-82.83 250,-73.17 250,-73.17 250,-68.33 254.83,-63.5 259.67,-63.5 259.67,-63.5 302.33,-63.5 302.33,-63.5 307.17,-63.5 312,-68.33 312,-73.17 312,-73.17 312,-82.83 312,-82.83 312,-87.67 307.17,-92.5 302.33,-92.5" />
+<text text-anchor="middle" x="281" y="-74.6" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">build</text>
+</g>
+
+<g id="d1-edge1">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M152.78,-78C180.29,-78 216.02,-78 242.6,-78" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="242.84,-80.45 249.84,-78 242.84,-75.55 242.84,-80.45" />
+</g>
+
+<g id="d1-node3">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M387.33,-92.5C387.33,-92.5 351.67,-92.5 351.67,-92.5 346.83,-92.5 342,-87.67 342,-82.83 342,-82.83 342,-73.17 342,-73.17 342,-68.33 346.83,-63.5 351.67,-63.5 351.67,-63.5 387.33,-63.5 387.33,-63.5 392.17,-63.5 397,-68.33 397,-73.17 397,-73.17 397,-82.83 397,-82.83 397,-87.67 392.17,-92.5 387.33,-92.5" />
+<text text-anchor="middle" x="369.5" y="-74.6" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">test</text>
+</g>
+
+<g id="d1-edge2">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M312.25,-78C319.49,-78 327.26,-78 334.64,-78" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="334.87,-80.45 341.87,-78 334.87,-75.55 334.87,-80.45" />
+</g>
+
+<g id="d1-node7">
+<path fill="#151923" stroke="#7f8aa6" stroke-width="1.2" d="M208,-38C208,-38 12,-38 12,-38 6,-38 0,-32 0,-26 0,-26 0,-12 0,-12 0,-6 6,0 12,0 12,0 208,0 208,0 214,0 220,-6 220,-12 220,-12 220,-26 220,-26 220,-32 214,-38 208,-38" />
+<text text-anchor="middle" x="110" y="-22.6" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">Buildbarn</text>
+<text text-anchor="middle" x="110" y="-8.6" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">remote execution and cache</text>
+</g>
+
+<g id="d1-edge6">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" stroke-dasharray="5,2" d="M249.81,-63.44C240.38,-59.16 229.86,-54.64 220,-51 209.74,-47.2 198.8,-43.55 187.97,-40.16" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="188.66,-37.8 181.24,-38.08 187.21,-42.49 188.66,-37.8" />
+</g>
+
+<g id="d1-node4">
+<path fill="#3a2f1c" stroke="#f2c98a" stroke-width="1.2" d="M494.33,-92.5C494.33,-92.5 436.67,-92.5 436.67,-92.5 431.83,-92.5 427,-87.67 427,-82.83 427,-82.83 427,-73.17 427,-73.17 427,-68.33 431.83,-63.5 436.67,-63.5 436.67,-63.5 494.33,-63.5 494.33,-63.5 499.17,-63.5 504,-68.33 504,-73.17 504,-73.17 504,-82.83 504,-82.83 504,-87.67 499.17,-92.5 494.33,-92.5" />
+<text text-anchor="middle" x="465.5" y="-74.6" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">approve</text>
+</g>
+
+<g id="d1-edge3">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M397.19,-78C404.25,-78 412.07,-78 419.81,-78" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="419.87,-80.45 426.87,-78 419.87,-75.55 419.87,-80.45" />
+</g>
+
+<g id="d1-edge7">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" stroke-dasharray="5,2" d="M342.12,-63.46C332.84,-58.87 322.17,-54.17 312,-51 285.02,-42.6 255.28,-36.32 227.14,-31.67" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="227.32,-29.22 220.02,-30.52 226.54,-34.05 227.32,-29.22" />
+</g>
+
+<g id="d1-node5">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M594.33,-92.5C594.33,-92.5 543.67,-92.5 543.67,-92.5 538.83,-92.5 534,-87.67 534,-82.83 534,-82.83 534,-73.17 534,-73.17 534,-68.33 538.83,-63.5 543.67,-63.5 543.67,-63.5 594.33,-63.5 594.33,-63.5 599.17,-63.5 604,-68.33 604,-73.17 604,-73.17 604,-82.83 604,-82.83 604,-87.67 599.17,-92.5 594.33,-92.5" />
+<text text-anchor="middle" x="569" y="-74.6" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">deploy</text>
+</g>
+
+<g id="d1-edge4">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M504.01,-78C511.29,-78 518.97,-78 526.38,-78" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="526.67,-80.45 533.67,-78 526.67,-75.55 526.67,-80.45" />
+</g>
+
+<g id="d1-node6">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M694.33,-92.5C694.33,-92.5 643.67,-92.5 643.67,-92.5 638.83,-92.5 634,-87.67 634,-82.83 634,-82.83 634,-73.17 634,-73.17 634,-68.33 638.83,-63.5 643.67,-63.5 643.67,-63.5 694.33,-63.5 694.33,-63.5 699.17,-63.5 704,-68.33 704,-73.17 704,-73.17 704,-82.83 704,-82.83 704,-87.67 699.17,-92.5 694.33,-92.5" />
+<text text-anchor="middle" x="669" y="-74.6" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">report</text>
+</g>
+
+<g id="d1-edge5">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M604,-78C611.22,-78 618.91,-78 626.37,-78" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="626.73,-80.45 633.73,-78 626.73,-75.55 626.73,-80.45" />
+</g>
+</g>
+</svg></div><figcaption>Six levels, one step in each; build and test send every action of bazel build and bazel test to Buildbarn.</figcaption><details class="diagram-source"><summary>Diagram source (Graphviz)</summary><pre><code>digraph buildbarn {
+  rankdir=LR; nodesep=0.3; ranksep=0.4
+  checkout -&gt; build -&gt; test -&gt; approve -&gt; deploy -&gt; report
+  approve [color=&quot;@gate&quot;, fillcolor=&quot;@gatefill&quot;]
+  bb [label=&quot;Buildbarn\nremote execution and cache&quot;, color=&quot;@ext&quot;, fillcolor=&quot;@extfill&quot;]
+  build -&gt; bb [style=dashed, constraint=false]
+  test -&gt; bb [style=dashed, constraint=false]
+}</code></pre></details></figure>
 <div class="table"><table><thead><tr><th>Level</th><th>Step</th><th>What it does</th></tr></thead><tbody><tr><td>level 0</td><td><code>checkout</code></td><td>Resolves <code>ref</code> to a commit with <code>git ls-remote</code>.</td></tr><tr><td>level 1</td><td><code>build</code></td><td>Checks out the commit and runs <code>bazel build //...</code> on Buildbarn. Returns the counts and the artifact's digest.</td></tr><tr><td>level 2</td><td><code>test</code></td><td>Checks out the commit and runs <code>bazel test //...</code> on Buildbarn. Returns the counts and the test summary.</td></tr><tr><td>level 3</td><td><code>approve</code></td><td>Waits for a signal named <code>approve</code>.</td></tr><tr><td>level 4</td><td><code>deploy</code></td><td>Says what it would deploy (idempotency <code>none</code>).</td></tr><tr><td>level 5</td><td><code>report</code></td><td><code>builtin.echo</code>: the server echoes what was deployed, by whom, and the counts.</td></tr></tbody></table></div>
 <p><code>report</code> is a <a href="../glossary.html">built-in step</a>: the server runs it itself. The worker runs every other step.</p>
 <h2 id="the-workflow-ci-buildbarnjson">The workflow: ci-buildbarn.json <a class="anchor" href="#the-workflow-ci-buildbarnjson">#</a></h2>
 <p>The whole file follows. Buildbarn's address and instance name are in <code>defaults</code>, and each Bazel step gets them in its <code>config</code>:</p>
-<pre><code class="language-json">{
-  &quot;id&quot;: &quot;ci-buildbarn&quot;,
-  &quot;name&quot;: &quot;CI with Buildbarn&quot;,
-  &quot;description&quot;: &quot;Resolves a commit, builds and tests it with Bazel on Buildbarn, waits for an approval, deploys&quot;,
-  &quot;timeoutMinutes&quot;: 240,
-  &quot;defaults&quot;: { &quot;ref&quot;: &quot;main&quot;, &quot;env&quot;: &quot;staging&quot;, &quot;remote&quot;: &quot;grpc://127.0.0.1:8980&quot;, &quot;instance&quot;: &quot;ci&quot; },
-  &quot;inputs&quot;: {
-    &quot;repo&quot;: { &quot;type&quot;: &quot;url&quot;, &quot;maxLength&quot;: 300 },
-    &quot;ref&quot;:  { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 100, &quot;pattern&quot;: &quot;[A-Za-z0-9._/-]+&quot; },
-    &quot;env&quot;:  { &quot;type&quot;: &quot;string&quot;, &quot;values&quot;: [&quot;staging&quot;, &quot;production&quot;] },
-    &quot;remote&quot;:   { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 200, &quot;pattern&quot;: &quot;grpcs?://[A-Za-z0-9.-]+(:[0-9]{1,5})?&quot; },
-    &quot;instance&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 100, &quot;pattern&quot;: &quot;[A-Za-z0-9._/-]*&quot; }
-  },
-  &quot;activities&quot;: [
-    { &quot;id&quot;: &quot;checkout&quot;, &quot;type&quot;: &quot;com.example.cibb.checkout&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 120,
-      &quot;config&quot;: { &quot;repo&quot;: &quot;{{input.repo}}&quot;, &quot;ref&quot;: &quot;{{input.ref}}&quot; } },
+<div class="code"><div class="code-head"><span class="lang">json</span></div><pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ci-buildbarn&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;CI with Buildbarn&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Resolves a commit, builds and tests it with Bazel on Buildbarn, waits for an approval, deploys&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;timeoutMinutes&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">240</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;defaults&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;ref&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;main&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;env&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;staging&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;remote&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;grpc://127.0.0.1:8980&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;instance&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ci&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;inputs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;repo&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;url&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;maxLength&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">300</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;ref&quot;</span><span class="p">:</span><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;maxLength&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;pattern&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;[A-Za-z0-9._/-]+&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;env&quot;</span><span class="p">:</span><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;values&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;staging&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;production&quot;</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;remote&quot;</span><span class="p">:</span><span class="w">   </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;maxLength&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">200</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;pattern&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;grpcs?://[A-Za-z0-9.-]+(:[0-9]{1,5})?&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;instance&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;maxLength&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;pattern&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;[A-Za-z0-9._/-]*&quot;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;activities&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;checkout&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.cibb.checkout&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">120</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;repo&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.repo}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;ref&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.ref}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
 
-    { &quot;id&quot;: &quot;build&quot;, &quot;type&quot;: &quot;com.example.cibb.bazel&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;,
-      &quot;timeoutSeconds&quot;: 1800, &quot;requires&quot;: { &quot;memory_mb&quot;: 2048 },
-      &quot;config&quot;: { &quot;repo&quot;: &quot;{{input.repo}}&quot;, &quot;commit&quot;: &quot;{{steps.checkout.commit}}&quot;, &quot;command&quot;: &quot;build&quot;,
-                  &quot;targets&quot;: &quot;//...&quot;, &quot;artifact&quot;: &quot;//:release&quot;,
-                  &quot;remote&quot;: &quot;{{input.remote}}&quot;, &quot;instance&quot;: &quot;{{input.instance}}&quot; } },
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;build&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.cibb.bazel&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;checkout&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1800</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;requires&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;memory_mb&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2048</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;repo&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.repo}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;commit&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.checkout.commit}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;build&quot;</span><span class="p">,</span>
+<span class="w">                  </span><span class="nt">&quot;targets&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;//...&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;artifact&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;//:release&quot;</span><span class="p">,</span>
+<span class="w">                  </span><span class="nt">&quot;remote&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.remote}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;instance&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.instance}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
 
-    { &quot;id&quot;: &quot;test&quot;, &quot;type&quot;: &quot;com.example.cibb.bazel&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;, &quot;build&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;,
-      &quot;timeoutSeconds&quot;: 1800, &quot;requires&quot;: { &quot;memory_mb&quot;: 2048 },
-      &quot;config&quot;: { &quot;repo&quot;: &quot;{{input.repo}}&quot;, &quot;commit&quot;: &quot;{{steps.checkout.commit}}&quot;, &quot;command&quot;: &quot;test&quot;,
-                  &quot;targets&quot;: &quot;//...&quot;, &quot;remote&quot;: &quot;{{input.remote}}&quot;, &quot;instance&quot;: &quot;{{input.instance}}&quot; } },
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;test&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.cibb.bazel&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;checkout&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;build&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1800</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;requires&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;memory_mb&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2048</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;repo&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.repo}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;commit&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.checkout.commit}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;test&quot;</span><span class="p">,</span>
+<span class="w">                  </span><span class="nt">&quot;targets&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;//...&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;remote&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.remote}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;instance&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.instance}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
 
-    { &quot;id&quot;: &quot;approve&quot;, &quot;type&quot;: &quot;com.example.cibb.approve&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;, &quot;test&quot;],
-      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 7200,
-      &quot;config&quot;: { &quot;commit&quot;: &quot;{{steps.checkout.commit}}&quot;, &quot;release&quot;: &quot;{{input.ref}}@{{steps.checkout.short}}&quot;,
-                  &quot;env&quot;: &quot;{{input.env}}&quot; } },
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;approve&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.cibb.approve&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;checkout&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;test&quot;</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">7200</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;commit&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.checkout.commit}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;release&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.ref}}@{{steps.checkout.short}}&quot;</span><span class="p">,</span>
+<span class="w">                  </span><span class="nt">&quot;env&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.env}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
 
-    { &quot;id&quot;: &quot;deploy&quot;, &quot;type&quot;: &quot;com.example.cibb.deploy&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;, &quot;build&quot;, &quot;approve&quot;],
-      &quot;timeoutSeconds&quot;: 600,
-      &quot;config&quot;: { &quot;commit&quot;: &quot;{{steps.checkout.commit}}&quot;, &quot;artifact&quot;: &quot;{{steps.build.artifact}}&quot;,
-                  &quot;artifactName&quot;: &quot;{{steps.build.artifactName}}&quot;, &quot;env&quot;: &quot;{{input.env}}&quot;,
-                  &quot;approvedBy&quot;: &quot;{{steps.approve.approvedBy}}&quot; } },
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;deploy&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.cibb.deploy&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;checkout&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;build&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;approve&quot;</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">600</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;commit&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.checkout.commit}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;artifact&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.build.artifact}}&quot;</span><span class="p">,</span>
+<span class="w">                  </span><span class="nt">&quot;artifactName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.build.artifactName}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;env&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.env}}&quot;</span><span class="p">,</span>
+<span class="w">                  </span><span class="nt">&quot;approvedBy&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.approve.approvedBy}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
 
-    { &quot;id&quot;: &quot;report&quot;, &quot;type&quot;: &quot;builtin.echo&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;, &quot;build&quot;, &quot;test&quot;, &quot;approve&quot;, &quot;deploy&quot;],
-      &quot;config&quot;: { &quot;message&quot;: &quot;deployed {{steps.build.artifactName}} of {{steps.checkout.short}} to {{input.env}}&quot;,
-                  &quot;by&quot;: &quot;{{steps.approve.approvedBy}}&quot;, &quot;artifact&quot;: &quot;{{steps.build.artifact}}&quot;,
-                  &quot;build&quot;: &quot;{{steps.build.processes}}&quot;, &quot;tests&quot;: &quot;{{steps.test.summary}}&quot; } }
-  ]
-}</code></pre>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;report&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;builtin.echo&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;checkout&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;build&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;test&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;approve&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;deploy&quot;</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;message&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;deployed {{steps.build.artifactName}} of {{steps.checkout.short}} to {{input.env}}&quot;</span><span class="p">,</span>
+<span class="w">                  </span><span class="nt">&quot;by&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.approve.approvedBy}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;artifact&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.build.artifact}}&quot;</span><span class="p">,</span>
+<span class="w">                  </span><span class="nt">&quot;build&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.build.processes}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;tests&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.test.summary}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span></code></pre></div>
 <p>Four things in this file are easy to miss:</p>
 <ul><li><strong><code>dependsOn</code> also lists the steps a step reads.</strong> A step may use only the results of steps it lists in <code>dependsOn</code>. That is why <code>test</code>, <code>deploy</code> and <code>report</code> name <code>checkout</code> too.</li><li><strong>The steps share no disk.</strong> <code>checkout</code> returns the commit, not the source. <code>build</code> and <code>test</code> each fetch that commit, so a later push to the branch doesn't change what the run builds.</li><li><strong><code>remote</code> and <code>instance</code> are inputs,</strong> with defaults. A start may choose another Buildbarn, in the shape the patterns allow: <code>grpc://</code> or <code>grpcs://</code>, a host and a port. The worker decides which it will use: it refuses any endpoint not in its own <code>CIBB_REMOTES</code>, before it fetches or runs anything, so a run can't send Bazel elsewhere.</li><li><strong><code>requires</code> asks for 2048 MB.</strong> The worker runs one Bazel server per step, so a worker takes a Bazel step only with that much memory free (<a href="../workflows.html#requires"><code>requires</code></a>).</li></ul>
 <h2 id="the-project">The project <a class="anchor" href="#the-project">#</a></h2>
 <p><code>project/</code> is a tiny Bazel workspace with nothing to compile. Two genrules write <code>greeting.txt</code> and <code>release.txt</code>, and two shell tests check them. Its actions need only bash and coreutils on Buildbarn's runner. Shell rules come from the <code>rules_shell</code> module, as Bazel 9 requires.</p>
 <p>Buildbarn's scheduler sends an action only to a worker whose platform properties equal the action's. The platform in <code>project/platforms/BUILD.bazel</code> sets them, and they must match the runner's in Buildbarn's config:</p>
-<pre><code class="language-python"># The platform Buildbarn&#x27;s runner offers. Its exec_properties must equal the worker&#x27;s platform properties
-# (buildbarn/config/common.libsonnet): the scheduler matches them exactly.
-platform(
-    name = &quot;buildbarn&quot;,
-    constraint_values = [
-        &quot;@platforms//os:linux&quot;,
-        &quot;@platforms//cpu:x86_64&quot;,
-    ],
-    exec_properties = {
-        &quot;OSFamily&quot;: &quot;Linux&quot;,
-        &quot;container-image&quot;: &quot;docker://docker.io/library/debian:trixie-20261123-slim&quot;,
-    },
-)</code></pre>
+<div class="code"><div class="code-head"><span class="lang">python</span></div><pre><code class="language-python"><span class="c1"># The platform Buildbarn&#39;s runner offers. Its exec_properties must equal the worker&#39;s platform properties</span>
+<span class="c1"># (buildbarn/config/common.libsonnet): the scheduler matches them exactly.</span>
+<span class="n">platform</span><span class="p">(</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">&quot;buildbarn&quot;</span><span class="p">,</span>
+    <span class="n">constraint_values</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="s2">&quot;@platforms//os:linux&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;@platforms//cpu:x86_64&quot;</span><span class="p">,</span>
+    <span class="p">],</span>
+    <span class="n">exec_properties</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;OSFamily&quot;</span><span class="p">:</span> <span class="s2">&quot;Linux&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;container-image&quot;</span><span class="p">:</span> <span class="s2">&quot;docker://docker.io/library/debian:trixie-20261123-slim&quot;</span><span class="p">,</span>
+    <span class="p">},</span>
+<span class="p">)</span></code></pre></div>
 <p><code>project/.bazelrc</code> makes <code>--config=buildbarn</code>: the remote executor, the instance name, that platform for every action, and how many actions run at once:</p>
-<pre><code class="language-sh"># bazel test --config=buildbarn //...      every action runs on Buildbarn, and its results go to its cache
-common:buildbarn --remote_executor=grpc://127.0.0.1:8980
-common:buildbarn --remote_instance_name=ci
-common:buildbarn --extra_execution_platforms=//platforms:buildbarn
-common:buildbarn --host_platform=//platforms:buildbarn
-common:buildbarn --platforms=//platforms:buildbarn
-common:buildbarn --jobs=8
-common:buildbarn --remote_timeout=60
-common:buildbarn --incompatible_strict_action_env</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh"><span class="c1"># bazel test --config=buildbarn //...      every action runs on Buildbarn, and its results go to its cache</span>
+common:buildbarn<span class="w"> </span>--remote_executor<span class="o">=</span>grpc://127.0.0.1:8980
+common:buildbarn<span class="w"> </span>--remote_instance_name<span class="o">=</span>ci
+common:buildbarn<span class="w"> </span>--extra_execution_platforms<span class="o">=</span>//platforms:buildbarn
+common:buildbarn<span class="w"> </span>--host_platform<span class="o">=</span>//platforms:buildbarn
+common:buildbarn<span class="w"> </span>--platforms<span class="o">=</span>//platforms:buildbarn
+common:buildbarn<span class="w"> </span>--jobs<span class="o">=</span><span class="m">8</span>
+common:buildbarn<span class="w"> </span>--remote_timeout<span class="o">=</span><span class="m">60</span>
+common:buildbarn<span class="w"> </span>--incompatible_strict_action_env</code></pre></div>
 <p>The worker passes the run's <code>remote</code> and <code>instance</code> after <code>--config=buildbarn</code>, so they take its place.</p>
 <h2 id="the-worker-one-pool">The worker: one pool <a class="anchor" href="#the-worker-one-pool">#</a></h2>
 <p>These settings declare the example's namespace and register one worker in the pool <code>bazel</code>. The worker's machine has git and Bazel, and reaches Buildbarn's frontend:</p>
-<pre><code class="language-yaml">superflowd:
-  database:
-    url: jdbc:postgresql://127.0.0.1:5432/superflowd
-    username: superflowd
-    passwordFile: db-password
+<div class="code"><div class="code-head"><span class="lang">yaml</span></div><pre><code class="language-yaml"><span class="nt">superflowd</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">database</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">jdbc:postgresql://127.0.0.1:5432/superflowd</span>
+<span class="w">    </span><span class="nt">username</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">superflowd</span>
+<span class="w">    </span><span class="nt">passwordFile</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">db-password</span>
 
-  workflows:
-    dirs: [workflows]
+<span class="w">  </span><span class="nt">workflows</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">dirs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">workflows</span><span class="p p-Indicator">]</span>
 
-  steps:
-    namespaces:
-      - {name: cibb, namespace: com.example.cibb}       # no url: polling workers claim its steps
+<span class="w">  </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">namespaces</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">cibb</span><span class="p p-Indicator">,</span><span class="nt"> namespace</span><span class="p">:</span><span class="w"> </span><span class="nv">com.example.cibb</span><span class="p p-Indicator">}</span><span class="w">       </span><span class="c1"># no url: polling workers claim its steps</span>
 
-  queue:
-    registry:
-      - {worker: bazel-1, pool: bazel, namespaces: [com.example.cibb], tenants: [&quot;*&quot;],
-         os: linux, arch: amd64, isolation: process, memoryMb: 4096, slots: 2}</code></pre>
+<span class="w">  </span><span class="nt">queue</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">registry</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">worker</span><span class="p">:</span><span class="w"> </span><span class="nv">bazel-1</span><span class="p p-Indicator">,</span><span class="nt"> pool</span><span class="p">:</span><span class="w"> </span><span class="nv">bazel</span><span class="p p-Indicator">,</span><span class="nt"> namespaces</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">com.example.cibb</span><span class="p p-Indicator">],</span><span class="nt"> tenants</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;*&quot;</span><span class="p p-Indicator">],</span>
+<span class="nt">         os</span><span class="p">:</span><span class="w"> </span><span class="nv">linux</span><span class="p p-Indicator">,</span><span class="nt"> arch</span><span class="p">:</span><span class="w"> </span><span class="nv">amd64</span><span class="p p-Indicator">,</span><span class="nt"> isolation</span><span class="p">:</span><span class="w"> </span><span class="nv">process</span><span class="p p-Indicator">,</span><span class="nt"> memoryMb</span><span class="p">:</span><span class="w"> </span><span class="nv">4096</span><span class="p p-Indicator">,</span><span class="nt"> slots</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">}</span></code></pre></div>
 <p>This is <code>examples/ci-buildbarn/superflowd.yaml</code>, without its opening comment. Every step of the namespace goes to the pool <code>bazel</code>, the only one that serves it. Add more workers to the pool to run more pipelines at once. They share Buildbarn's cache, so a commit that one of them built is cheap for the others.</p>
 <h3 id="the-bazel-step">The Bazel step <a class="anchor" href="#the-bazel-step">#</a></h3>
 <p><code>worker/worker.py</code> has the four steps. <code>bazel</code> is one step type for both stages, with a <code>command</code> of <code>build</code> or <code>test</code>:</p>
-<pre><code class="language-python">@app.activity(&quot;bazel&quot;, description=&quot;Checks out the commit and runs bazel build or bazel test on Buildbarn&quot;)
-async def bazel(inp: BazelIn, ctx: Ctx) -&gt; BazelOut:
-    if inp.remote not in allowed_remotes():             # before anything is fetched or run
-        raise PermanentFailure(f&quot;{inp.remote} is not a Buildbarn this worker may use (CIBB_REMOTES)&quot;)
-    run_dir = WORK / &quot;runs&quot; / re.sub(r&quot;[^A-Za-z0-9._-]&quot;, &quot;_&quot;, ctx.execution)
-    src, output_base = run_dir / &quot;src&quot;, run_dir / &quot;output_base&quot;
-    bep = run_dir / f&quot;bep-{inp.command}-{ctx.attempt}.json&quot;
-    await fetch_commit(inp.repo, inp.commit, src, ctx)
+<div class="code"><div class="code-head"><span class="lang">python</span></div><pre><code class="language-python"><span class="nd">@app</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s2">&quot;bazel&quot;</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">&quot;Checks out the commit and runs bazel build or bazel test on Buildbarn&quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">bazel</span><span class="p">(</span><span class="n">inp</span><span class="p">:</span> <span class="n">BazelIn</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">Ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BazelOut</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">inp</span><span class="o">.</span><span class="n">remote</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">allowed_remotes</span><span class="p">():</span>             <span class="c1"># before anything is fetched or run</span>
+        <span class="k">raise</span> <span class="n">PermanentFailure</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">inp</span><span class="o">.</span><span class="n">remote</span><span class="si">}</span><span class="s2"> is not a Buildbarn this worker may use (CIBB_REMOTES)&quot;</span><span class="p">)</span>
+    <span class="n">run_dir</span> <span class="o">=</span> <span class="n">WORK</span> <span class="o">/</span> <span class="s2">&quot;runs&quot;</span> <span class="o">/</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;[^A-Za-z0-9._-]&quot;</span><span class="p">,</span> <span class="s2">&quot;_&quot;</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">execution</span><span class="p">)</span>
+    <span class="n">src</span><span class="p">,</span> <span class="n">output_base</span> <span class="o">=</span> <span class="n">run_dir</span> <span class="o">/</span> <span class="s2">&quot;src&quot;</span><span class="p">,</span> <span class="n">run_dir</span> <span class="o">/</span> <span class="s2">&quot;output_base&quot;</span>
+    <span class="n">bep</span> <span class="o">=</span> <span class="n">run_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;bep-</span><span class="si">{</span><span class="n">inp</span><span class="o">.</span><span class="n">command</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">attempt</span><span class="si">}</span><span class="s2">.json&quot;</span>
+    <span class="k">await</span> <span class="n">fetch_commit</span><span class="p">(</span><span class="n">inp</span><span class="o">.</span><span class="n">repo</span><span class="p">,</span> <span class="n">inp</span><span class="o">.</span><span class="n">commit</span><span class="p">,</span> <span class="n">src</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span>
 
-    args = [*BAZEL, f&quot;--output_base={output_base}&quot;, *BAZEL_STARTUP, inp.command, &quot;--config=buildbarn&quot;,
-            f&quot;--remote_executor={inp.remote}&quot;, f&quot;--remote_instance_name={inp.instance}&quot;,
-            f&quot;--build_event_json_file={bep}&quot;, &quot;--curses=no&quot;, &quot;--color=no&quot;, &quot;--symlink_prefix=/&quot;,
-            *BAZEL_FLAGS, &quot;--&quot;, *inp.targets.split()]
-    ctx.progress(f&quot;bazel {inp.command} {inp.targets} on {inp.remote}&quot;)
-    try:
-        code, tail, lines = await run_bazel(args, src, ctx)
-    finally:
-        await shutdown_bazel(output_base, src)
+    <span class="n">args</span> <span class="o">=</span> <span class="p">[</span><span class="o">*</span><span class="n">BAZEL</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;--output_base=</span><span class="si">{</span><span class="n">output_base</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="o">*</span><span class="n">BAZEL_STARTUP</span><span class="p">,</span> <span class="n">inp</span><span class="o">.</span><span class="n">command</span><span class="p">,</span> <span class="s2">&quot;--config=buildbarn&quot;</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">&quot;--remote_executor=</span><span class="si">{</span><span class="n">inp</span><span class="o">.</span><span class="n">remote</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;--remote_instance_name=</span><span class="si">{</span><span class="n">inp</span><span class="o">.</span><span class="n">instance</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">&quot;--build_event_json_file=</span><span class="si">{</span><span class="n">bep</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;--curses=no&quot;</span><span class="p">,</span> <span class="s2">&quot;--color=no&quot;</span><span class="p">,</span> <span class="s2">&quot;--symlink_prefix=/&quot;</span><span class="p">,</span>
+            <span class="o">*</span><span class="n">BAZEL_FLAGS</span><span class="p">,</span> <span class="s2">&quot;--&quot;</span><span class="p">,</span> <span class="o">*</span><span class="n">inp</span><span class="o">.</span><span class="n">targets</span><span class="o">.</span><span class="n">split</span><span class="p">()]</span>
+    <span class="n">ctx</span><span class="o">.</span><span class="n">progress</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;bazel </span><span class="si">{</span><span class="n">inp</span><span class="o">.</span><span class="n">command</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">inp</span><span class="o">.</span><span class="n">targets</span><span class="si">}</span><span class="s2"> on </span><span class="si">{</span><span class="n">inp</span><span class="o">.</span><span class="n">remote</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">code</span><span class="p">,</span> <span class="n">tail</span><span class="p">,</span> <span class="n">lines</span> <span class="o">=</span> <span class="k">await</span> <span class="n">run_bazel</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">src</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="k">await</span> <span class="n">shutdown_bazel</span><span class="p">(</span><span class="n">output_base</span><span class="p">,</span> <span class="n">src</span><span class="p">)</span>
 
-    if code != 0:
-        raise RuntimeError(f&quot;bazel {inp.command} exited {code}:\n&quot; + &quot;\n&quot;.join(tail))
-    out = BazelOut(commit=inp.commit, command=inp.command, **parse_output(lines))
-    if inp.command == &quot;build&quot; and inp.artifact:
-        out.artifact, out.artifactName = artifact_digest(bep, inp.artifact, src)
-    ctx.progress(out.processes or f&quot;bazel {inp.command} done&quot;)
-    return out</code></pre>
+    <span class="k">if</span> <span class="n">code</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;bazel </span><span class="si">{</span><span class="n">inp</span><span class="o">.</span><span class="n">command</span><span class="si">}</span><span class="s2"> exited </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s2">:</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">tail</span><span class="p">))</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">BazelOut</span><span class="p">(</span><span class="n">commit</span><span class="o">=</span><span class="n">inp</span><span class="o">.</span><span class="n">commit</span><span class="p">,</span> <span class="n">command</span><span class="o">=</span><span class="n">inp</span><span class="o">.</span><span class="n">command</span><span class="p">,</span> <span class="o">**</span><span class="n">parse_output</span><span class="p">(</span><span class="n">lines</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">inp</span><span class="o">.</span><span class="n">command</span> <span class="o">==</span> <span class="s2">&quot;build&quot;</span> <span class="ow">and</span> <span class="n">inp</span><span class="o">.</span><span class="n">artifact</span><span class="p">:</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">artifact</span><span class="p">,</span> <span class="n">out</span><span class="o">.</span><span class="n">artifactName</span> <span class="o">=</span> <span class="n">artifact_digest</span><span class="p">(</span><span class="n">bep</span><span class="p">,</span> <span class="n">inp</span><span class="o">.</span><span class="n">artifact</span><span class="p">,</span> <span class="n">src</span><span class="p">)</span>
+    <span class="n">ctx</span><span class="o">.</span><span class="n">progress</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">processes</span> <span class="ow">or</span> <span class="sa">f</span><span class="s2">&quot;bazel </span><span class="si">{</span><span class="n">inp</span><span class="o">.</span><span class="n">command</span><span class="si">}</span><span class="s2"> done&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">out</span></code></pre></div>
 <p>The step:</p>
 <ol><li>Fetches the commit into the run's own directory, <code>runs/&lt;run id&gt;/src</code> under <code>CIBB_WORK</code>.</li><li>Runs Bazel with the run's own output base, <code>runs/&lt;run id&gt;/output_base</code>. <code>build</code> and <code>test</code> of one run on one worker share it.</li><li>Fails the attempt when Bazel exits with any code but 0. The error carries the last 25 lines of Bazel's output.</li><li>Returns the line Bazel ends with, such as <code>13 processes: 2 remote cache hit, 11 internal.</code>, and its counts by kind. <code>test</code> adds the summary and each test's line. <code>build</code> adds the digest of <code>//:release</code>'s output, from the build event file.</li><li>Stops the run's Bazel server afterwards, so an idle worker holds no Bazel memory.</li></ol>
 <p>While Bazel runs, the step reads its output line by line:</p>
-<pre><code class="language-python">async def run_bazel(args: list[str], cwd: Path, ctx: Ctx) -&gt; tuple[int, list[str], list[str]]:
-    &quot;&quot;&quot;Runs Bazel, reports its progress (at most one line every PROGRESS_EVERY seconds), and stops it on a cancel.
+<div class="code"><div class="code-head"><span class="lang">python</span></div><pre><code class="language-python"><span class="k">async</span> <span class="k">def</span> <span class="nf">run_bazel</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">cwd</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">Ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Runs Bazel, reports its progress (at most one line every PROGRESS_EVERY seconds), and stops it on a cancel.</span>
 
-    Returns the exit code, the last lines of its output, and the lines the results are parsed from.
-    &quot;&quot;&quot;
-    proc = await asyncio.create_subprocess_exec(*args, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                                stderr=subprocess.STDOUT)
-    tail: deque[str] = deque(maxlen=TAIL_LINES)
-    kept: list[str] = []
-    last_sent, pending = 0.0, None
-    try:
-        assert proc.stdout is not None
-        while True:
-            try:
-                raw = await asyncio.wait_for(proc.stdout.readline(), timeout=1.0)
-            except asyncio.TimeoutError:
-                raw = None
-            if raw == b&quot;&quot;:
-                break
-            if raw is not None:
-                line = raw.decode(errors=&quot;replace&quot;).rstrip()
-                tail.append(line)
-                if is_result_line(line):
-                    kept.append(line)
-                if line:
-                    pending = line
-            if await ctx.cancelled():
-                await stop(proc)
-                raise Cancelled(&quot;the run was cancelled: bazel stopped&quot;)
-            if pending is not None and time.monotonic() - last_sent &gt;= PROGRESS_EVERY:
-                ctx.progress(pending[:300])
-                last_sent, pending = time.monotonic(), None
-        return await proc.wait(), list(tail), kept
-    finally:
-        if proc.returncode is None:        # cancelled outright, or an error here: Bazel must not run on
-            proc.kill()
+<span class="sd">    Returns the exit code, the last lines of its output, and the lines the results are parsed from.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">proc</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">create_subprocess_exec</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="n">cwd</span><span class="o">=</span><span class="n">cwd</span><span class="p">,</span> <span class="n">stdin</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">DEVNULL</span><span class="p">,</span> <span class="n">stdout</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">PIPE</span><span class="p">,</span>
+                                                <span class="n">stderr</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">STDOUT</span><span class="p">)</span>
+    <span class="n">tail</span><span class="p">:</span> <span class="n">deque</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">deque</span><span class="p">(</span><span class="n">maxlen</span><span class="o">=</span><span class="n">TAIL_LINES</span><span class="p">)</span>
+    <span class="n">kept</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">last_sent</span><span class="p">,</span> <span class="n">pending</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="kc">None</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">assert</span> <span class="n">proc</span><span class="o">.</span><span class="n">stdout</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">raw</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">wait_for</span><span class="p">(</span><span class="n">proc</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">readline</span><span class="p">(),</span> <span class="n">timeout</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+            <span class="k">except</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">TimeoutError</span><span class="p">:</span>
+                <span class="n">raw</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">raw</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">&quot;&quot;</span><span class="p">:</span>
+                <span class="k">break</span>
+            <span class="k">if</span> <span class="n">raw</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">line</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">errors</span><span class="o">=</span><span class="s2">&quot;replace&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span>
+                <span class="n">tail</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">is_result_line</span><span class="p">(</span><span class="n">line</span><span class="p">):</span>
+                    <span class="n">kept</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">line</span><span class="p">:</span>
+                    <span class="n">pending</span> <span class="o">=</span> <span class="n">line</span>
+            <span class="k">if</span> <span class="k">await</span> <span class="n">ctx</span><span class="o">.</span><span class="n">cancelled</span><span class="p">():</span>
+                <span class="k">await</span> <span class="n">stop</span><span class="p">(</span><span class="n">proc</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="n">Cancelled</span><span class="p">(</span><span class="s2">&quot;the run was cancelled: bazel stopped&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">pending</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">-</span> <span class="n">last_sent</span> <span class="o">&gt;=</span> <span class="n">PROGRESS_EVERY</span><span class="p">:</span>
+                <span class="n">ctx</span><span class="o">.</span><span class="n">progress</span><span class="p">(</span><span class="n">pending</span><span class="p">[:</span><span class="mi">300</span><span class="p">])</span>
+                <span class="n">last_sent</span><span class="p">,</span> <span class="n">pending</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">(),</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="n">proc</span><span class="o">.</span><span class="n">wait</span><span class="p">(),</span> <span class="nb">list</span><span class="p">(</span><span class="n">tail</span><span class="p">),</span> <span class="n">kept</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">proc</span><span class="o">.</span><span class="n">returncode</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>        <span class="c1"># cancelled outright, or an error here: Bazel must not run on</span>
+            <span class="n">proc</span><span class="o">.</span><span class="n">kill</span><span class="p">()</span>
 
 
-async def stop(proc: asyncio.subprocess.Process) -&gt; None:
-    &quot;&quot;&quot;Interrupts Bazel as Ctrl-C does (it cancels the remote actions), then kills it if it doesn&#x27;t stop.&quot;&quot;&quot;
-    proc.send_signal(signal.SIGINT)
-    try:
-        await asyncio.wait_for(proc.wait(), timeout=STOP_GRACE)
-    except asyncio.TimeoutError:
-        proc.kill()
-        await proc.wait()</code></pre>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">stop</span><span class="p">(</span><span class="n">proc</span><span class="p">:</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">subprocess</span><span class="o">.</span><span class="n">Process</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Interrupts Bazel as Ctrl-C does (it cancels the remote actions), then kills it if it doesn&#39;t stop.&quot;&quot;&quot;</span>
+    <span class="n">proc</span><span class="o">.</span><span class="n">send_signal</span><span class="p">(</span><span class="n">signal</span><span class="o">.</span><span class="n">SIGINT</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">wait_for</span><span class="p">(</span><span class="n">proc</span><span class="o">.</span><span class="n">wait</span><span class="p">(),</span> <span class="n">timeout</span><span class="o">=</span><span class="n">STOP_GRACE</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">TimeoutError</span><span class="p">:</span>
+        <span class="n">proc</span><span class="o">.</span><span class="n">kill</span><span class="p">()</span>
+        <span class="k">await</span> <span class="n">proc</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span></code></pre></div>
 <p>At most one line every 2 seconds becomes a progress line in the run's event log. The step checks for a cancel each time Bazel prints, and at least once a second. On a cancel it sends Bazel SIGINT, waits up to 20 s for it to stop, then kills it.</p>
 <h3 id="run-the-worker">Run the worker <a class="anchor" href="#run-the-worker">#</a></h3>
 <p>The worker reads the server's address and its certificate from the variables <code>SUPERFLOWD_WORKER_*</code>, as every Python worker does (<a href="../sdk/python.html#configuration">Configuration</a>). Five more variables say how it runs Bazel:</p>
 <div class="table"><table><thead><tr><th>Variable</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>CIBB_WORK</code></td><td><code>work/</code> beside <code>worker.py</code></td><td>Where each run keeps its source and its output base.</td></tr><tr><td><code>CIBB_BAZEL</code></td><td><code>bazel</code></td><td>The Bazel command, split as a shell splits it.</td></tr><tr><td><code>CIBB_BAZEL_STARTUP</code></td><td>empty</td><td>Startup options, such as <code>--host_jvm_args=-Xmx1g</code>.</td></tr><tr><td><code>CIBB_BAZEL_FLAGS</code></td><td>empty</td><td>Options for the command, such as <code>--local_resources=memory=1024</code>.</td></tr><tr><td><code>CIBB_REMOTES</code></td><td><code>grpc://127.0.0.1:8980</code></td><td>The Buildbarn frontends this worker may use, separated by commas. A run that asks for another fails at once.</td></tr></tbody></table></div>
 <p>To run the worker with a 1 GB Bazel heap, under a 2 GB memory limit:</p>
-<pre><code class="language-sh">SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=bazel-1.crt SUPERFLOWD_WORKER_KEY=bazel-1.key \
-  SUPERFLOWD_WORKER_CA=ca.crt SUPERFLOWD_WORKER_MEMORY_MB=4096 \
-  CIBB_BAZEL=&quot;systemd-run --user --scope -q -p MemoryMax=2G bazel&quot; CIBB_BAZEL_STARTUP=&quot;--host_jvm_args=-Xmx1g&quot; \
-  CIBB_BAZEL_FLAGS=&quot;--local_resources=memory=1024&quot; python3 worker/worker.py</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh"><span class="nv">SUPERFLOWD_WORKER_SERVER</span><span class="o">=</span>https://127.0.0.1:7443<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_CERT</span><span class="o">=</span>bazel-1.crt<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_KEY</span><span class="o">=</span>bazel-1.key<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">SUPERFLOWD_WORKER_CA</span><span class="o">=</span>ca.crt<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_MEMORY_MB</span><span class="o">=</span><span class="m">4096</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">CIBB_BAZEL</span><span class="o">=</span><span class="s2">&quot;systemd-run --user --scope -q -p MemoryMax=2G bazel&quot;</span><span class="w"> </span><span class="nv">CIBB_BAZEL_STARTUP</span><span class="o">=</span><span class="s2">&quot;--host_jvm_args=-Xmx1g&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">CIBB_BAZEL_FLAGS</span><span class="o">=</span><span class="s2">&quot;--local_resources=memory=1024&quot;</span><span class="w"> </span>python3<span class="w"> </span>worker/worker.py</code></pre></div>
 <p>The certificate comes from <code>superflowd worker-cert issue --worker bazel-1 --pool bazel</code>.</p>
 <p>The worker's tests run each step with <code>platform_sdk.testing</code> and a stand-in for Bazel. They need git and pytest, but neither Bazel nor Buildbarn:</p>
-<pre><code class="language-sh">cd worker &amp;&amp; python3 -m pytest -q tests</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh"><span class="nb">cd</span><span class="w"> </span>worker<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python3<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>tests</code></pre></div>
 <h2 id="run-buildbarn-locally">Run Buildbarn locally <a class="anchor" href="#run-buildbarn-locally">#</a></h2>
 <p><code>examples/ci-buildbarn/buildbarn</code> has a minimal Buildbarn for one machine. <code>buildbarn.sh</code> starts its five parts in one podman pod, each with a memory limit:</p>
 <div class="table"><table><thead><tr><th>Container</th><th>Image</th><th>What it does</th></tr></thead><tbody><tr><td><code>cibb-frontend</code></td><td><code>bb-storage</code></td><td>The address Bazel uses, <code>127.0.0.1:8980</code>. Sends cache calls to the storage, and <code>Execute</code> calls for the instance <code>ci</code> to the scheduler.</td></tr><tr><td><code>cibb-storage</code></td><td><code>bb-storage</code></td><td>The CAS and the action cache, in memory.</td></tr><tr><td><code>cibb-scheduler</code></td><td><code>bb-scheduler</code></td><td>Queues actions, and hands each to a worker whose platform matches.</td></tr><tr><td><code>cibb-worker</code></td><td><code>bb-worker</code></td><td>Fetches an action's inputs into a build directory, and uploads its outputs.</td></tr><tr><td><code>cibb-runner</code></td><td>Debian, with <code>bb_runner</code></td><td>Runs each action's command. <code>bb-runner-installer</code> puts <code>bb_runner</code> in it.</td></tr></tbody></table></div>
 <p>The images are pinned: <code>bb-storage</code> at <code>20261204T144057Z-12a331c</code>, and the others at <code>20261206T130404Z-b8de922</code>. The jsonnet configs are in <code>buildbarn/config</code>. The CAS, the action cache and the build directory are kept in memory, so a restart empties the cache.</p>
 <p>To start Buildbarn and check it with Bazel alone:</p>
-<pre><code class="language-sh">buildbarn/buildbarn.sh up
-cd project &amp;&amp; bazel test --config=buildbarn //...</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">buildbarn/buildbarn.sh<span class="w"> </span>up
+<span class="nb">cd</span><span class="w"> </span>project<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>bazel<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--config<span class="o">=</span>buildbarn<span class="w"> </span>//...</code></pre></div>
 <p>You should see the actions run remotely, and both tests pass:</p>
-<pre><code class="language-text">INFO: 15 processes: 11 internal, 6 remote.
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">INFO: 15 processes: 11 internal, 6 remote.
 //:greeting_test                                                         PASSED in 0.0s
 //:release_test                                                          PASSED in 0.0s
-Executed 2 out of 2 tests: 2 tests pass.</code></pre>
+Executed 2 out of 2 tests: 2 tests pass.</code></pre></div>
 <p>The <code>internal</code> processes are Bazel's own bookkeeping, such as writing a test's runner script, and run on your machine. Run it again with a new output base (<code>bazel --output_base=/tmp/fresh test --config=buildbarn //...</code>), so that Bazel's local action cache is empty. Every remote action is now a cache hit:</p>
-<pre><code class="language-text">INFO: 15 processes: 6 remote cache hit, 11 internal.
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">INFO: 15 processes: 6 remote cache hit, 11 internal.
 //:greeting_test                                                (cached) PASSED in 0.0s
 //:release_test                                                 (cached) PASSED in 0.0s
-Executed 0 out of 2 tests: 2 tests pass.</code></pre>
+Executed 0 out of 2 tests: 2 tests pass.</code></pre></div>
 <p><code>buildbarn/buildbarn.sh down</code> removes the pod and its containers, and empties its directory in <code>/dev/shm</code>. <code>buildbarn/buildbarn.sh logs</code> prints the end of each part's log.</p>
 <h2 id="run-it-approve-it">Run it, approve it <a class="anchor" href="#run-it-approve-it">#</a></h2>
 <h3 id="1-start-the-run">1. Start the run <a class="anchor" href="#1-start-the-run">#</a></h3>
 <p>To build <code>main</code> of a repository and deploy it to staging, start the run:</p>
-<pre><code class="language-sh">ID=$(superflowctl start ci-buildbarn --input repo=https://git.example.com/shop/api.git --input ref=main \
-       --input env=staging --quiet)
-superflowctl events &quot;$ID&quot; --follow &amp;                  # watch the steps go by</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh"><span class="nv">ID</span><span class="o">=</span><span class="k">$(</span>superflowctl<span class="w"> </span>start<span class="w"> </span>ci-buildbarn<span class="w"> </span>--input<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>https://git.example.com/shop/api.git<span class="w"> </span>--input<span class="w"> </span><span class="nv">ref</span><span class="o">=</span>main<span class="w"> </span><span class="se">\</span>
+<span class="w">       </span>--input<span class="w"> </span><span class="nv">env</span><span class="o">=</span>staging<span class="w"> </span>--quiet<span class="k">)</span>
+superflowctl<span class="w"> </span>events<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$ID</span><span class="s2">&quot;</span><span class="w"> </span>--follow<span class="w"> </span><span class="p">&amp;</span><span class="w">                  </span>#<span class="w"> </span>watch<span class="w"> </span>the<span class="w"> </span>steps<span class="w"> </span>go<span class="w"> </span>by</code></pre></div>
 <p>The events show each step's progress. Bazel's lines arrive at most every 2 seconds, then the counts, then the gate waits (the placement events are left out here):</p>
-<pre><code class="language-text">  16 17:35:04.079  activity_progress    build  checked out fe5e45cc4c81
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">  16 17:35:04.079  activity_progress    build  checked out fe5e45cc4c81
   17 17:35:04.079  activity_progress    build  bazel build //... on grpc://127.0.0.1:8980
   18 17:35:04.079  activity_progress    build  Starting local Bazel server (9.3.2) and connecting to it...
   24 17:35:16.796  activity_progress    build  INFO: Analyzed 4 targets (80 packages loaded, 850 targets configured).
   25 17:35:16.796  activity_progress    build  13 processes: 11 internal, 2 remote.
   37 17:35:20.369  activity_progress    test  INFO: Analyzed 4 targets (80 packages loaded, 850 targets configured).
   38 17:35:20.369  activity_progress    test  3 processes: 12 action cache hit, 1 internal, 4 remote.
-  47 17:35:21.448  activity_progress    approve  waiting for approval: main@fe5e45cc4c81 to staging</code></pre>
+  47 17:35:21.448  activity_progress    approve  waiting for approval: main@fe5e45cc4c81 to staging</code></pre></div>
 <p><code>test</code> ran on the same worker as <code>build</code>, with the same output base. So Bazel's local action cache had the build's actions (<code>12 action cache hit</code>), and only the two tests and their helpers ran on Buildbarn.</p>
 <h3 id="2-approve-the-deploy">2. Approve the deploy <a class="anchor" href="#2-approve-the-deploy">#</a></h3>
 <p>The gate waits for a signal named <code>approve</code>, sent to the run:</p>
-<pre><code class="language-sh">curl -s -X POST -H &quot;Authorization: Bearer $SUPERFLOWD_API_KEY&quot; -H &#x27;content-type: application/json&#x27; \
-  -d &#x27;{&quot;class&quot;: &quot;signal&quot;, &quot;name&quot;: &quot;approve&quot;, &quot;body&quot;: {&quot;by&quot;: &quot;ada@example.com&quot;}, &quot;key&quot;: &quot;approve-1&quot;}&#x27; \
-  http://127.0.0.1:7700/executions/$ID/messages</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>-H<span class="w"> </span><span class="s2">&quot;Authorization: Bearer </span><span class="nv">$SUPERFLOWD_API_KEY</span><span class="s2">&quot;</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">&#39;content-type: application/json&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">&#39;{&quot;class&quot;: &quot;signal&quot;, &quot;name&quot;: &quot;approve&quot;, &quot;body&quot;: {&quot;by&quot;: &quot;ada@example.com&quot;}, &quot;key&quot;: &quot;approve-1&quot;}&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>http://127.0.0.1:7700/executions/<span class="nv">$ID</span>/messages</code></pre></div>
 <p>The gate returns <code>approvedBy</code>, and <code>deploy</code> starts. Last, <code>report</code> echoes what was deployed. Its result, from <code>superflowctl events &quot;$ID&quot; --json</code>, is:</p>
-<pre><code class="language-json">{&quot;artifact&quot;: &quot;sha256:06153a46616ab1ca0f7acb647b5ef5c30519605edce576513dad97518f3d5b6d/88&quot;, &quot;build&quot;: &quot;13 processes: 11 internal, 2 remote.&quot;, &quot;by&quot;: &quot;ada@example.com&quot;, &quot;message&quot;: &quot;deployed release.txt of fe5e45cc4c81 to staging&quot;, &quot;node&quot;: &quot;node-17810&quot;, &quot;tests&quot;: &quot;Executed 2 out of 2 tests: 2 tests pass.&quot;}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">json</span></div><pre><code class="language-json"><span class="p">{</span><span class="nt">&quot;artifact&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sha256:06153a46616ab1ca0f7acb647b5ef5c30519605edce576513dad97518f3d5b6d/88&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;build&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;13 processes: 11 internal, 2 remote.&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;by&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ada@example.com&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;message&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;deployed release.txt of fe5e45cc4c81 to staging&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;node&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;node-17810&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;tests&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Executed 2 out of 2 tests: 2 tests pass.&quot;</span><span class="p">}</span></code></pre></div>
 <h3 id="3-or-reject-it">3. Or reject it <a class="anchor" href="#3-or-reject-it">#</a></h3>
 <p>To reject the deploy, cancel the run:</p>
-<pre><code class="language-sh">superflowctl cancel &quot;$ID&quot;</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">superflowctl<span class="w"> </span>cancel<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$ID</span><span class="s2">&quot;</span></code></pre></div>
 <p>The gate sees the cancel at its next check, and the run ends cancelled. <code>deploy</code> never runs. A cancel during <code>build</code> or <code>test</code> stops Bazel.</p>
 <h3 id="4-run-it-again">4. Run it again <a class="anchor" href="#4-run-it-again">#</a></h3>
 <p>A second run of the same commit gets every remote action from Buildbarn's action cache, on a new output base. Its <code>build</code> result:</p>
-<pre><code class="language-json">{&quot;artifact&quot;: &quot;sha256:06153a46616ab1ca0f7acb647b5ef5c30519605edce576513dad97518f3d5b6d/88&quot;, &quot;artifactName&quot;: &quot;release.txt&quot;, &quot;command&quot;: &quot;build&quot;, &quot;commit&quot;: &quot;fe5e45cc4c81abe76a4750bc255dd29d77aacf37&quot;, &quot;counts&quot;: {&quot;internal&quot;: 11, &quot;remoteCacheHit&quot;: 2, &quot;total&quot;: 13}, &quot;node&quot;: &quot;node-17810&quot;, &quot;processes&quot;: &quot;13 processes: 2 remote cache hit, 11 internal.&quot;, &quot;summary&quot;: &quot;&quot;, &quot;tests&quot;: []}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">json</span></div><pre><code class="language-json"><span class="p">{</span><span class="nt">&quot;artifact&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sha256:06153a46616ab1ca0f7acb647b5ef5c30519605edce576513dad97518f3d5b6d/88&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;artifactName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;release.txt&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;build&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;commit&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;fe5e45cc4c81abe76a4750bc255dd29d77aacf37&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;counts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;internal&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">11</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;remoteCacheHit&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;total&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">13</span><span class="p">},</span><span class="w"> </span><span class="nt">&quot;node&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;node-17810&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;processes&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;13 processes: 2 remote cache hit, 11 internal.&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;summary&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;tests&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[]}</span></code></pre></div>
 <p>Its <code>test</code> step reports <code>3 processes: 12 action cache hit, 4 remote cache hit, 1 internal.</code> and <code>Executed 0 out of 2 tests: 2 tests pass.</code>: the tests' results came from the cache too. The artifact's digest is the same, because the same commit built the same bytes.</p>
 <h2 id="what-happens-when-things-fail">What happens when things fail <a class="anchor" href="#what-happens-when-things-fail">#</a></h2>
 <ul><li><strong>Buildbarn is down.</strong> Bazel can't reach the frontend and exits with code 34. The attempt fails with the end of Bazel's output, such as <code>Failed to query remote execution capabilities: recvAddress(..) failed: Connection reset by peer</code>. The step is tried twice more, then the run fails. Bring Buildbarn back and run <code>superflowctl retry</code>: completed steps keep their results.</li><li><strong>A retry after a failure.</strong> The retried step runs Bazel again, and the actions that completed before come from the action cache. Only what failed, or never ran, runs again.</li><li><strong>A test fails.</strong> Bazel exits with code 3, and the attempt fails with the end of its output, which names the test. The run fails after three attempts, and nothing is deployed.</li><li><strong>A server crashes mid-build.</strong> The worker keeps running Bazel. The server that takes the run over adopts the task, and takes its result when it finishes. Nothing is built twice (<a href="../concepts.html#when-a-worker-or-a-server-dies">When a worker or a server dies</a>).</li><li><strong>The worker dies mid-build.</strong> <code>build</code> is idempotent, so it is tried again when its task lease expires. The new attempt fetches the commit again, and gets the actions that had completed from the cache.</li><li><strong>The deploy's worker dies mid-deploy.</strong> <code>deploy</code> is <code>none</code>, so its outcome is recorded as unknown and the run fails. Check the target, then retry.</li><li><strong>Nobody approves.</strong> Each attempt of the gate waits up to 2 h and is tried again. The run's 4 h deadline ends the second attempt, and the run fails as "deadline passed".</li></ul>

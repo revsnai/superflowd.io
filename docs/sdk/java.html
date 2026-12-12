@@ -19,86 +19,86 @@
 <p>The SDK's jars are also in <code>sdk/java/</code>.</p>
 <h3 id="start-from-the-starter-project">Start from the starter project <a class="anchor" href="#start-from-the-starter-project">#</a></h3>
 <p><code>examples/starter/java</code> is a worker to copy and make yours: one step (<code>com.acme.billing.quote</code>), its tests, a workflow to try it, a Gradle build and a <code>Containerfile</code>. It compiles against the superflowd you run, whose <code>lib/</code> holds the SDK. Gradle finds it at <code>/usr/lib/superflowd/lib</code>, or where <code>-PsuperflowdLib=...</code> or <code>SUPERFLOWD_LIB</code> says. To copy it, test it, run it, and build its image:</p>
-<pre><code class="language-sh">cp -r /usr/share/superflowd/examples/starter/java ~/billing &amp;&amp; cd ~/billing
-gradle test                                   # its tests, with StepTest
-gradle run --args=&#x27;--server https://127.0.0.1:7443 --cert certs/billing-1.crt --key certs/billing-1.key --ca certs/ca.crt&#x27;
-gradle installDist &amp;&amp; podman build -t billing-worker .</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">cp<span class="w"> </span>-r<span class="w"> </span>/usr/share/superflowd/examples/starter/java<span class="w"> </span>~/billing<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>~/billing
+gradle<span class="w"> </span><span class="nb">test</span><span class="w">                                   </span><span class="c1"># its tests, with StepTest</span>
+gradle<span class="w"> </span>run<span class="w"> </span>--args<span class="o">=</span><span class="s1">&#39;--server https://127.0.0.1:7443 --cert certs/billing-1.crt --key certs/billing-1.key --ca certs/ca.crt&#39;</span>
+gradle<span class="w"> </span>installDist<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>podman<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>billing-worker<span class="w"> </span>.</code></pre></div>
 <p>Its <code>README.md</code> has the server's side: registering the worker, its certificate, and the workflow.</p>
 <h2 id="the-smallest-worker">The smallest worker <a class="anchor" href="#the-smallest-worker">#</a></h2>
 <p>The hello worker, with <code>Worker</code> (<code>examples/hello/java-worker/src/main/java/com/example/hello/Hello.java</code>):</p>
-<pre><code class="language-java">package com.example.hello;
+<div class="code"><div class="code-head"><span class="lang">java</span></div><pre><code class="language-java"><span class="kn">package</span><span class="w"> </span><span class="nn">com.example.hello</span><span class="p">;</span>
 
-import com.example.superflowd.sdk.Check;
-import com.example.superflowd.sdk.StepContext;
-import com.example.superflowd.sdk.Worker;
+<span class="kn">import</span><span class="w"> </span><span class="nn">com.example.superflowd.sdk.Check</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">com.example.superflowd.sdk.StepContext</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">com.example.superflowd.sdk.Worker</span><span class="p">;</span>
 
-import java.util.Arrays;
-import java.util.List;
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.Arrays</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.List</span><span class="p">;</span>
 
-/**
- * The hello worker written with {@link Worker}: the same two steps as every other form, com.example.hello.greet and
- * .split, in one file, with no annotation and no services file.
- *
- *   javac --release 26 -cp &#x27;/usr/lib/superflowd/lib/*&#x27; -d build $(find src -name &#x27;*.java&#x27;)
- *   jar --create --file hello-worker.jar --main-class com.example.hello.Hello -C build .
- *   superflowd worker --jar hello-worker.jar --poll https://127.0.0.1:7443 --cert ... --key ... --ca ...
- *
- * or as a process of its own, with the settings in SUPERFLOWD_WORKER_* or as flags:
- *
- *   java -cp &quot;hello-worker.jar:/usr/lib/superflowd/lib/*&quot; com.example.hello.Hello --server https://127.0.0.1:7443 ...
- */
-public final class Hello {
+<span class="cm">/**</span>
+<span class="cm"> * The hello worker written with {@link Worker}: the same two steps as every other form, com.example.hello.greet and</span>
+<span class="cm"> * .split, in one file, with no annotation and no services file.</span>
+<span class="cm"> *</span>
+<span class="cm"> *   javac --release 26 -cp &#39;/usr/lib/superflowd/lib/*&#39; -d build $(find src -name &#39;*.java&#39;)</span>
+<span class="cm"> *   jar --create --file hello-worker.jar --main-class com.example.hello.Hello -C build .</span>
+<span class="cm"> *   superflowd worker --jar hello-worker.jar --poll https://127.0.0.1:7443 --cert ... --key ... --ca ...</span>
+<span class="cm"> *</span>
+<span class="cm"> * or as a process of its own, with the settings in SUPERFLOWD_WORKER_* or as flags:</span>
+<span class="cm"> *</span>
+<span class="cm"> *   java -cp &quot;hello-worker.jar:/usr/lib/superflowd/lib/*&quot; com.example.hello.Hello --server https://127.0.0.1:7443 ...</span>
+<span class="cm"> */</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Hello</span><span class="w"> </span><span class="p">{</span>
 
-    /** The rules on an input are code, said in your own words: a broken one fails the step as a wrong input. */
-    public record GreetIn(String name) {
-        public GreetIn {
-            Check.maxLength(name, 100, &quot;name is at most 100 characters&quot;);
-        }
-    }
+<span class="w">    </span><span class="cm">/** The rules on an input are code, said in your own words: a broken one fails the step as a wrong input. */</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">record</span> <span class="nc">GreetIn</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">name</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">public</span><span class="w"> </span><span class="n">GreetIn</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">Check</span><span class="p">.</span><span class="na">maxLength</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;name is at most 100 characters&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
 
-    public record Greeting(String greeting, String by) {
-    }
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">record</span> <span class="nc">Greeting</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">greeting</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">by</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">}</span>
 
-    public record SplitIn(String text) {
-        public SplitIn {
-            Check.maxLength(text, 1000, &quot;text is at most 1000 characters&quot;);
-        }
-    }
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">record</span> <span class="nc">SplitIn</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">text</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">public</span><span class="w"> </span><span class="n">SplitIn</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">Check</span><span class="p">.</span><span class="na">maxLength</span><span class="p">(</span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="mi">1000</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;text is at most 1000 characters&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
 
-    public record Names(List&lt;String&gt; items) {
-    }
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">record</span> <span class="nc">Names</span><span class="p">(</span><span class="n">List</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">items</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">}</span>
 
-    static Greeting greet(GreetIn in, StepContext step) {
-        step.progress(&quot;greeting &quot; + in.name());
-        return new Greeting(&quot;Hello, &quot; + in.name() + &quot;!&quot;, &quot;java&quot;);
-    }
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="n">Greeting</span><span class="w"> </span><span class="nf">greet</span><span class="p">(</span><span class="n">GreetIn</span><span class="w"> </span><span class="n">in</span><span class="p">,</span><span class="w"> </span><span class="n">StepContext</span><span class="w"> </span><span class="n">step</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">step</span><span class="p">.</span><span class="na">progress</span><span class="p">(</span><span class="s">&quot;greeting &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">name</span><span class="p">());</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Greeting</span><span class="p">(</span><span class="s">&quot;Hello, &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">name</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot;!&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;java&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
 
-    static Names split(SplitIn in) {
-        return new Names(Arrays.stream(in.text().split(&quot;,&quot;)).map(String::strip).filter(s -&gt; !s.isEmpty()).toList());
-    }
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="n">Names</span><span class="w"> </span><span class="nf">split</span><span class="p">(</span><span class="n">SplitIn</span><span class="w"> </span><span class="n">in</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Names</span><span class="p">(</span><span class="n">Arrays</span><span class="p">.</span><span class="na">stream</span><span class="p">(</span><span class="n">in</span><span class="p">.</span><span class="na">text</span><span class="p">().</span><span class="na">split</span><span class="p">(</span><span class="s">&quot;,&quot;</span><span class="p">)).</span><span class="na">map</span><span class="p">(</span><span class="n">String</span><span class="p">::</span><span class="n">strip</span><span class="p">).</span><span class="na">filter</span><span class="p">(</span><span class="n">s</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="o">!</span><span class="n">s</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">()).</span><span class="na">toList</span><span class="p">());</span>
+<span class="w">    </span><span class="p">}</span>
 
-    /** The worker: what {@code superflowd worker --jar} runs, found through the jar&#x27;s Main-Class. */
-    public static Worker worker() {
-        return Worker.of(&quot;com.example.hello&quot;)
-                .step(&quot;greet&quot;, &quot;Says hello to someone&quot;, Hello::greet)
-                .step(&quot;split&quot;, &quot;Splits a comma-separated list of names&quot;, Hello::split);
-    }
+<span class="w">    </span><span class="cm">/** The worker: what {@code superflowd worker --jar} runs, found through the jar&#39;s Main-Class. */</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="n">Worker</span><span class="w"> </span><span class="nf">worker</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">Worker</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">&quot;com.example.hello&quot;</span><span class="p">)</span>
+<span class="w">                </span><span class="p">.</span><span class="na">step</span><span class="p">(</span><span class="s">&quot;greet&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;Says hello to someone&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">Hello</span><span class="p">::</span><span class="n">greet</span><span class="p">)</span>
+<span class="w">                </span><span class="p">.</span><span class="na">step</span><span class="p">(</span><span class="s">&quot;split&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;Splits a comma-separated list of names&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">Hello</span><span class="p">::</span><span class="n">split</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
 
-    public static void main(String[] args) {
-        worker().run(args);
-    }
-}
-</code></pre>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">worker</span><span class="p">().</span><span class="na">run</span><span class="p">(</span><span class="n">args</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
 <p>To build it against the server's own jars, with the class as the jar's <code>Main-Class</code>, give the worker a certificate, and run it polling:</p>
-<pre><code class="language-sh">javac --release 26 -cp &#x27;/usr/lib/superflowd/lib/*&#x27; -d build $(find src/main/java -name &#x27;*.java&#x27;)
-jar --create --file hello-worker.jar --main-class com.example.hello.Hello -C build .
-sudo superflowd worker-cert issue --worker hello-1 --pool default --out ./certs     # hello-1.key, hello-1.crt, ca.crt
-superflowd worker --jar hello-worker.jar --poll https://127.0.0.1:7443 \
-  --cert certs/hello-1.crt --key certs/hello-1.key --ca certs/ca.crt --slots cpu=4</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">javac<span class="w"> </span>--release<span class="w"> </span><span class="m">26</span><span class="w"> </span>-cp<span class="w"> </span><span class="s1">&#39;/usr/lib/superflowd/lib/*&#39;</span><span class="w"> </span>-d<span class="w"> </span>build<span class="w"> </span><span class="k">$(</span>find<span class="w"> </span>src/main/java<span class="w"> </span>-name<span class="w"> </span><span class="s1">&#39;*.java&#39;</span><span class="k">)</span>
+jar<span class="w"> </span>--create<span class="w"> </span>--file<span class="w"> </span>hello-worker.jar<span class="w"> </span>--main-class<span class="w"> </span>com.example.hello.Hello<span class="w"> </span>-C<span class="w"> </span>build<span class="w"> </span>.
+sudo<span class="w"> </span>superflowd<span class="w"> </span>worker-cert<span class="w"> </span>issue<span class="w"> </span>--worker<span class="w"> </span>hello-1<span class="w"> </span>--pool<span class="w"> </span>default<span class="w"> </span>--out<span class="w"> </span>./certs<span class="w">     </span><span class="c1"># hello-1.key, hello-1.crt, ca.crt</span>
+superflowd<span class="w"> </span>worker<span class="w"> </span>--jar<span class="w"> </span>hello-worker.jar<span class="w"> </span>--poll<span class="w"> </span>https://127.0.0.1:7443<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--cert<span class="w"> </span>certs/hello-1.crt<span class="w"> </span>--key<span class="w"> </span>certs/hello-1.key<span class="w"> </span>--ca<span class="w"> </span>certs/ca.crt<span class="w"> </span>--slots<span class="w"> </span><span class="nv">cpu</span><span class="o">=</span><span class="m">4</span></code></pre></div>
 <p><code>superflowd worker --jar</code> finds the worker through the <code>Main-Class</code>'s <code>public static Worker worker()</code>.</p>
 <p>The class's own <code>main</code> runs the same worker as a process of its own. Its settings are flags, or the variables <code>SUPERFLOWD_WORKER_SERVER</code>, <code>_CERT</code>, <code>_KEY</code>, <code>_CA</code>, <code>_SLOTS</code>, <code>_MEMORY_MB</code>, <code>_WAIT</code> and <code>_GRACE</code> (<a href="#configuration">Configuration</a>):</p>
-<pre><code class="language-sh">java -cp &quot;hello-worker.jar:/usr/lib/superflowd/lib/*&quot; com.example.hello.Hello \
-  --server https://127.0.0.1:7443 --cert certs/hello-1.crt --key certs/hello-1.key --ca certs/ca.crt</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">java<span class="w"> </span>-cp<span class="w"> </span><span class="s2">&quot;hello-worker.jar:/usr/lib/superflowd/lib/*&quot;</span><span class="w"> </span>com.example.hello.Hello<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--server<span class="w"> </span>https://127.0.0.1:7443<span class="w"> </span>--cert<span class="w"> </span>certs/hello-1.crt<span class="w"> </span>--key<span class="w"> </span>certs/hello-1.key<span class="w"> </span>--ca<span class="w"> </span>certs/ca.crt</code></pre></div>
 <p>It polls until it is stopped (<a href="#running-and-stopping">Running and stopping</a>). A setting that is missing or wrong ends it with status 2, saying which.</p>
 <p>The worker id (<code>hello-1</code>) must be in the server's registry (<code>queue.registry</code>, or <code>superflowd worker register</code>; see <a href="../configuration.html#the-registry">Configuration</a>).</p>
 <h2 id="inputs-and-outputs">Inputs and outputs <a class="anchor" href="#inputs-and-outputs">#</a></h2>
@@ -138,17 +138,17 @@ superflowd worker --jar hello-worker.jar --poll https://127.0.0.1:7443 \
 <p>A step that a polling worker runs (<code>superflowd worker --jar ... --poll</code>) reaches its run's messages on <code>ctx</code> (<a href="../control-plane.html">Control plane</a>): what a parent run and its child runs say to each other, and what a step reports of its use.</p>
 <div class="table"><table><thead><tr><th>Call</th><th>What</th></tr></thead><tbody><tr><td><code>ctx.inbox(Duration wait)</code></td><td>the messages that arrived since the last call, oldest first. With none waiting, a long poll of up to <code>wait</code>. Empty when nothing came, or as soon as the run is cancelled</td></tr><tr><td><code>ctx.send(Send)</code></td><td><code>Send.signal(to, name, body)</code>, <code>Send.update(child, name, body)</code>, <code>Send.query(child, name, body)</code>, <code>Send.request(name, body)</code> or <code>Send.answer(query, body)</code>; <code>to</code> is a child's run id or <code>Send.PARENT</code>. <code>.key(k)</code> gives the idempotency key and <code>.replyBy(d)</code> says when an answer is due. Returns <code>Sent(seq, outcome, generation, reason)</code>; <code>refused()</code> means the server did not take it, and <code>reason()</code> says why</td></tr><tr><td><code>ctx.observed(generation)</code></td><td>reports that the step has acted on its run's spec up to <code>generation</code>: the updates it covers are answered <code>done</code></td></tr><tr><td><code>ctx.children()</code></td><td>this run's children's ids (none until one has started)</td></tr><tr><td><code>ctx.usage(inputTokens, outputTokens)</code>, <code>ctx.usage(inputTokens, outputTokens, cost, calls)</code></td><td>reports what the step just used, such as one model call. The amounts are added to the task's totals and the totals are sent, so a report sent twice counts once. Returns <code>Used</code>; <code>over()</code> means a budget above the run was passed and that run was cancelled</td></tr></tbody></table></div>
 <p>A message is a sealed <code>Message</code> (<code>Update</code>, <code>Query</code>, <code>Signal</code>, <code>Request</code>, <code>Answer</code>, <code>Exit</code>), so a step switches over it:</p>
-<pre><code class="language-java">for (Message m : ctx.inbox(Duration.ofSeconds(5))) {
-    switch (m) {
-        case Message.Update u -&gt; {                    // already checked against the child&#x27;s protocol
-            apply(u.name(), u.fields());
-            ctx.observed(u.generation());             // now the update is answered &quot;done&quot;
-        }
-        case Message.Query q when q.name().equals(&quot;status&quot;) -&gt; ctx.send(Send.answer(q, status()));
-        case Message.Exit x -&gt; ended = x.status();    // a child run ended
-        default -&gt; { }
-    }
-}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">java</span></div><pre><code class="language-java"><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">Message</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="na">inbox</span><span class="p">(</span><span class="n">Duration</span><span class="p">.</span><span class="na">ofSeconds</span><span class="p">(</span><span class="mi">5</span><span class="p">)))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">m</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="n">Message</span><span class="p">.</span><span class="na">Update</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span><span class="w">                    </span><span class="c1">// already checked against the child&#39;s protocol</span>
+<span class="w">            </span><span class="n">apply</span><span class="p">(</span><span class="n">u</span><span class="p">.</span><span class="na">name</span><span class="p">(),</span><span class="w"> </span><span class="n">u</span><span class="p">.</span><span class="na">fields</span><span class="p">());</span>
+<span class="w">            </span><span class="n">ctx</span><span class="p">.</span><span class="na">observed</span><span class="p">(</span><span class="n">u</span><span class="p">.</span><span class="na">generation</span><span class="p">());</span><span class="w">             </span><span class="c1">// now the update is answered &quot;done&quot;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="n">Message</span><span class="p">.</span><span class="na">Query</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="n">when</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">name</span><span class="p">().</span><span class="na">equals</span><span class="p">(</span><span class="s">&quot;status&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="na">send</span><span class="p">(</span><span class="n">Send</span><span class="p">.</span><span class="na">answer</span><span class="p">(</span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="n">status</span><span class="p">()));</span>
+<span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="n">Message</span><span class="p">.</span><span class="na">Exit</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">ended</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="na">status</span><span class="p">();</span><span class="w">    </span><span class="c1">// a child run ended</span>
+<span class="w">        </span><span class="k">default</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre></div>
 <ul><li><code>body()</code> is the JSON as it came, <code>fields()</code> the body as a map, and <code>body(Telemetry.class)</code> reads it into a record.</li><li>With <code>Worker</code>, the same calls are on the step's <code>StepContext</code>. With <code>IActivity</code>, they are on <code>ActivityContext.current()</code>.</li><li>In serve mode there are no messages: the calls throw <code>ContextError</code>.</li><li>To test a step alone, give it a channel of your own (a <code>RunChannel</code>): <code>StepTest.of(worker).channel(fake)</code>, or <code>ScopedValue.where(RunChannel.CURRENT, fake).call(...)</code> around an annotated step's handler.</li></ul>
 <p><code>examples/messages/java</code> has five steps that use these calls: a gate that waits for a signal, a training job and its monitor, an agent and its coordinator. <code>scripts/test-messages.sh java</code> runs them on a real server.</p>
 <h2 id="serve-mode">Serve mode <a class="anchor" href="#serve-mode">#</a></h2>
@@ -156,153 +156,153 @@ superflowd worker --jar hello-worker.jar --poll https://127.0.0.1:7443 \
 <p>In serve mode, <code>superflowd worker</code> runs each step on a virtual thread. One process serves any number of steps at once.</p>
 <h2 id="testing-steptest">Testing: StepTest <a class="anchor" href="#testing-steptest">#</a></h2>
 <p><code>StepTest</code> runs a step as a polling worker does. This test checks that a retry charges once, and that a decline is final:</p>
-<pre><code class="language-java">class BillingTest {
-    final FakePsp psp = new FakePsp();
-    final StepTest test = StepTest.of(Worker.of(&quot;com.acme.billing&quot;).step(&quot;charge&quot;, new Billing(psp)::charge));
+<div class="code"><div class="code-head"><span class="lang">java</span></div><pre><code class="language-java"><span class="kd">class</span> <span class="nc">BillingTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">FakePsp</span><span class="w"> </span><span class="n">psp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">FakePsp</span><span class="p">();</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">StepTest</span><span class="w"> </span><span class="n">test</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">StepTest</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">Worker</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">&quot;com.acme.billing&quot;</span><span class="p">).</span><span class="na">step</span><span class="p">(</span><span class="s">&quot;charge&quot;</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Billing</span><span class="p">(</span><span class="n">psp</span><span class="p">)::</span><span class="n">charge</span><span class="p">));</span>
 
-    @Test
-    void aRetryChargesOnce() {
-        psp.loseTheNextAnswer();
-        Outcome first = test.run(&quot;charge&quot;, new ChargeIn(&quot;o-1&quot;, 4990, &quot;tok_visa&quot;));
-        Outcome second = test.retry(first);                       // the same run, item and key; attempt 2
-        assertThat(second).isInstanceOf(Outcome.Completed.class);
-        assertThat(psp.charges()).hasSize(1);
-    }
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">aRetryChargesOnce</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">psp</span><span class="p">.</span><span class="na">loseTheNextAnswer</span><span class="p">();</span>
+<span class="w">        </span><span class="n">Outcome</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">test</span><span class="p">.</span><span class="na">run</span><span class="p">(</span><span class="s">&quot;charge&quot;</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ChargeIn</span><span class="p">(</span><span class="s">&quot;o-1&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">4990</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;tok_visa&quot;</span><span class="p">));</span>
+<span class="w">        </span><span class="n">Outcome</span><span class="w"> </span><span class="n">second</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">test</span><span class="p">.</span><span class="na">retry</span><span class="p">(</span><span class="n">first</span><span class="p">);</span><span class="w">                       </span><span class="c1">// the same run, item and key; attempt 2</span>
+<span class="w">        </span><span class="n">assertThat</span><span class="p">(</span><span class="n">second</span><span class="p">).</span><span class="na">isInstanceOf</span><span class="p">(</span><span class="n">Outcome</span><span class="p">.</span><span class="na">Completed</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
+<span class="w">        </span><span class="n">assertThat</span><span class="p">(</span><span class="n">psp</span><span class="p">.</span><span class="na">charges</span><span class="p">()).</span><span class="na">hasSize</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
 
-    @Test
-    void aDeclineIsFinal() {
-        assertThat(test.run(&quot;charge&quot;, new ChargeIn(&quot;o-2&quot;, 4990, &quot;tok_declined&quot;)))
-                .isInstanceOfSatisfying(Outcome.Failed.class, f -&gt; assertThat(f.retried()).isFalse());
-    }
-}</code></pre>
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">aDeclineIsFinal</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">assertThat</span><span class="p">(</span><span class="n">test</span><span class="p">.</span><span class="na">run</span><span class="p">(</span><span class="s">&quot;charge&quot;</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ChargeIn</span><span class="p">(</span><span class="s">&quot;o-2&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">4990</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;tok_declined&quot;</span><span class="p">)))</span>
+<span class="w">                </span><span class="p">.</span><span class="na">isInstanceOfSatisfying</span><span class="p">(</span><span class="n">Outcome</span><span class="p">.</span><span class="na">Failed</span><span class="p">.</span><span class="na">class</span><span class="p">,</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">assertThat</span><span class="p">(</span><span class="n">f</span><span class="p">.</span><span class="na">retried</span><span class="p">()).</span><span class="na">isFalse</span><span class="p">());</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre></div>
 <ul><li><strong>What it runs:</strong> the input is checked against its schema and the record's rules, the JSON goes both ways, and a failure has the kind the server would get.</li><li><strong>The calls:</strong><ul><li><code>run(step, input)</code>: the first attempt in a new run;</li><li><code>retry(outcome)</code>: the next attempt;</li><li><code>forEach(step, inputs)</code>: one call for each item;</li><li><code>cancelled(step, input)</code>: a run that was cancelled from the start.</li></ul></li></ul>
 <p>A <code>Map</code> as the input sends what a record's own constructor would refuse.</p>
 <ul><li><strong>The outcome:</strong> <code>Outcome</code> is <code>Completed</code> (<code>result()</code>, <code>result(Type.class)</code>) or <code>Failed</code> (<code>kind()</code>, <code>message()</code>, <code>retried()</code>). Both have <code>key()</code>, <code>attempt()</code>, <code>item()</code> and <code>progress()</code>.</li><li><strong>Messages:</strong> <code>channel(fake)</code> gives the steps a run's messages of your own (a <code>RunChannel</code>).</li></ul>
 <h2 id="resumable-steps-comexamplesuperflowdsdkresume">Resumable steps: com.example.superflowd.sdk.resume <a class="anchor" href="#resumable-steps-comexamplesuperflowdsdkresume">#</a></h2>
 <p>A step that works through a long input in batches keeps its acknowledged offset in a ledger. It carries on from that offset on whichever worker takes the step up (<a href="../resumable-steps.html">Resumable steps</a>). The ledger is in PostgreSQL, best in the output's own database, so that each batch commits with its acknowledgement.</p>
-<pre><code class="language-java">Copied copy(CopyIn in, StepContext step) throws Exception {
-    try (Attempt a = Attempt.begin(db, step.key(), () -&gt; Begin.of(&quot;file:&quot; + in.path(), version(in.path()), Map.of(), 0),
-            Attempt.Options.of(step, Output.UPSERT))) {                    // write(c, b) upserts by the record&#x27;s id
-        if (a.done()) {
-            return Json.convert(a.result(), Copied.class);                 // an earlier claim finished it
-        }
-        a.expect(version(in.path()), in.path());                          // the same source, or a final failure
-        for (Batch b = read(in.path(), a.entry().floor()); b != null; b = read(in.path(), b.to())) {
-            a.commit(&quot;&quot;, b.from(), b.to(), null, Map.of(&quot;written&quot;, (long) b.size()), c -&gt; write(c, b));
-        }
-        Copied done = new Copied(a.entry().count(&quot;written&quot;));
-        a.finish(Json.map(done));
-        return done;
-    }
-}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">java</span></div><pre><code class="language-java"><span class="n">Copied</span><span class="w"> </span><span class="nf">copy</span><span class="p">(</span><span class="n">CopyIn</span><span class="w"> </span><span class="n">in</span><span class="p">,</span><span class="w"> </span><span class="n">StepContext</span><span class="w"> </span><span class="n">step</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="n">Attempt</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Attempt</span><span class="p">.</span><span class="na">begin</span><span class="p">(</span><span class="n">db</span><span class="p">,</span><span class="w"> </span><span class="n">step</span><span class="p">.</span><span class="na">key</span><span class="p">(),</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Begin</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">&quot;file:&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">path</span><span class="p">(),</span><span class="w"> </span><span class="n">version</span><span class="p">(</span><span class="n">in</span><span class="p">.</span><span class="na">path</span><span class="p">()),</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">(),</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span>
+<span class="w">            </span><span class="n">Attempt</span><span class="p">.</span><span class="na">Options</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">step</span><span class="p">,</span><span class="w"> </span><span class="n">Output</span><span class="p">.</span><span class="na">UPSERT</span><span class="p">)))</span><span class="w"> </span><span class="p">{</span><span class="w">                    </span><span class="c1">// write(c, b) upserts by the record&#39;s id</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="na">done</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">Json</span><span class="p">.</span><span class="na">convert</span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="na">result</span><span class="p">(),</span><span class="w"> </span><span class="n">Copied</span><span class="p">.</span><span class="na">class</span><span class="p">);</span><span class="w">                 </span><span class="c1">// an earlier claim finished it</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">a</span><span class="p">.</span><span class="na">expect</span><span class="p">(</span><span class="n">version</span><span class="p">(</span><span class="n">in</span><span class="p">.</span><span class="na">path</span><span class="p">()),</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">path</span><span class="p">());</span><span class="w">                          </span><span class="c1">// the same source, or a final failure</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">Batch</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">read</span><span class="p">(</span><span class="n">in</span><span class="p">.</span><span class="na">path</span><span class="p">(),</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">entry</span><span class="p">().</span><span class="na">floor</span><span class="p">());</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">read</span><span class="p">(</span><span class="n">in</span><span class="p">.</span><span class="na">path</span><span class="p">(),</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="na">to</span><span class="p">()))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">commit</span><span class="p">(</span><span class="s">&quot;&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="na">from</span><span class="p">(),</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="na">to</span><span class="p">(),</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">&quot;written&quot;</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="p">)</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="na">size</span><span class="p">()),</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">write</span><span class="p">(</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">));</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">Copied</span><span class="w"> </span><span class="n">done</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Copied</span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="na">entry</span><span class="p">().</span><span class="na">count</span><span class="p">(</span><span class="s">&quot;written&quot;</span><span class="p">));</span>
+<span class="w">        </span><span class="n">a</span><span class="p">.</span><span class="na">finish</span><span class="p">(</span><span class="n">Json</span><span class="p">.</span><span class="na">map</span><span class="p">(</span><span class="n">done</span><span class="p">));</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre></div>
 <div class="table"><table><thead><tr><th>Class</th><th>What</th></tr></thead><tbody><tr><td><code>Ledger</code></td><td>the table <code>resume_ledger</code>, one record per key: the bounds, the acknowledged offset of each partition and the ranges finished beyond it, a cursor, counts, the owner token, the claims, and the result once done. <code>Ledger.migrate(c)</code> makes it, as the role that owns the schema</td></tr><tr><td><code>Attempt</code></td><td>one claim: <code>begin</code> opens the record (the first claim makes it from a <code>Begin</code>) and claims it; <code>commit</code> writes a batch's output and its acknowledgement; <code>finish</code> marks it done with the result; <code>close</code> lets its lock go</td></tr><tr><td><code>Attempt.Options</code></td><td><code>Options.of(step, output)</code> (with the step's key and its lease's fencing token, <code>step.fencing()</code>), then <code>withHold</code>, <code>withRetryFor</code>, <code>withSink</code>, <code>withHooks</code>, <code>withFencing</code></td></tr><tr><td><code>Output</code></td><td>what the step's output is, which it must state: <code>UPSERT</code> (writing a batch again leaves the same rows; a sink of its own allowed) or <code>APPEND</code> (every write adds; only in the ledger's database, where each batch lands exactly once; a sink of its own, and a batch that repeats part of what was acknowledged, refused)</td></tr><tr><td><code>Connections</code></td><td>where the ledger is: <code>Connections.postgres(url, user, passwordFile, application, statementTimeout)</code></td></tr><tr><td><code>Acks</code>, <code>Begin</code>, <code>Entry</code></td><td>the acknowledgements of a partition (with the cursors of the ranges waiting above its offset), what a first claim fixes, a record as read</td></tr><tr><td><code>Stale</code></td><td>thrown at the acknowledgement of a claim that a later one took over: its batch is rolled back, and it stops</td></tr><tr><td><code>Hooks</code></td><td>where a test makes a claim die: before a commit, after one, or between a separate sink's output and its acknowledgement</td></tr></tbody></table></div>
 <p>What a claim does for the step:</p>
 <ul><li><strong>Exactly once, or at least once.</strong> With the output in the ledger's database, a batch and its acknowledgement are one transaction, and each batch lands once, an upsert or an append. A batch whose commit went through but whose answer was lost is written again by the retry, found acknowledged, and rolled back. With a sink of its own (<code>withSink</code>), the output commits first and the acknowledgement after, so only an <code>UPSERT</code> may have one. Before each batch goes there, the ledger is read, so a batch acknowledged already, or any batch of a claim taken over, is not written.</li><li><strong>Takeovers.</strong> A claim of the same run takes the record over at once, unless its lease is older than the owner's (a lower fencing token, <code>step.fencing()</code>). A worker that ran on after superflowd gave its task to another is refused. A claim of another run waits while the owner's session holds the record's lock, or while the owner acknowledged something within <code>retryFor</code> (a failover frees the lock while the owner connects again). In any case it waits at most <code>hold</code>.</li><li><strong>The cursor goes with the offset.</strong> A range acknowledged with a cursor (a page token, a hash of what was read) keeps it while it waits above the acknowledged offset. When the offset jumps to its end, the cursor is that range's.</li><li><strong>One owner.</strong> Each claim writes a fresh owner token, and an acknowledgement is accepted only from the owner. A claim of the same run takes the record over at once: superflowd ended the earlier one's lease.</li><li><strong>Another run waits.</strong> A key shared between runs (one per source, say) is claimed by one run at a time. The owner's session holds the record's advisory lock. A claim from another run waits until the work is done (it gets the result), or the owner's session is gone, or the owner has acknowledged nothing for <code>hold</code> (10 minutes). Then it takes over.</li><li><strong>Failures that pass are tried again inside the claim.</strong> A lost connection, a failover, a deadlock or a timeout is retried for <code>retryFor</code> (2 minutes). The claim connects again, checks it still owns the record, and writes the batch again. No attempt is used, since superflowd's attempts come 0.5 s and 1 s apart.</li><li><strong>Limits.</strong><ul><li><strong>In flight:</strong> at most 4,096 finished ranges may wait beyond an acknowledged offset.</li><li><strong>Connections:</strong> each claim holds one connection for as long as it runs, since its lock lives in that session. Connect to PostgreSQL itself, or through a pooler only in session mode.</li><li><strong>Cleanup:</strong> <code>Ledger.purge(age)</code> deletes records done longer ago than <code>age</code>.</li></ul></li></ul>
 <p>The example built on it, with its tests and a run killed in the middle: <a href="../examples/resumable-files.html">A resumable file import</a>.</p>
 <h2 id="annotations-step-activity-and-ctx">Annotations: Step, @Activity and Ctx <a class="anchor" href="#annotations-step-activity-and-ctx">#</a></h2>
 <p>The hello worker written with the SDK's annotations (<code>examples/hello/java/src/main/java/com/example/hello/HelloSteps.java</code>), as the tests run it:</p>
-<pre><code class="language-java">package com.example.hello;
+<div class="code"><div class="code-head"><span class="lang">java</span></div><pre><code class="language-java"><span class="kn">package</span><span class="w"> </span><span class="nn">com.example.hello</span><span class="p">;</span>
 
-import com.example.platform.sdk.Activity;
-import com.example.platform.sdk.Ctx;
-import com.example.platform.sdk.Field;
-import com.example.platform.sdk.SdkHandlerSet;
-import com.example.platform.sdk.Step;
+<span class="kn">import</span><span class="w"> </span><span class="nn">com.example.platform.sdk.Activity</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">com.example.platform.sdk.Ctx</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">com.example.platform.sdk.Field</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">com.example.platform.sdk.SdkHandlerSet</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">com.example.platform.sdk.Step</span><span class="p">;</span>
 
-import java.util.Arrays;
-import java.util.List;
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.Arrays</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.List</span><span class="p">;</span>
 
-/**
- * The hello worker in Java: the same two steps as the Python one, com.example.hello.greet and .split, written with the
- * Java SDK and served by the server distribution&#x27;s own step host:
- *
- *   javac -cp &#x27;/usr/lib/superflowd/lib/*&#x27; -d build $(find src -name &#x27;*.java&#x27;) &amp;&amp; cp -r src/main/resources/* build/
- *   jar cf hello-steps.jar -C build .
- *   superflowd worker --jar hello-steps.jar --listen 127.0.0.1:7701
- */
-public final class HelloSteps extends SdkHandlerSet {
+<span class="cm">/**</span>
+<span class="cm"> * The hello worker in Java: the same two steps as the Python one, com.example.hello.greet and .split, written with the</span>
+<span class="cm"> * Java SDK and served by the server distribution&#39;s own step host:</span>
+<span class="cm"> *</span>
+<span class="cm"> *   javac -cp &#39;/usr/lib/superflowd/lib/*&#39; -d build $(find src -name &#39;*.java&#39;) &amp;&amp; cp -r src/main/resources/* build/</span>
+<span class="cm"> *   jar cf hello-steps.jar -C build .</span>
+<span class="cm"> *   superflowd worker --jar hello-steps.jar --listen 127.0.0.1:7701</span>
+<span class="cm"> */</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kd">class</span> <span class="nc">HelloSteps</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">SdkHandlerSet</span><span class="w"> </span><span class="p">{</span>
 
-    @Override
-    protected String namespace() {
-        return &quot;com.example.hello&quot;;
-    }
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="kd">protected</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">namespace</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">&quot;com.example.hello&quot;</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
 
-    @Override
-    protected List&lt;Step&lt;?, ?&gt;&gt; steps() {
-        return List.of(new Greet(), new Split());
-    }
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="kd">protected</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Step</span><span class="o">&lt;?</span><span class="p">,</span><span class="w"> </span><span class="o">?&gt;&gt;</span><span class="w"> </span><span class="n">steps</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">Greet</span><span class="p">(),</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Split</span><span class="p">());</span>
+<span class="w">    </span><span class="p">}</span>
 
-    @Activity(name = &quot;greet&quot;, description = &quot;Says hello to someone&quot;)
-    public static final class Greet implements Step&lt;Greet.In, Greet.Out&gt; {
-        public record In(@Field(maxLength = 100, description = &quot;who to greet&quot;) String name) {
-        }
+<span class="w">    </span><span class="nd">@Activity</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;greet&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;Says hello to someone&quot;</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Greet</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">Step</span><span class="o">&lt;</span><span class="n">Greet</span><span class="p">.</span><span class="na">In</span><span class="p">,</span><span class="w"> </span><span class="n">Greet</span><span class="p">.</span><span class="na">Out</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">public</span><span class="w"> </span><span class="kd">record</span> <span class="nc">In</span><span class="p">(</span><span class="nd">@Field</span><span class="p">(</span><span class="n">maxLength</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="n">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;who to greet&quot;</span><span class="p">)</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">name</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="p">}</span>
 
-        public record Out(String greeting, String by) {
-        }
+<span class="w">        </span><span class="kd">public</span><span class="w"> </span><span class="kd">record</span> <span class="nc">Out</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">greeting</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">by</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="p">}</span>
 
-        @Override
-        public Out run(In in, Ctx ctx) {
-            ctx.progress(&quot;greeting &quot; + in.name());
-            return new Out(&quot;Hello, &quot; + in.name() + &quot;!&quot;, &quot;java&quot;);
-        }
-    }
+<span class="w">        </span><span class="nd">@Override</span>
+<span class="w">        </span><span class="kd">public</span><span class="w"> </span><span class="n">Out</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">In</span><span class="w"> </span><span class="n">in</span><span class="p">,</span><span class="w"> </span><span class="n">Ctx</span><span class="w"> </span><span class="n">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">ctx</span><span class="p">.</span><span class="na">progress</span><span class="p">(</span><span class="s">&quot;greeting &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">name</span><span class="p">());</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Out</span><span class="p">(</span><span class="s">&quot;Hello, &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">name</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot;!&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;java&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
 
-    @Activity(name = &quot;split&quot;, description = &quot;Splits a comma-separated list of names&quot;)
-    public static final class Split implements Step&lt;Split.In, Split.Out&gt; {
-        public record In(@Field(maxLength = 1000) String text) {
-        }
+<span class="w">    </span><span class="nd">@Activity</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;split&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;Splits a comma-separated list of names&quot;</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Split</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">Step</span><span class="o">&lt;</span><span class="n">Split</span><span class="p">.</span><span class="na">In</span><span class="p">,</span><span class="w"> </span><span class="n">Split</span><span class="p">.</span><span class="na">Out</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">public</span><span class="w"> </span><span class="kd">record</span> <span class="nc">In</span><span class="p">(</span><span class="nd">@Field</span><span class="p">(</span><span class="n">maxLength</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1000</span><span class="p">)</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">text</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="p">}</span>
 
-        public record Out(List&lt;String&gt; items) {
-        }
+<span class="w">        </span><span class="kd">public</span><span class="w"> </span><span class="kd">record</span> <span class="nc">Out</span><span class="p">(</span><span class="n">List</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">items</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="p">}</span>
 
-        @Override
-        public Out run(In in, Ctx ctx) {
-            return new Out(Arrays.stream(in.text().split(&quot;,&quot;)).map(String::strip).filter(s -&gt; !s.isEmpty()).toList());
-        }
-    }
-}
-</code></pre>
+<span class="w">        </span><span class="nd">@Override</span>
+<span class="w">        </span><span class="kd">public</span><span class="w"> </span><span class="n">Out</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">In</span><span class="w"> </span><span class="n">in</span><span class="p">,</span><span class="w"> </span><span class="n">Ctx</span><span class="w"> </span><span class="n">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Out</span><span class="p">(</span><span class="n">Arrays</span><span class="p">.</span><span class="na">stream</span><span class="p">(</span><span class="n">in</span><span class="p">.</span><span class="na">text</span><span class="p">().</span><span class="na">split</span><span class="p">(</span><span class="s">&quot;,&quot;</span><span class="p">)).</span><span class="na">map</span><span class="p">(</span><span class="n">String</span><span class="p">::</span><span class="n">strip</span><span class="p">).</span><span class="na">filter</span><span class="p">(</span><span class="n">s</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="o">!</span><span class="n">s</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">()).</span><span class="na">toList</span><span class="p">());</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
 <p>It is registered for Java's <code>ServiceLoader</code> in <code>src/main/resources/META-INF/services/com.example.platform.runtime.HandlerSet</code>:</p>
-<pre><code class="language-text">com.example.hello.HelloSteps</code></pre>
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">com.example.hello.HelloSteps</code></pre></div>
 <p>To build it against the server's own jars, give the worker a certificate, and run it polling:</p>
-<pre><code class="language-sh">javac --release 26 -cp &#x27;/usr/lib/superflowd/lib/*&#x27; -d build $(find src/main/java -name &#x27;*.java&#x27;)
-cp -r src/main/resources/. build/
-jar cf hello-steps.jar -C build .
-sudo superflowd worker-cert issue --worker hello-1 --pool default --out ./certs     # hello-1.key, hello-1.crt, ca.crt
-superflowd worker --jar hello-steps.jar --poll https://127.0.0.1:7443 \
-  --cert certs/hello-1.crt --key certs/hello-1.key --ca certs/ca.crt --slots cpu=4 --memory-mb 4096</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">javac<span class="w"> </span>--release<span class="w"> </span><span class="m">26</span><span class="w"> </span>-cp<span class="w"> </span><span class="s1">&#39;/usr/lib/superflowd/lib/*&#39;</span><span class="w"> </span>-d<span class="w"> </span>build<span class="w"> </span><span class="k">$(</span>find<span class="w"> </span>src/main/java<span class="w"> </span>-name<span class="w"> </span><span class="s1">&#39;*.java&#39;</span><span class="k">)</span>
+cp<span class="w"> </span>-r<span class="w"> </span>src/main/resources/.<span class="w"> </span>build/
+jar<span class="w"> </span>cf<span class="w"> </span>hello-steps.jar<span class="w"> </span>-C<span class="w"> </span>build<span class="w"> </span>.
+sudo<span class="w"> </span>superflowd<span class="w"> </span>worker-cert<span class="w"> </span>issue<span class="w"> </span>--worker<span class="w"> </span>hello-1<span class="w"> </span>--pool<span class="w"> </span>default<span class="w"> </span>--out<span class="w"> </span>./certs<span class="w">     </span><span class="c1"># hello-1.key, hello-1.crt, ca.crt</span>
+superflowd<span class="w"> </span>worker<span class="w"> </span>--jar<span class="w"> </span>hello-steps.jar<span class="w"> </span>--poll<span class="w"> </span>https://127.0.0.1:7443<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--cert<span class="w"> </span>certs/hello-1.crt<span class="w"> </span>--key<span class="w"> </span>certs/hello-1.key<span class="w"> </span>--ca<span class="w"> </span>certs/ca.crt<span class="w"> </span>--slots<span class="w"> </span><span class="nv">cpu</span><span class="o">=</span><span class="m">4</span><span class="w"> </span>--memory-mb<span class="w"> </span><span class="m">4096</span></code></pre></div>
 <p>A prebuilt <code>hello-steps.jar</code> is in <code>examples/hello/java/</code>.</p>
 <p>How the steps are written:</p>
 <ul><li>One <code>SdkHandlerSet</code> per worker: its <code>namespace()</code> and its <code>steps()</code>. <code>superflowd worker</code> refuses a jar with none or several.</li><li>A step is <code>@Activity(name = &quot;charge&quot;) class Charge implements Step&lt;In, Out&gt;</code>, with records for <code>In</code> and <code>Out</code>. <code>@Field(maxLength = ..., description = ..., pattern = ...)</code> on record components becomes the input schema.</li><li><code>ctx.progress(...)</code> and <code>ctx.execution()</code> work as in every SDK. Throw to fail the attempt, and it is retried.</li><li><code>throw new StepFailed(&quot;permanent&quot;, ...)</code> fails the step at once, for a failure another attempt would only repeat (a declined card). <code>StepFailed(&quot;input&quot;, ...)</code> does the same for a wrong input.</li><li><code>ctx.key()</code> is the step's idempotency key: the same for every attempt, and different for each <code>forEach</code> item. <code>ctx.attempt()</code> counts the attempts from 1, and <code>ctx.item()</code> is the <code>forEach</code> item, from 0.</li><li><code>ctx.http()</code> and the other context calls are checked against the step's <code>@Needs</code>. In <code>superflowd worker</code> they run directly, with no delegation and no gateway.</li></ul>
 <h2 id="without-annotations-iactivity">Without annotations: IActivity <a class="anchor" href="#without-annotations-iactivity">#</a></h2>
 <p><code>IActivity</code> is the older way to write Java steps without annotations, in the same package as <code>Worker</code> (<code>com.example.superflowd.sdk</code>). A <code>Worker</code> does the same with less: no class for each step, and no services file. Here a step is a plain interface with one method:</p>
-<pre><code class="language-java">public interface IActivity&lt;IN, OUT&gt; {
-    OUT execute(IN in) throws Exception;
-}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">java</span></div><pre><code class="language-java"><span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">IActivity</span><span class="o">&lt;</span><span class="n">IN</span><span class="p">,</span><span class="w"> </span><span class="n">OUT</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">OUT</span><span class="w"> </span><span class="nf">execute</span><span class="p">(</span><span class="n">IN</span><span class="w"> </span><span class="n">in</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="p">;</span>
+<span class="p">}</span></code></pre></div>
 <p>A worker is a class that names its steps in its constructor:</p>
-<pre><code class="language-java">public final class StoreActivities extends Activities {
-    public StoreActivities() {
-        super(&quot;com.example.store&quot;);                                   // the namespace
-        activity(&quot;cart&quot;, new Cart()).description(&quot;Reads the order&#x27;s items and prices them&quot;);
-        activity(&quot;quote&quot;, QuoteIn.class, QuoteOut.class, StoreActivities::quote);   // a lambda or a method says its types
-    }
+<div class="code"><div class="code-head"><span class="lang">java</span></div><pre><code class="language-java"><span class="kd">public</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kd">class</span> <span class="nc">StoreActivities</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">Activities</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">StoreActivities</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">super</span><span class="p">(</span><span class="s">&quot;com.example.store&quot;</span><span class="p">);</span><span class="w">                                   </span><span class="c1">// the namespace</span>
+<span class="w">        </span><span class="n">activity</span><span class="p">(</span><span class="s">&quot;cart&quot;</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Cart</span><span class="p">()).</span><span class="na">description</span><span class="p">(</span><span class="s">&quot;Reads the order&#39;s items and prices them&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="n">activity</span><span class="p">(</span><span class="s">&quot;quote&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">QuoteIn</span><span class="p">.</span><span class="na">class</span><span class="p">,</span><span class="w"> </span><span class="n">QuoteOut</span><span class="p">.</span><span class="na">class</span><span class="p">,</span><span class="w"> </span><span class="n">StoreActivities</span><span class="p">::</span><span class="n">quote</span><span class="p">);</span><span class="w">   </span><span class="c1">// a lambda or a method says its types</span>
+<span class="w">    </span><span class="p">}</span>
 
-    public static final class Cart implements IActivity&lt;Cart.In, Cart.Out&gt; {
-        public record In(String order, String items) {
-            public In {                                               // the rules on the input, as code
-                if (!items.matches(&quot;[a-z]+:[0-9]{1,3}(,[a-z]+:[0-9]{1,3})*&quot;)) {
-                    throw new IllegalArgumentException(&quot;items is what was bought, as mug:2,tee:1, not &quot; + items);
-                }
-            }
-        }
-        public record Out(String order, List&lt;Line&gt; lines, long subtotalMinor) { }
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Cart</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">IActivity</span><span class="o">&lt;</span><span class="n">Cart</span><span class="p">.</span><span class="na">In</span><span class="p">,</span><span class="w"> </span><span class="n">Cart</span><span class="p">.</span><span class="na">Out</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">public</span><span class="w"> </span><span class="kd">record</span> <span class="nc">In</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">order</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">items</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">public</span><span class="w"> </span><span class="n">In</span><span class="w"> </span><span class="p">{</span><span class="w">                                               </span><span class="c1">// the rules on the input, as code</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">items</span><span class="p">.</span><span class="na">matches</span><span class="p">(</span><span class="s">&quot;[a-z]+:[0-9]{1,3}(,[a-z]+:[0-9]{1,3})*&quot;</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalArgumentException</span><span class="p">(</span><span class="s">&quot;items is what was bought, as mug:2,tee:1, not &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">items</span><span class="p">);</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">public</span><span class="w"> </span><span class="kd">record</span> <span class="nc">Out</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">order</span><span class="p">,</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Line</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lines</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">subtotalMinor</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">}</span>
 
-        public Out execute(In in) {
-            ActivityContext.current().progress(&quot;pricing &quot; + in.order());
-            ...
-        }
-    }
-}</code></pre>
+<span class="w">        </span><span class="kd">public</span><span class="w"> </span><span class="n">Out</span><span class="w"> </span><span class="nf">execute</span><span class="p">(</span><span class="n">In</span><span class="w"> </span><span class="n">in</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">ActivityContext</span><span class="p">.</span><span class="na">current</span><span class="p">().</span><span class="na">progress</span><span class="p">(</span><span class="s">&quot;pricing &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">order</span><span class="p">());</span>
+<span class="w">            </span><span class="p">...</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre></div>
 <div class="table"><table><thead><tr><th>With annotations</th><th>With none</th></tr></thead><tbody><tr><td><code>@Activity(name = &quot;cart&quot;, description = &quot;...&quot;)</code></td><td><code>activity(&quot;cart&quot;, new Cart()).description(&quot;...&quot;)</code> in the worker's constructor</td></tr><tr><td><code>Step&lt;In, Out&gt;</code>, <code>run(In in, Ctx ctx)</code></td><td><code>IActivity&lt;In, Out&gt;</code>, <code>execute(In in)</code></td></tr><tr><td><code>@Field(maxLength, pattern, minimum)</code></td><td>code in the input record's constructor: an <code>IllegalArgumentException</code> there refuses the input, with its message</td></tr><tr><td><code>ctx</code>, a parameter</td><td><code>ActivityContext.current()</code>: <code>execution()</code>, <code>activity()</code>, <code>key()</code>, <code>key(purpose)</code>, <code>attempt()</code>, <code>item()</code>, <code>workflow()</code>, <code>tenant()</code>, <code>requestedBy()</code>, <code>progress(...)</code>, <code>cancelled()</code>, <code>checkCancelled()</code></td></tr><tr><td><code>throw new StepFailed(&quot;input&quot;, ...)</code></td><td><code>throw new InvalidInput(...)</code></td></tr><tr><td><code>throw new StepFailed(&quot;permanent&quot;, ...)</code></td><td><code>throw new PermanentFailure(...)</code></td></tr><tr><td><code>extends SdkHandlerSet</code></td><td><code>extends Activities</code>, registered in the same <code>META-INF/services/com.example.platform.runtime.HandlerSet</code></td></tr></tbody></table></div>
 <ul><li><strong>The same worker to the server:</strong> the same step types and description. The input's shape (every field present, of its type) is checked before <code>execute</code> is called. <code>superflowd worker --jar</code> runs either kind, and a jar holds one.</li><li><strong><code>ActivityContext.current()</code></strong> is bound for the length of one <code>execute</code>, on the thread that runs it (a <code>ScopedValue</code>). Outside it there is none.</li><li><strong>The key:</strong> <code>key()</code> is <code>&lt;run&gt;/&lt;step&gt;</code> for every attempt. Under <code>forEach</code>, each item after the first adds its number: <code>&lt;run&gt;/&lt;step&gt;/1</code>, <code>&lt;run&gt;/&lt;step&gt;/2</code>, and so on. <code>key(&quot;refund&quot;)</code> adds a purpose, for a step that makes more than one call. A worker in serve mode isn't told the item, so under <code>forEach</code> it puts <code>{{index}}</code> into the step's config and keys with that.</li><li><strong>Final failures:</strong> <code>InvalidInput</code> and <code>PermanentFailure</code> (both a <code>StepFailure</code>) fail the step at once. Anything else thrown fails the attempt, and the step is run again.</li><li><strong>Given up:</strong> the description carries each input's fields and types but not its rules, which are code. And there is no <code>@Needs</code>.</li><li><strong>Where it is:</strong> <code>superflowd-sdk-&lt;version&gt;.jar</code>, with <code>Worker</code>, under the MIT licence. A step compiles against <code>lib/*</code> as above.</li></ul>
 <h2 id="a-whole-example">A whole example <a class="anchor" href="#a-whole-example">#</a></h2>

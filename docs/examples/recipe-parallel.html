@@ -10,30 +10,89 @@
 <p>The recipe uses only <a href="../glossary.html#runs-and-steps">built-in steps</a>, so it needs no worker.</p>
 <h2 id="the-workflow">The workflow <a class="anchor" href="#the-workflow">#</a></h2>
 <p>This is <code>examples/recipes/workflows/recipe-parallel.json</code>:</p>
-<pre><code class="language-json">{
-  &quot;id&quot;: &quot;recipe-parallel&quot;,
-  &quot;description&quot;: &quot;A diamond: one step, two steps side by side, then one step that waits for both&quot;,
-  &quot;defaults&quot;: { &quot;order&quot;: &quot;A-1001&quot; },
-  &quot;activities&quot;: [
-    { &quot;id&quot;: &quot;receive&quot;, &quot;type&quot;: &quot;builtin.echo&quot;, &quot;config&quot;: { &quot;order&quot;: &quot;{{input.order}}&quot; } },
-    { &quot;id&quot;: &quot;pack&quot;,    &quot;type&quot;: &quot;builtin.sleep&quot;, &quot;dependsOn&quot;: [&quot;receive&quot;], &quot;config&quot;: { &quot;seconds&quot;: 2 } },
-    { &quot;id&quot;: &quot;invoice&quot;, &quot;type&quot;: &quot;builtin.sleep&quot;, &quot;dependsOn&quot;: [&quot;receive&quot;], &quot;config&quot;: { &quot;seconds&quot;: 2 } },
-    { &quot;id&quot;: &quot;ship&quot;,    &quot;type&quot;: &quot;builtin.echo&quot;,  &quot;dependsOn&quot;: [&quot;pack&quot;, &quot;invoice&quot;],
-      &quot;config&quot;: { &quot;order&quot;: &quot;{{input.order}}&quot;, &quot;packed&quot;: &quot;{{steps.pack.slept}}&quot;, &quot;invoiced&quot;: &quot;{{steps.invoice.slept}}&quot; } }
-  ]
-}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">json</span></div><pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;recipe-parallel&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;A diamond: one step, two steps side by side, then one step that waits for both&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;defaults&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;order&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;A-1001&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;activities&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;receive&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;builtin.echo&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;order&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.order}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;pack&quot;</span><span class="p">,</span><span class="w">    </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;builtin.sleep&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;receive&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;seconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;invoice&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;builtin.sleep&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;receive&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;seconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ship&quot;</span><span class="p">,</span><span class="w">    </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;builtin.echo&quot;</span><span class="p">,</span><span class="w">  </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;pack&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;invoice&quot;</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;order&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.order}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;packed&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.pack.slept}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;invoiced&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.invoice.slept}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span></code></pre></div>
 <p><code>pack</code> and <code>invoice</code> stand in for slow work: <code>builtin.sleep</code> waits for <code>seconds</code>, then returns <code>{&quot;slept&quot;: seconds}</code>.</p>
 <p>The server sorts the steps into <a href="../concepts.html#dag-levels">levels</a>:</p>
-<pre><code class="language-text">            ┌─ pack ────┐
- receive ───┤           ├─── ship          level 0: receive    level 1: pack, invoice    level 2: ship
-            └─ invoice ─┘</code></pre>
+<figure class="diagram"><div class="canvas"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 329.80 165.80" width="330" height="166" role="img" aria-label="Level 0: receive. Level 1: pack and invoice, in parallel. Level 2: ship, once both have completed." focusable="false">
+<g id="d1-graph0" transform="scale(1 1) rotate(0) translate(14.4 151.4)">
+<g id="d1-clust1">
+<path fill="transparent" stroke="#394157" stroke-dasharray="5,2" d="M20,-35C20,-35 89,-35 89,-35 95,-35 101,-41 101,-47 101,-47 101,-90 101,-90 101,-96 95,-102 89,-102 89,-102 20,-102 20,-102 14,-102 8,-96 8,-90 8,-90 8,-47 8,-47 8,-41 14,-35 20,-35" />
+<text text-anchor="middle" x="42.5" y="-88.4" font-family="DejaVu Sans Mono" font-size="12.00" fill="#9aa2b8">level 0</text>
+</g>
+<g id="d1-clust2">
+<path fill="transparent" stroke="#394157" stroke-dasharray="5,2" d="M127,-8C127,-8 196,-8 196,-8 202,-8 208,-14 208,-20 208,-20 208,-117 208,-117 208,-123 202,-129 196,-129 196,-129 127,-129 127,-129 121,-129 115,-123 115,-117 115,-117 115,-20 115,-20 115,-14 121,-8 127,-8" />
+<text text-anchor="middle" x="149.5" y="-115.4" font-family="DejaVu Sans Mono" font-size="12.00" fill="#9aa2b8">level 1</text>
+</g>
+<g id="d1-clust3">
+<path fill="transparent" stroke="#394157" stroke-dasharray="5,2" d="M234,-35C234,-35 281,-35 281,-35 287,-35 293,-41 293,-47 293,-47 293,-90 293,-90 293,-96 287,-102 281,-102 281,-102 234,-102 234,-102 228,-102 222,-96 222,-90 222,-90 222,-47 222,-47 222,-41 228,-35 234,-35" />
+<text text-anchor="middle" x="256.5" y="-88.4" font-family="DejaVu Sans Mono" font-size="12.00" fill="#9aa2b8">level 2</text>
+</g>
+
+<g id="d1-node1">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M83.33,-72.5C83.33,-72.5 25.67,-72.5 25.67,-72.5 20.83,-72.5 16,-67.67 16,-62.83 16,-62.83 16,-53.17 16,-53.17 16,-48.33 20.83,-43.5 25.67,-43.5 25.67,-43.5 83.33,-43.5 83.33,-43.5 88.17,-43.5 93,-48.33 93,-53.17 93,-53.17 93,-62.83 93,-62.83 93,-67.67 88.17,-72.5 83.33,-72.5" />
+<text text-anchor="middle" x="54.5" y="-54.6" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">receive</text>
+</g>
+
+<g id="d1-node2">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M179.33,-99.5C179.33,-99.5 143.67,-99.5 143.67,-99.5 138.83,-99.5 134,-94.67 134,-89.83 134,-89.83 134,-80.17 134,-80.17 134,-75.33 138.83,-70.5 143.67,-70.5 143.67,-70.5 179.33,-70.5 179.33,-70.5 184.17,-70.5 189,-75.33 189,-80.17 189,-80.17 189,-89.83 189,-89.83 189,-94.67 184.17,-99.5 179.33,-99.5" />
+<text text-anchor="middle" x="161.5" y="-81.6" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">pack</text>
+</g>
+
+<g id="d1-edge1">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M93.11,-67.67C104.12,-70.5 116.07,-73.58 126.82,-76.34" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="126.29,-78.73 133.68,-78.1 127.51,-73.99 126.29,-78.73" />
+</g>
+
+<g id="d1-node3">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M190.33,-45.5C190.33,-45.5 132.67,-45.5 132.67,-45.5 127.83,-45.5 123,-40.67 123,-35.83 123,-35.83 123,-26.17 123,-26.17 123,-21.33 127.83,-16.5 132.67,-16.5 132.67,-16.5 190.33,-16.5 190.33,-16.5 195.17,-16.5 200,-21.33 200,-26.17 200,-26.17 200,-35.83 200,-35.83 200,-40.67 195.17,-45.5 190.33,-45.5" />
+<text text-anchor="middle" x="161.5" y="-27.6" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">invoice</text>
+</g>
+
+<g id="d1-edge2">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M93.11,-48.33C100.5,-46.43 108.32,-44.42 115.91,-42.47" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="116.63,-44.81 122.8,-40.69 115.41,-40.07 116.63,-44.81" />
+</g>
+
+<g id="d1-node4">
+<path fill="#212a47" stroke="#8ea9ff" stroke-width="1.2" d="M275.33,-72.5C275.33,-72.5 239.67,-72.5 239.67,-72.5 234.83,-72.5 230,-67.67 230,-62.83 230,-62.83 230,-53.17 230,-53.17 230,-48.33 234.83,-43.5 239.67,-43.5 239.67,-43.5 275.33,-43.5 275.33,-43.5 280.17,-43.5 285,-48.33 285,-53.17 285,-53.17 285,-62.83 285,-62.83 285,-67.67 280.17,-72.5 275.33,-72.5" />
+<text text-anchor="middle" x="257.5" y="-54.6" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">ship</text>
+</g>
+
+<g id="d1-edge3">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M189.19,-77.34C199.7,-74.31 211.9,-70.81 223,-67.62" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="223.7,-69.97 229.75,-65.68 222.34,-65.26 223.7,-69.97" />
+</g>
+
+<g id="d1-edge4">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M200.19,-41.83C207.62,-43.96 215.38,-46.19 222.67,-48.28" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="222.38,-50.75 229.79,-50.33 223.73,-46.04 222.38,-50.75" />
+</g>
+</g>
+</svg></div><figcaption>Level 0: receive. Level 1: pack and invoice, in parallel. Level 2: ship, once both have completed.</figcaption><details class="diagram-source"><summary>Diagram source (Graphviz)</summary><pre><code>digraph parallel {
+  rankdir=LR; ranksep=0.6
+  subgraph cluster_0 { label=&quot;level 0&quot;; receive }
+  subgraph cluster_1 { label=&quot;level 1&quot;; pack; invoice }
+  subgraph cluster_2 { label=&quot;level 2&quot;; ship [color=&quot;@accent&quot;, fillcolor=&quot;@accentfill&quot;] }
+  receive -&gt; {pack invoice} -&gt; ship
+}</code></pre></details></figure>
 <p>A step with no <code>dependsOn</code> is in level 0. A step is in the level after its last dependency. A step starts as soon as every step it depends on has completed, so steps with nothing between them run at the same time, and a slow step holds up only the steps that depend on it.</p>
 <p><code>ship</code> reads the results of <code>pack</code> and <code>invoice</code> with <code>{{steps.pack.slept}}</code> and <code>{{steps.invoice.slept}}</code>. A step may read only the results of steps it depends on, and <code>superflowd check</code> refuses a file that breaks this rule. That is why <code>ship</code> reads the order from <code>{{input.order}}</code>, not from <code>receive</code>.</p>
 <h2 id="run-it">Run it <a class="anchor" href="#run-it">#</a></h2>
 <p>Start the run and follow it:</p>
-<pre><code class="language-sh">sudo superflowctl start recipe-parallel --wait</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">sudo<span class="w"> </span>superflowctl<span class="w"> </span>start<span class="w"> </span>recipe-parallel<span class="w"> </span>--wait</code></pre></div>
 <p>You should see this, with other ids and times:</p>
-<pre><code class="language-text">started recipe-parallel e37b45be-8c0b-44fb-afc6-6821780da24d
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">started recipe-parallel e37b45be-8c0b-44fb-afc6-6821780da24d
    0 18:37:07.570  execution_started    started recipe-parallel
    1 18:37:07.572  batch_started        batch 0
    2 18:37:07.573  activity_requested   receive  attempt 1
@@ -53,7 +112,7 @@
   18 18:37:09.599  activity_progress    ship  echo [order, packed, invoiced]
   19 18:37:09.600  activity_completed   ship  completed {&quot;invoiced&quot;:2,&quot;node&quot;:&quot;node-r&quot;,&quot;order&quot;:&quot;A-1001&quot;,&quot;packed&quot;:2}
   20 18:37:09.604  batch_completed      batch 2 completed
-  21 18:37:09.607  execution_completed  COMPLETED</code></pre>
+  21 18:37:09.607  execution_completed  COMPLETED</code></pre></div>
 <p>The events call a level a <em>batch</em>. <code>pack</code> and <code>invoice</code> both start at 18:37:07.58 and both end two seconds later, so the level takes 2 s, not 4 s. <code>ship</code> starts only after both have completed. A <code>number</code> stays a number in the result (<code>&quot;packed&quot;:2</code>), because each of those strings is exactly one template.</p>
 <p><code>sudo superflowctl workflow recipe-parallel</code> prints the levels without running anything.</p>
 <h2 id="try-this">Try this <a class="anchor" href="#try-this">#</a></h2>

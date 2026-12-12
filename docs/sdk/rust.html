@@ -11,79 +11,79 @@
 <p>New to workers? <a href="../workers.html">Add a worker</a> walks through one end to end, from its namespace to a run.</p>
 <h2 id="install">Install <a class="anchor" href="#install">#</a></h2>
 <p>The crate is not on crates.io. Use the crate file, <code>sdk/rust/platform-sdk-0.1.0.crate</code> (a gzip tarball of the source), or the source as a path dependency. To unpack the crate file into your project:</p>
-<pre><code class="language-sh">mkdir -p vendor &amp;&amp; tar -xzf platform-sdk-0.1.0.crate -C vendor          # gives vendor/platform-sdk-0.1.0</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">mkdir<span class="w"> </span>-p<span class="w"> </span>vendor<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>tar<span class="w"> </span>-xzf<span class="w"> </span>platform-sdk-0.1.0.crate<span class="w"> </span>-C<span class="w"> </span>vendor<span class="w">          </span>#<span class="w"> </span>gives<span class="w"> </span>vendor/platform-sdk-0.1.0</code></pre></div>
 <p>Then add it, with Serde, to <code>Cargo.toml</code>:</p>
-<pre><code class="language-toml">[dependencies]
-platform-sdk = { path = &quot;vendor/platform-sdk-0.1.0&quot; }
-serde = { version = &quot;1&quot;, features = [&quot;derive&quot;] }</code></pre>
+<div class="code"><div class="code-head"><span class="lang">toml</span></div><pre><code class="language-toml"><span class="k">[dependencies]</span>
+<span class="n">platform-sdk</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">&quot;vendor/platform-sdk-0.1.0&quot;</span><span class="w"> </span><span class="p">}</span>
+<span class="n">serde</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">&quot;1&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">features</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;derive&quot;</span><span class="p">]</span><span class="w"> </span><span class="p">}</span></code></pre></div>
 <h2 id="the-smallest-worker">The smallest worker <a class="anchor" href="#the-smallest-worker">#</a></h2>
 <p>The hello worker (<code>examples/hello/rust/src/main.rs</code>), as the tests run it:</p>
-<pre><code class="language-rust">//! The hello worker in Rust: com.example.hello.greet and com.example.hello.split.
-//!
-//!   SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=w1.crt SUPERFLOWD_WORKER_KEY=w1.key SUPERFLOWD_WORKER_CA=ca.crt cargo run --release
-//!                                       # poll mode (&quot;superflowd config env worker&quot;)
-//!   cargo run --release                 # serve mode: 127.0.0.1:7701 (HELLO_HOST, HELLO_PORT)
-//!   cargo run --release -- --describe   # what the server reads from GET /describe
-use platform_sdk::{App, Ctx, PollerConfig, Shutdown, StepError};
-use serde::{Deserialize, Serialize};
-use std::net::TcpListener;
+<div class="code"><div class="code-head"><span class="lang">rust</span></div><pre><code class="language-rust"><span class="sd">//! The hello worker in Rust: com.example.hello.greet and com.example.hello.split.</span>
+<span class="sd">//!</span>
+<span class="sd">//!   SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=w1.crt SUPERFLOWD_WORKER_KEY=w1.key SUPERFLOWD_WORKER_CA=ca.crt cargo run --release</span>
+<span class="sd">//!                                       # poll mode (&quot;superflowd config env worker&quot;)</span>
+<span class="sd">//!   cargo run --release                 # serve mode: 127.0.0.1:7701 (HELLO_HOST, HELLO_PORT)</span>
+<span class="sd">//!   cargo run --release -- --describe   # what the server reads from GET /describe</span>
+<span class="k">use</span><span class="w"> </span><span class="n">platform_sdk</span>::<span class="p">{</span><span class="n">App</span><span class="p">,</span><span class="w"> </span><span class="n">Ctx</span><span class="p">,</span><span class="w"> </span><span class="n">PollerConfig</span><span class="p">,</span><span class="w"> </span><span class="n">Shutdown</span><span class="p">,</span><span class="w"> </span><span class="n">StepError</span><span class="p">};</span>
+<span class="k">use</span><span class="w"> </span><span class="n">serde</span>::<span class="p">{</span><span class="n">Deserialize</span><span class="p">,</span><span class="w"> </span><span class="n">Serialize</span><span class="p">};</span>
+<span class="k">use</span><span class="w"> </span><span class="n">std</span>::<span class="n">net</span>::<span class="n">TcpListener</span><span class="p">;</span>
 
-#[derive(Deserialize)]
-struct GreetIn {
-    name: String,
-}
+<span class="cp">#[derive(Deserialize)]</span>
+<span class="k">struct</span> <span class="nc">GreetIn</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">name</span>: <span class="nb">String</span><span class="p">,</span>
+<span class="p">}</span>
 
-#[derive(Serialize)]
-struct GreetOut {
-    greeting: String,
-    by: &amp;&#x27;static str,
-}
+<span class="cp">#[derive(Serialize)]</span>
+<span class="k">struct</span> <span class="nc">GreetOut</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">greeting</span>: <span class="nb">String</span><span class="p">,</span>
+<span class="w">    </span><span class="n">by</span>: <span class="kp">&amp;</span><span class="o">&#39;</span><span class="nb">static</span> <span class="kt">str</span><span class="p">,</span>
+<span class="p">}</span>
 
-#[derive(Deserialize)]
-struct SplitIn {
-    text: String,
-}
+<span class="cp">#[derive(Deserialize)]</span>
+<span class="k">struct</span> <span class="nc">SplitIn</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">text</span>: <span class="nb">String</span><span class="p">,</span>
+<span class="p">}</span>
 
-#[derive(Serialize)]
-struct SplitOut {
-    items: Vec&lt;String&gt;,
-}
+<span class="cp">#[derive(Serialize)]</span>
+<span class="k">struct</span> <span class="nc">SplitOut</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">items</span>: <span class="nb">Vec</span><span class="o">&lt;</span><span class="nb">String</span><span class="o">&gt;</span><span class="p">,</span>
+<span class="p">}</span>
 
-fn main() {
-    let mut app = App::new(&quot;com.example.hello&quot;);
-    app.step(&quot;greet&quot;, &quot;Says hello to someone&quot;, |i: GreetIn, ctx: &amp;Ctx| -&gt; Result&lt;GreetOut, StepError&gt; {
-        ctx.progress(format!(&quot;greeting {}&quot;, i.name));
-        Ok(GreetOut { greeting: format!(&quot;Hello, {}!&quot;, i.name), by: &quot;rust&quot; })
-    });
-    app.step(&quot;split&quot;, &quot;Splits a comma-separated list of names&quot;, |i: SplitIn, _: &amp;Ctx| -&gt; Result&lt;SplitOut, StepError&gt; {
-        Ok(SplitOut { items: i.text.split(&#x27;,&#x27;).map(str::trim).filter(|s| !s.is_empty()).map(String::from).collect() })
-    });
-    if std::env::args().any(|a| a == &quot;--describe&quot;) {
-        return app.main();
-    }
-    if std::env::var(&quot;SUPERFLOWD_WORKER_SERVER&quot;).is_ok() {
-        let mut config = PollerConfig::from_env(&quot;SUPERFLOWD_WORKER_&quot;).unwrap_or_else(|e| {
-            eprintln!(&quot;hello worker (rust): {e}&quot;);
-            std::process::exit(2)
-        });
-        config.shutdown = Shutdown::on_signals(); // SIGTERM or Ctrl-C: give back what has not started
-        if let Err(e) = app.run_poller(config) {
-            eprintln!(&quot;hello worker (rust): {e}&quot;);
-            std::process::exit(1);
-        }
-        return;
-    }
-    let host = std::env::var(&quot;HELLO_HOST&quot;).unwrap_or_else(|_| &quot;127.0.0.1&quot;.into());
-    let port = std::env::var(&quot;HELLO_PORT&quot;).unwrap_or_else(|_| &quot;7701&quot;.into());
-    let listener = TcpListener::bind(format!(&quot;{host}:{port}&quot;)).expect(&quot;listen&quot;);
-    eprintln!(&quot;hello worker (rust) on {}&quot;, listener.local_addr().unwrap());
-    app.serve(listener);
-}
-</code></pre>
+<span class="k">fn</span> <span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">app</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">App</span>::<span class="n">new</span><span class="p">(</span><span class="s">&quot;com.example.hello&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="n">app</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="s">&quot;greet&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;Says hello to someone&quot;</span><span class="p">,</span><span class="w"> </span><span class="o">|</span><span class="n">i</span>: <span class="nc">GreetIn</span><span class="p">,</span><span class="w"> </span><span class="n">ctx</span>: <span class="kp">&amp;</span><span class="nc">Ctx</span><span class="o">|</span><span class="w"> </span>-&gt; <span class="nb">Result</span><span class="o">&lt;</span><span class="n">GreetOut</span><span class="p">,</span><span class="w"> </span><span class="n">StepError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">ctx</span><span class="p">.</span><span class="n">progress</span><span class="p">(</span><span class="fm">format!</span><span class="p">(</span><span class="s">&quot;greeting {}&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">.</span><span class="n">name</span><span class="p">));</span>
+<span class="w">        </span><span class="nb">Ok</span><span class="p">(</span><span class="n">GreetOut</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">greeting</span>: <span class="nc">format</span><span class="o">!</span><span class="p">(</span><span class="s">&quot;Hello, {}!&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">.</span><span class="n">name</span><span class="p">),</span><span class="w"> </span><span class="n">by</span>: <span class="s">&quot;rust&quot;</span><span class="w"> </span><span class="p">})</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">    </span><span class="n">app</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="s">&quot;split&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;Splits a comma-separated list of names&quot;</span><span class="p">,</span><span class="w"> </span><span class="o">|</span><span class="n">i</span>: <span class="nc">SplitIn</span><span class="p">,</span><span class="w"> </span><span class="n">_</span>: <span class="kp">&amp;</span><span class="nc">Ctx</span><span class="o">|</span><span class="w"> </span>-&gt; <span class="nb">Result</span><span class="o">&lt;</span><span class="n">SplitOut</span><span class="p">,</span><span class="w"> </span><span class="n">StepError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nb">Ok</span><span class="p">(</span><span class="n">SplitOut</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">items</span>: <span class="nc">i</span><span class="p">.</span><span class="n">text</span><span class="p">.</span><span class="n">split</span><span class="p">(</span><span class="sc">&#39;,&#39;</span><span class="p">).</span><span class="n">map</span><span class="p">(</span><span class="kt">str</span>::<span class="n">trim</span><span class="p">).</span><span class="n">filter</span><span class="p">(</span><span class="o">|</span><span class="n">s</span><span class="o">|</span><span class="w"> </span><span class="o">!</span><span class="n">s</span><span class="p">.</span><span class="n">is_empty</span><span class="p">()).</span><span class="n">map</span><span class="p">(</span><span class="nb">String</span>::<span class="n">from</span><span class="p">).</span><span class="n">collect</span><span class="p">()</span><span class="w"> </span><span class="p">})</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">std</span>::<span class="n">env</span>::<span class="n">args</span><span class="p">().</span><span class="n">any</span><span class="p">(</span><span class="o">|</span><span class="n">a</span><span class="o">|</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">&quot;--describe&quot;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">app</span><span class="p">.</span><span class="n">main</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">std</span>::<span class="n">env</span>::<span class="n">var</span><span class="p">(</span><span class="s">&quot;SUPERFLOWD_WORKER_SERVER&quot;</span><span class="p">).</span><span class="n">is_ok</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PollerConfig</span>::<span class="n">from_env</span><span class="p">(</span><span class="s">&quot;SUPERFLOWD_WORKER_&quot;</span><span class="p">).</span><span class="n">unwrap_or_else</span><span class="p">(</span><span class="o">|</span><span class="n">e</span><span class="o">|</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="fm">eprintln!</span><span class="p">(</span><span class="s">&quot;hello worker (rust): {e}&quot;</span><span class="p">);</span>
+<span class="w">            </span><span class="n">std</span>::<span class="n">process</span>::<span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="w">        </span><span class="p">});</span>
+<span class="w">        </span><span class="n">config</span><span class="p">.</span><span class="n">shutdown</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Shutdown</span>::<span class="n">on_signals</span><span class="p">();</span><span class="w"> </span><span class="c1">// SIGTERM or Ctrl-C: give back what has not started</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="kd">let</span><span class="w"> </span><span class="nb">Err</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">app</span><span class="p">.</span><span class="n">run_poller</span><span class="p">(</span><span class="n">config</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="fm">eprintln!</span><span class="p">(</span><span class="s">&quot;hello worker (rust): {e}&quot;</span><span class="p">);</span>
+<span class="w">            </span><span class="n">std</span>::<span class="n">process</span>::<span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">host</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span>::<span class="n">env</span>::<span class="n">var</span><span class="p">(</span><span class="s">&quot;HELLO_HOST&quot;</span><span class="p">).</span><span class="n">unwrap_or_else</span><span class="p">(</span><span class="o">|</span><span class="n">_</span><span class="o">|</span><span class="w"> </span><span class="s">&quot;127.0.0.1&quot;</span><span class="p">.</span><span class="n">into</span><span class="p">());</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span>::<span class="n">env</span>::<span class="n">var</span><span class="p">(</span><span class="s">&quot;HELLO_PORT&quot;</span><span class="p">).</span><span class="n">unwrap_or_else</span><span class="p">(</span><span class="o">|</span><span class="n">_</span><span class="o">|</span><span class="w"> </span><span class="s">&quot;7701&quot;</span><span class="p">.</span><span class="n">into</span><span class="p">());</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">listener</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TcpListener</span>::<span class="n">bind</span><span class="p">(</span><span class="fm">format!</span><span class="p">(</span><span class="s">&quot;{host}:{port}&quot;</span><span class="p">)).</span><span class="n">expect</span><span class="p">(</span><span class="s">&quot;listen&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="fm">eprintln!</span><span class="p">(</span><span class="s">&quot;hello worker (rust) on {}&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">listener</span><span class="p">.</span><span class="n">local_addr</span><span class="p">().</span><span class="n">unwrap</span><span class="p">());</span>
+<span class="w">    </span><span class="n">app</span><span class="p">.</span><span class="n">serve</span><span class="p">(</span><span class="n">listener</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
 <p>It runs in one of three ways:</p>
-<pre><code class="language-sh">SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=w1.crt SUPERFLOWD_WORKER_KEY=w1.key SUPERFLOWD_WORKER_CA=ca.crt cargo run --release
-cargo run --release                     # serve mode: 127.0.0.1:7701; HELLO_HOST=0.0.0.0 to serve other machines
-cargo run --release -- --describe</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh"><span class="nv">SUPERFLOWD_WORKER_SERVER</span><span class="o">=</span>https://127.0.0.1:7443<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_CERT</span><span class="o">=</span>w1.crt<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_KEY</span><span class="o">=</span>w1.key<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_CA</span><span class="o">=</span>ca.crt<span class="w"> </span>cargo<span class="w"> </span>run<span class="w"> </span>--release
+cargo<span class="w"> </span>run<span class="w"> </span>--release<span class="w">                     </span><span class="c1"># serve mode: 127.0.0.1:7701; HELLO_HOST=0.0.0.0 to serve other machines</span>
+cargo<span class="w"> </span>run<span class="w"> </span>--release<span class="w"> </span>--<span class="w"> </span>--describe</code></pre></div>
 <ul><li><strong>Poll mode</strong>, with <code>SUPERFLOWD_WORKER_SERVER</code> set: the worker polls the server. Its settings are the variables <code>SUPERFLOWD_WORKER_*</code> (<a href="#configuration">Configuration</a>).</li><li><strong>Serve mode</strong>, without it: the worker serves the step protocol on <code>127.0.0.1:7701</code>. Set <code>HELLO_HOST=0.0.0.0</code> to serve other machines (<a href="#serve-mode">Serve mode</a>).</li><li><strong><code>--describe</code></strong> prints what the server will read: the worker's steps and their schemas.</li></ul>
 <p>The worker needs a certificate and a registry entry on the server before it gets any task. The certificate comes from <code>superflowd worker-cert issue --worker w1 --pool P</code>, which writes three files:</p>
 <ul><li><code>w1.key</code>: the worker's key (EC P-256, PKCS#8);</li><li><code>w1.crt</code>: its certificate;</li><li><code>ca.crt</code>: the CA that the server's certificate is checked against.</li></ul>
@@ -107,14 +107,14 @@ cargo run --release -- --describe</code></pre>
 <p>The parts are fields too: <code>ctx.execution</code>, <code>ctx.activity</code>, <code>ctx.attempt</code> (from 1) and <code>ctx.item</code> (the <code>forEach</code> item, from 0).</p>
 <h2 id="running-and-stopping">Running and stopping <a class="anchor" href="#running-and-stopping">#</a></h2>
 <p><code>app.run_poller(PollerConfig { .. })</code> runs the worker until its shutdown is triggered (see <a href="../worker-protocol.html">Worker protocol</a>):</p>
-<pre><code class="language-rust">app.run_poller(PollerConfig {
-    server: &quot;https://superflowd.example:7443&quot;.into(),
-    cert: &quot;w1.crt&quot;.into(), key: &quot;w1.key&quot;.into(), ca: &quot;ca.crt&quot;.into(),
-    slots: Slots { cpu: 4, gpu: 1, sandbox: 0 },
-    memory_mb: 8192,
-    shutdown: Shutdown::on_signals(),
-    ..Default::default()            // wait_seconds: 25, grace: 30 s
-})?;</code></pre>
+<div class="code"><div class="code-head"><span class="lang">rust</span></div><pre><code class="language-rust"><span class="n">app</span><span class="p">.</span><span class="n">run_poller</span><span class="p">(</span><span class="n">PollerConfig</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">server</span>: <span class="s">&quot;https://superflowd.example:7443&quot;</span><span class="p">.</span><span class="n">into</span><span class="p">(),</span>
+<span class="w">    </span><span class="n">cert</span>: <span class="s">&quot;w1.crt&quot;</span><span class="p">.</span><span class="n">into</span><span class="p">(),</span><span class="w"> </span><span class="n">key</span>: <span class="s">&quot;w1.key&quot;</span><span class="p">.</span><span class="n">into</span><span class="p">(),</span><span class="w"> </span><span class="n">ca</span>: <span class="s">&quot;ca.crt&quot;</span><span class="p">.</span><span class="n">into</span><span class="p">(),</span>
+<span class="w">    </span><span class="n">slots</span>: <span class="nc">Slots</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">cpu</span>: <span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="n">gpu</span>: <span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">sandbox</span>: <span class="mi">0</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="n">memory_mb</span>: <span class="mi">8192</span><span class="p">,</span>
+<span class="w">    </span><span class="n">shutdown</span>: <span class="nc">Shutdown</span>::<span class="n">on_signals</span><span class="p">(),</span>
+<span class="w">    </span><span class="o">..</span><span class="nb">Default</span>::<span class="n">default</span><span class="p">()</span><span class="w">            </span><span class="c1">// wait_seconds: 25, grace: 30 s</span>
+<span class="p">})</span><span class="o">?</span><span class="p">;</span></code></pre></div>
 <p><code>run_poller</code> returns an error only for a bad configuration: the URL, or a certificate or key that does not load. It retries a server it cannot reach. The certificate, key and CA files are read again when they change.</p>
 <div class="table"><table><thead><tr><th>Field</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>slots</code></td><td>one <code>cpu</code> slot</td><td>How many steps of each class run at once.</td></tr><tr><td><code>memory_mb</code></td><td>1024</td><td>What its steps may use together.</td></tr><tr><td><code>wait_seconds</code></td><td>25</td><td>The long poll.</td></tr><tr><td><code>grace</code></td><td>30 s</td><td>How long running steps may go on after a shutdown.</td></tr><tr><td><code>shutdown</code></td><td></td><td>What stops the worker (below).</td></tr></tbody></table></div>
 <p><strong>Slots.</strong> There are <code>cpu</code>, <code>gpu</code> and <code>sandbox</code> slots, one thread each. <code>&quot;cpu=2,gpu=1&quot;.parse::&lt;Slots&gt;()</code> reads the <code>SUPERFLOWD_WORKER_SLOTS</code> form. A task runs in a slot of its class: <code>gpu</code> when it needs a GPU, <code>sandbox</code> under <code>sandbox</code> or <code>vm</code> isolation, and <code>cpu</code> otherwise. A claimed task goes to a free slot of its class.</p>
@@ -129,26 +129,26 @@ cargo run --release -- --describe</code></pre>
 <p><strong>A runner of your own.</strong> <code>platform_sdk::run_poller(runner, config)</code> does the same with a <code>Runner</code> of your own instead of an <code>App</code>.</p>
 <h2 id="configuration">Configuration <a class="anchor" href="#configuration">#</a></h2>
 <p>In poll mode, the worker's settings are the variables <code>SUPERFLOWD_WORKER_*</code> (<a href="../configuration.html#workers">Configuration</a>). <code>PollerConfig::from_env(&quot;SUPERFLOWD_WORKER_&quot;)</code> reads them, as the hello worker does:</p>
-<pre><code class="language-rust">let config = PollerConfig::from_env(&quot;SUPERFLOWD_WORKER_&quot;)?;</code></pre>
+<div class="code"><div class="code-head"><span class="lang">rust</span></div><pre><code class="language-rust"><span class="kd">let</span><span class="w"> </span><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PollerConfig</span>::<span class="n">from_env</span><span class="p">(</span><span class="s">&quot;SUPERFLOWD_WORKER_&quot;</span><span class="p">)</span><span class="o">?</span><span class="p">;</span></code></pre></div>
 <div class="table"><table><thead><tr><th>Variable</th><th>Default</th></tr></thead><tbody><tr><td><code>SUPERFLOWD_WORKER_SERVER</code>, <code>SUPERFLOWD_WORKER_CERT</code>, <code>SUPERFLOWD_WORKER_KEY</code>, <code>SUPERFLOWD_WORKER_CA</code></td><td>required</td></tr><tr><td><code>SUPERFLOWD_WORKER_SLOTS</code></td><td><code>cpu=4</code></td></tr><tr><td><code>SUPERFLOWD_WORKER_MEMORY_MB</code></td><td><code>1024</code></td></tr><tr><td><code>SUPERFLOWD_WORKER_WAIT</code></td><td><code>25s</code></td></tr><tr><td><code>SUPERFLOWD_WORKER_GRACE</code></td><td><code>30s</code></td></tr></tbody></table></div>
 <p>They are the <code>worker</code> namespace of the server's settings file, as <code>superflowd config env worker</code> prints it. When one of the four required variables is missing, <code>from_env</code> returns an error naming it. <code>from_env</code> doesn't listen for signals. The hello worker sets <code>config.shutdown = Shutdown::on_signals()</code> after it, so that SIGTERM or Ctrl-C stops it.</p>
 <h2 id="messages-the-control-plane">Messages (the control plane) <a class="anchor" href="#messages-the-control-plane">#</a></h2>
 <p>A step that a polling worker runs reaches its run's messages on <code>ctx</code> (<a href="../control-plane.html">Control plane</a>): what a parent run and its child runs say to each other, and what a step reports of its use.</p>
 <div class="table"><table><thead><tr><th>Call</th><th>What</th></tr></thead><tbody><tr><td><code>ctx.inbox(wait)?</code></td><td>the messages that arrived since the last call, oldest first. With none waiting, a long poll of up to <code>wait</code>. None when nothing came, or as soon as the step is cancelled</td></tr><tr><td><code>ctx.signal(to, name, body)</code>, <code>ctx.update(child, name, body)</code>, <code>ctx.query(child, name, body)</code>, <code>ctx.request(name, body)</code>, <code>ctx.answer(&amp;query, body)</code></td><td>a message about to be sent; <code>to</code> is a child's run id or <code>PARENT</code>, <code>body</code> anything <code>Serialize</code> (<code>()</code> for none). <code>.key(k)</code> gives the idempotency key, <code>.reply_by(d)</code> says when an answer is due, and <code>.send()?</code> sends it. Returns <code>Sent { seq, outcome, generation, reason }</code>; <code>refused()</code> means the server did not take it</td></tr><tr><td><code>ctx.observed(generation)?</code></td><td>reports that the step has acted on its run's spec up to <code>generation</code>: the updates it covers are answered <code>done</code></td></tr><tr><td><code>ctx.children()?</code></td><td>this run's children's ids (none until one has started)</td></tr><tr><td><code>ctx.usage(input_tokens, output_tokens)?</code>, <code>ctx.usage_cost(input_tokens, output_tokens, cost, calls)?</code></td><td>reports what the step just used, such as one model call. The totals are what is sent, so a report sent twice counts once. Returns <code>Used</code>; <code>over</code> means a budget above the run was passed and that run was cancelled</td></tr></tbody></table></div>
 <p>A step reads its inbox and acts on each message by its kind:</p>
-<pre><code class="language-rust">for m in ctx.inbox(Duration::from_secs(5))? {
-    match m.kind() {
-        (&quot;update&quot;, name) =&gt; {                       // already checked against the child&#x27;s protocol
-            apply(name, &amp;m.body);
-            ctx.observed(m.generation)?;            // now the update is answered &quot;done&quot;
-        }
-        (&quot;query&quot;, &quot;status&quot;) =&gt; {
-            ctx.answer(&amp;m, status()).send()?;
-        }
-        (&quot;exit&quot;, _) =&gt; ended = m.body[&quot;status&quot;].as_str().map(String::from),   // a child run ended
-        _ =&gt; {}
-    }
-}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">rust</span></div><pre><code class="language-rust"><span class="k">for</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="n">inbox</span><span class="p">(</span><span class="n">Duration</span>::<span class="n">from_secs</span><span class="p">(</span><span class="mi">5</span><span class="p">))</span><span class="o">?</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">match</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="n">kind</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="p">(</span><span class="s">&quot;update&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w">                       </span><span class="c1">// already checked against the child&#39;s protocol</span>
+<span class="w">            </span><span class="n">apply</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">m</span><span class="p">.</span><span class="n">body</span><span class="p">);</span>
+<span class="w">            </span><span class="n">ctx</span><span class="p">.</span><span class="n">observed</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="n">generation</span><span class="p">)</span><span class="o">?</span><span class="p">;</span><span class="w">            </span><span class="c1">// now the update is answered &quot;done&quot;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="p">(</span><span class="s">&quot;query&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;status&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">ctx</span><span class="p">.</span><span class="n">answer</span><span class="p">(</span><span class="o">&amp;</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="n">status</span><span class="p">()).</span><span class="n">send</span><span class="p">()</span><span class="o">?</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="p">(</span><span class="s">&quot;exit&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">ended</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="n">body</span><span class="p">[</span><span class="s">&quot;status&quot;</span><span class="p">].</span><span class="n">as_str</span><span class="p">().</span><span class="n">map</span><span class="p">(</span><span class="nb">String</span>::<span class="n">from</span><span class="p">),</span><span class="w">   </span><span class="c1">// a child run ended</span>
+<span class="w">        </span><span class="n">_</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre></div>
 <ul><li><code>m.body</code> is a <code>serde_json::Value</code>, and <code>m.decode::&lt;T&gt;()?</code> reads it into a type of yours.</li><li>A message that is built and never sent is a warning when you compile (<code>#[must_use]</code>).</li><li>A cancel ends a wait in <code>inbox</code> at once.</li><li>In serve mode there are no messages: the calls return a <code>StepError</code>.</li></ul>
 <p><code>examples/messages/rust</code> has five steps that use these calls. <code>scripts/test-messages.sh rust</code> runs them on a real server.</p>
 <h2 id="serve-mode">Serve mode <a class="anchor" href="#serve-mode">#</a></h2>

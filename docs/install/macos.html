@@ -14,22 +14,22 @@
 <p>Without Homebrew, the installer or a tarball installs superflowd on a Mac too, with no service. See <a href="tarball.html">Installation: tarball</a>.</p>
 <h2 id="install-with-homebrew">Install with Homebrew <a class="anchor" href="#install-with-homebrew">#</a></h2>
 <p>superflowd's formula is in the tap <code>revsnai/superflowd</code>, which is the GitHub repository <code>revsnai/homebrew-superflowd</code>. Install the formula by its full name, and Homebrew adds the tap first:</p>
-<pre><code class="language-sh">brew install revsnai/superflowd/superflowd</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">brew<span class="w"> </span>install<span class="w"> </span>revsnai/superflowd/superflowd</code></pre></div>
 <p>The formula's <code>url</code>s are the two macOS tarballs on superflowd's <a href="https://github.com/revsnai/superflowd/releases">GitHub release</a>, and its <code>sha256</code>s are theirs. Homebrew downloads the tarball for your Mac's processor, and checks it against its <code>sha256</code>.</p>
 <p>The formula depends on <code>postgresql@16</code>, which Homebrew installs. You can point the config at any other PostgreSQL instead. On install, the formula makes an operator API key in <code>$(brew --prefix)/etc/superflowd/admin.key</code>.</p>
 <p>To check the install, run <code>superflowd version</code>. It prints <code>superflowd 1.1.0-dev</code>.</p>
 <h2 id="create-the-database">Create the database <a class="anchor" href="#create-the-database">#</a></h2>
 <p>Start Homebrew's PostgreSQL, have it run the bootstrap SQL, then run the migrations:</p>
-<pre><code class="language-sh">brew services start postgresql@16
-superflowd migrate --print-bootstrap | &quot;$(brew --prefix postgresql@16)/bin/psql&quot; -d postgres
-superflowd migrate</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">brew<span class="w"> </span>services<span class="w"> </span>start<span class="w"> </span>postgresql@16
+superflowd<span class="w"> </span>migrate<span class="w"> </span>--print-bootstrap<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>brew<span class="w"> </span>--prefix<span class="w"> </span>postgresql@16<span class="k">)</span><span class="s2">/bin/psql&quot;</span><span class="w"> </span>-d<span class="w"> </span>postgres
+superflowd<span class="w"> </span>migrate</code></pre></div>
 <p><code>superflowd migrate --print-bootstrap</code> prints the SQL that creates the server's role and database. <code>superflowd migrate</code> then makes the schema.</p>
 <h2 id="start-the-service-and-check-it">Start the service and check it <a class="anchor" href="#start-the-service-and-check-it">#</a></h2>
 <p><code>brew services</code> runs the server under launchd, as a LaunchAgent. It starts at login, and again if it crashes:</p>
-<pre><code class="language-sh">brew services start superflowd
-brew services info superflowd
-tail -f &quot;$(brew --prefix)/var/log/superflowd.log&quot;
-brew services restart superflowd        # after a config or workflow change</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">brew<span class="w"> </span>services<span class="w"> </span>start<span class="w"> </span>superflowd
+brew<span class="w"> </span>services<span class="w"> </span>info<span class="w"> </span>superflowd
+tail<span class="w"> </span>-f<span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>brew<span class="w"> </span>--prefix<span class="k">)</span><span class="s2">/var/log/superflowd.log&quot;</span>
+brew<span class="w"> </span>services<span class="w"> </span>restart<span class="w"> </span>superflowd<span class="w">        </span>#<span class="w"> </span>after<span class="w"> </span>a<span class="w"> </span>config<span class="w"> </span>or<span class="w"> </span>workflow<span class="w"> </span>change</code></pre></div>
 <p>To check that the server is up, run <code>superflowctl health --wait 60s</code>. You should see <code>UP</code>. <code>superflowctl</code> uses the operator key in <code>$(brew --prefix)/etc/superflowd/admin.key</code>.</p>
 <p>To run the server in the foreground instead, run <code>superflowd server</code>.</p>
 <h2 id="what-the-formula-installs">What the formula installs <a class="anchor" href="#what-the-formula-installs">#</a></h2>
@@ -39,9 +39,9 @@ brew services restart superflowd        # after a config or workflow change</cod
 <p>Put your workflow files in <code>$(brew --prefix)/etc/superflowd/workflows</code>. The <a href="../quickstart/macos.html">quickstart</a> runs the hello worker against the CA in <code>$(brew --prefix)/etc/superflowd/tls</code>.</p>
 <h2 id="upgrade">Upgrade <a class="anchor" href="#upgrade">#</a></h2>
 <p>Upgrade the formula, run the migrations, then restart the service:</p>
-<pre><code class="language-sh">brew upgrade superflowd &amp;&amp; superflowd migrate &amp;&amp; brew services restart superflowd</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">brew<span class="w"> </span>upgrade<span class="w"> </span>superflowd<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>superflowd<span class="w"> </span>migrate<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>brew<span class="w"> </span>services<span class="w"> </span>restart<span class="w"> </span>superflowd</code></pre></div>
 <h2 id="uninstall">Uninstall <a class="anchor" href="#uninstall">#</a></h2>
-<pre><code class="language-sh">brew services stop superflowd &amp;&amp; brew uninstall superflowd     # the config in $(brew --prefix)/etc/superflowd stays</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">brew<span class="w"> </span>services<span class="w"> </span>stop<span class="w"> </span>superflowd<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>brew<span class="w"> </span>uninstall<span class="w"> </span>superflowd<span class="w">     </span>#<span class="w"> </span>the<span class="w"> </span>config<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>brew<span class="w"> </span>--prefix<span class="k">)</span>/etc/superflowd<span class="w"> </span>stays</code></pre></div>
 <p>Uninstalling never touches the database.</p>
 <h2 id="next-steps">Next steps <a class="anchor" href="#next-steps">#</a></h2>
 <ul><li><a href="../quickstart/macos.html">Quickstart: macOS</a>: run the hello worker and a first workflow.</li><li><a href="../platforms.html">Platform notes</a>: what macOS offers workers, and what it does not.</li><li><a href="../workflows.html">Workflow files</a>: write your own workflows.</li><li><a href="../workers.html">Add a worker</a>: run your own steps on workers.</li></ul>

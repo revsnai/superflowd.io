@@ -14,80 +14,198 @@
 <blockquote><p><strong>Note:</strong> The workflow files are written out on this page in full. They are not in the packages. The step code that talks with its run is in <code>examples/messages</code>, which the packages carry.</p></blockquote>
 <h2 id="the-shape-of-the-workflow">The shape of the workflow <a class="anchor" href="#the-shape-of-the-workflow">#</a></h2>
 <p>The pipeline has six <a href="../glossary.html">levels</a>. Steps that don't depend on each other run in parallel, and each step starts as soon as the steps it depends on have completed:</p>
-<pre><code class="language-text">checkout ─┬─ lint ───────────────┐
-          ├─ test ───────────────┤
-          ├─ build-linux-amd64 ──┼─ package ── approve ── deploy ── report
-          ├─ build-linux-arm64 ──┤
-          └─ build-darwin-arm64 ─┘</code></pre>
+<figure class="diagram wide"><div class="canvas"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 717.80 273.80" width="718" height="274" role="img" aria-label="checkout, then lint, test and three builds in parallel; package waits for all five; then approve, deploy and report." focusable="false">
+<g id="d1-graph0" transform="scale(1 1) rotate(0) translate(14.4 259.4)">
+<g id="d1-node1">
+<path fill="#3a2f1c" stroke="#f2c98a" stroke-width="1.2" d="M479.33,-137C479.33,-137 421.67,-137 421.67,-137 416.83,-137 412,-132.17 412,-127.33 412,-127.33 412,-117.67 412,-117.67 412,-112.83 416.83,-108 421.67,-108 421.67,-108 479.33,-108 479.33,-108 484.17,-108 489,-112.83 489,-117.67 489,-117.67 489,-127.33 489,-127.33 489,-132.17 484.17,-137 479.33,-137" />
+<text text-anchor="middle" x="450.5" y="-119.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">approve</text>
+</g>
+
+<g id="d1-node9">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M579.33,-137C579.33,-137 528.67,-137 528.67,-137 523.83,-137 519,-132.17 519,-127.33 519,-127.33 519,-117.67 519,-117.67 519,-112.83 523.83,-108 528.67,-108 528.67,-108 579.33,-108 579.33,-108 584.17,-108 589,-112.83 589,-117.67 589,-117.67 589,-127.33 589,-127.33 589,-132.17 584.17,-137 579.33,-137" />
+<text text-anchor="middle" x="554" y="-119.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">deploy</text>
+</g>
+
+<g id="d1-edge12">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M489.01,-122.5C496.29,-122.5 503.97,-122.5 511.38,-122.5" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="511.67,-124.95 518.67,-122.5 511.67,-120.05 511.67,-124.95" />
+</g>
+
+<g id="d1-node2">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M75.33,-137C75.33,-137 9.67,-137 9.67,-137 4.83,-137 0,-132.17 0,-127.33 0,-127.33 0,-117.67 0,-117.67 0,-112.83 4.83,-108 9.67,-108 9.67,-108 75.33,-108 75.33,-108 80.17,-108 85,-112.83 85,-117.67 85,-117.67 85,-127.33 85,-127.33 85,-132.17 80.17,-137 75.33,-137" />
+<text text-anchor="middle" x="42.5" y="-119.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">checkout</text>
+</g>
+
+<g id="d1-node3">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M212.83,-245C212.83,-245 177.17,-245 177.17,-245 172.33,-245 167.5,-240.17 167.5,-235.33 167.5,-235.33 167.5,-225.67 167.5,-225.67 167.5,-220.83 172.33,-216 177.17,-216 177.17,-216 212.83,-216 212.83,-216 217.67,-216 222.5,-220.83 222.5,-225.67 222.5,-225.67 222.5,-235.33 222.5,-235.33 222.5,-240.17 217.67,-245 212.83,-245" />
+<text text-anchor="middle" x="195" y="-227.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">lint</text>
+</g>
+
+<g id="d1-edge1">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M52.87,-137.16C65.11,-155.18 88.16,-185.59 115,-203.5 128.57,-212.56 145.49,-218.87 160.18,-223.1" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="159.79,-225.53 167.18,-225.01 161.08,-220.81 159.79,-225.53" />
+</g>
+
+<g id="d1-node4">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M212.83,-191C212.83,-191 177.17,-191 177.17,-191 172.33,-191 167.5,-186.17 167.5,-181.33 167.5,-181.33 167.5,-171.67 167.5,-171.67 167.5,-166.83 172.33,-162 177.17,-162 177.17,-162 212.83,-162 212.83,-162 217.67,-162 222.5,-166.83 222.5,-171.67 222.5,-171.67 222.5,-181.33 222.5,-181.33 222.5,-186.17 217.67,-191 212.83,-191" />
+<text text-anchor="middle" x="195" y="-173.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">test</text>
+</g>
+
+<g id="d1-edge2">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M81.27,-137.02C92.13,-141.12 104.01,-145.55 115,-149.5 129.89,-154.85 146.44,-160.55 160.53,-165.32" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="159.82,-167.67 167.23,-167.59 161.38,-163.03 159.82,-167.67" />
+</g>
+
+<g id="d1-node5">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M261.33,-137C261.33,-137 128.67,-137 128.67,-137 123.83,-137 119,-132.17 119,-127.33 119,-127.33 119,-117.67 119,-117.67 119,-112.83 123.83,-108 128.67,-108 128.67,-108 261.33,-108 261.33,-108 266.17,-108 271,-112.83 271,-117.67 271,-117.67 271,-127.33 271,-127.33 271,-132.17 266.17,-137 261.33,-137" />
+<text text-anchor="middle" x="195" y="-119.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">build-linux-amd64</text>
+</g>
+
+<g id="d1-edge3">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M85.02,-122.5C93.41,-122.5 102.51,-122.5 111.74,-122.5" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="111.82,-124.95 118.82,-122.5 111.82,-120.05 111.82,-124.95" />
+</g>
+
+<g id="d1-node6">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M261.33,-83C261.33,-83 128.67,-83 128.67,-83 123.83,-83 119,-78.17 119,-73.33 119,-73.33 119,-63.67 119,-63.67 119,-58.83 123.83,-54 128.67,-54 128.67,-54 261.33,-54 261.33,-54 266.17,-54 271,-58.83 271,-63.67 271,-63.67 271,-73.33 271,-73.33 271,-78.17 266.17,-83 261.33,-83" />
+<text text-anchor="middle" x="195" y="-65.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">build-linux-arm64</text>
+</g>
+
+<g id="d1-edge4">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M81.27,-107.98C92.13,-103.88 104.01,-99.45 115,-95.5 124.22,-92.18 134.08,-88.74 143.59,-85.46" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="144.62,-87.7 150.45,-83.11 143.03,-83.06 144.62,-87.7" />
+</g>
+
+<g id="d1-node7">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M265.33,-29C265.33,-29 124.67,-29 124.67,-29 119.83,-29 115,-24.17 115,-19.33 115,-19.33 115,-9.67 115,-9.67 115,-4.83 119.83,0 124.67,0 124.67,0 265.33,0 265.33,0 270.17,0 275,-4.83 275,-9.67 275,-9.67 275,-19.33 275,-19.33 275,-24.17 270.17,-29 265.33,-29" />
+<text text-anchor="middle" x="195" y="-11.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">build-darwin-arm64</text>
+</g>
+
+<g id="d1-edge5">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M52.87,-107.84C65.11,-89.82 88.16,-59.41 115,-41.5 120.4,-37.9 126.33,-34.73 132.44,-31.95" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="133.65,-34.1 139.12,-29.09 131.72,-29.59 133.65,-34.1" />
+</g>
+
+<g id="d1-node8">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M372.33,-137C372.33,-137 314.67,-137 314.67,-137 309.83,-137 305,-132.17 305,-127.33 305,-127.33 305,-117.67 305,-117.67 305,-112.83 309.83,-108 314.67,-108 314.67,-108 372.33,-108 372.33,-108 377.17,-108 382,-112.83 382,-117.67 382,-117.67 382,-127.33 382,-127.33 382,-132.17 377.17,-137 372.33,-137" />
+<text text-anchor="middle" x="343.5" y="-119.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">package</text>
+</g>
+
+<g id="d1-edge6">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M222.56,-225.27C238.73,-221.18 259.24,-214.35 275,-203.5 298.1,-187.6 317.72,-161.73 329.76,-143.51" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="332.11,-144.39 333.84,-137.17 327.99,-141.73 332.11,-144.39" />
+</g>
+
+<g id="d1-edge7">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M222.81,-167.71C238.16,-162.59 257.74,-155.9 275,-149.5 283.14,-146.48 291.77,-143.14 300.05,-139.86" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="301.3,-142 306.9,-137.14 299.49,-137.45 301.3,-142" />
+</g>
+
+<g id="d1-edge8">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M271.4,-122.5C280.4,-122.5 289.36,-122.5 297.73,-122.5" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="297.92,-124.95 304.92,-122.5 297.92,-120.05 297.92,-124.95" />
+</g>
+
+<g id="d1-edge9">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M240.02,-83.1C251.45,-87.01 263.72,-91.32 275,-95.5 283.14,-98.52 291.77,-101.86 300.05,-105.14" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="299.49,-107.55 306.9,-107.86 301.3,-103 299.49,-107.55" />
+</g>
+
+<g id="d1-edge10">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M251.42,-29.08C259.69,-32.47 267.84,-36.57 275,-41.5 298.1,-57.4 317.72,-83.27 329.76,-101.49" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="327.99,-103.27 333.84,-107.83 332.11,-100.61 327.99,-103.27" />
+</g>
+
+<g id="d1-edge11">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M382.11,-122.5C389.35,-122.5 397,-122.5 404.44,-122.5" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="404.8,-124.95 411.8,-122.5 404.8,-120.05 404.8,-124.95" />
+</g>
+
+<g id="d1-node10">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M679.33,-137C679.33,-137 628.67,-137 628.67,-137 623.83,-137 619,-132.17 619,-127.33 619,-127.33 619,-117.67 619,-117.67 619,-112.83 623.83,-108 628.67,-108 628.67,-108 679.33,-108 679.33,-108 684.17,-108 689,-112.83 689,-117.67 689,-117.67 689,-127.33 689,-127.33 689,-132.17 684.17,-137 679.33,-137" />
+<text text-anchor="middle" x="654" y="-119.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">report</text>
+</g>
+
+<g id="d1-edge13">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M589,-122.5C596.22,-122.5 603.91,-122.5 611.37,-122.5" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="611.73,-124.95 618.73,-122.5 611.73,-120.05 611.73,-124.95" />
+</g>
+</g>
+</svg></div><figcaption>checkout, then lint, test and three builds in parallel; package waits for all five; then approve, deploy and report.</figcaption><details class="diagram-source"><summary>Diagram source (Graphviz)</summary><pre><code>digraph pipeline {
+  rankdir=LR; nodesep=0.22; ranksep=0.45
+  approve [color=&quot;@gate&quot;, fillcolor=&quot;@gatefill&quot;]
+  checkout -&gt; {lint test &quot;build-linux-amd64&quot; &quot;build-linux-arm64&quot; &quot;build-darwin-arm64&quot;} -&gt; package
+  package -&gt; approve -&gt; deploy -&gt; report
+}</code></pre></details></figure>
 <div class="table"><table><thead><tr><th>Level</th><th>Steps</th></tr></thead><tbody><tr><td>level 0</td><td><code>checkout</code> (any pool)</td></tr><tr><td>level 1, in parallel</td><td><code>lint</code> (container), <code>test</code> (container), <code>build-linux-amd64</code> (pool linux-amd64), <code>build-linux-arm64</code> (pool linux-arm64), <code>build-darwin-arm64</code> (pool mac)</td></tr><tr><td>level 2</td><td><code>package</code> (any container pool)</td></tr><tr><td>level 3</td><td><code>approve</code> (waits for a signal)</td></tr><tr><td>level 4</td><td><code>deploy</code> (idempotency none)</td></tr><tr><td>level 5</td><td><code>report</code> (builtin.echo, server)</td></tr></tbody></table></div>
 <p><code>report</code> is a <a href="../glossary.html">built-in step</a>: the server runs it itself. Workers run every other step.</p>
 <h2 id="the-workflow-ci-pipelinejson">The workflow: ci-pipeline.json <a class="anchor" href="#the-workflow-ci-pipelinejson">#</a></h2>
 <p>The whole file follows. Each step names its type, the steps it depends on, how long one attempt may run (<code>timeoutSeconds</code>), and what it requires of the worker that runs it:</p>
-<pre><code class="language-json">{
-  &quot;id&quot;: &quot;ci-pipeline&quot;,
-  &quot;name&quot;: &quot;CI pipeline&quot;,
-  &quot;description&quot;: &quot;Checks out a commit, lints, tests and builds it for three platforms in parallel, packages it, waits for an approval, deploys&quot;,
-  &quot;timeoutMinutes&quot;: 240,
-  &quot;defaults&quot;: { &quot;ref&quot;: &quot;main&quot;, &quot;env&quot;: &quot;staging&quot; },
-  &quot;inputs&quot;: {
-    &quot;repo&quot;: { &quot;type&quot;: &quot;url&quot;, &quot;maxLength&quot;: 300 },
-    &quot;ref&quot;:  { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 100, &quot;pattern&quot;: &quot;[A-Za-z0-9._/-]+&quot; },
-    &quot;env&quot;:  { &quot;type&quot;: &quot;string&quot;, &quot;values&quot;: [&quot;staging&quot;, &quot;production&quot;] }
-  },
-  &quot;activities&quot;: [
-    { &quot;id&quot;: &quot;checkout&quot;, &quot;type&quot;: &quot;com.example.ci.checkout&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 300,
-      &quot;config&quot;: { &quot;repo&quot;: &quot;{{input.repo}}&quot;, &quot;ref&quot;: &quot;{{input.ref}}&quot; } },
+<div class="code"><div class="code-head"><span class="lang">json</span></div><pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ci-pipeline&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;CI pipeline&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Checks out a commit, lints, tests and builds it for three platforms in parallel, packages it, waits for an approval, deploys&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;timeoutMinutes&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">240</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;defaults&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;ref&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;main&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;env&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;staging&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;inputs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;repo&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;url&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;maxLength&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">300</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;ref&quot;</span><span class="p">:</span><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;maxLength&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;pattern&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;[A-Za-z0-9._/-]+&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;env&quot;</span><span class="p">:</span><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;values&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;staging&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;production&quot;</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;activities&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;checkout&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.ci.checkout&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">300</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;repo&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.repo}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;ref&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.ref}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
 
-    { &quot;id&quot;: &quot;lint&quot;, &quot;type&quot;: &quot;com.example.ci.run&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 600,
-      &quot;requires&quot;: { &quot;isolation&quot;: &quot;container&quot; },
-      &quot;config&quot;: { &quot;source&quot;: &quot;{{steps.checkout.source}}&quot;, &quot;script&quot;: &quot;make lint&quot; } },
-    { &quot;id&quot;: &quot;test&quot;, &quot;type&quot;: &quot;com.example.ci.run&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 1800,
-      &quot;requires&quot;: { &quot;isolation&quot;: &quot;container&quot;, &quot;memory_mb&quot;: 8192 },
-      &quot;config&quot;: { &quot;source&quot;: &quot;{{steps.checkout.source}}&quot;, &quot;script&quot;: &quot;make test&quot; } },
-    { &quot;id&quot;: &quot;build-linux-amd64&quot;, &quot;type&quot;: &quot;com.example.ci.build&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 1800,
-      &quot;requires&quot;: { &quot;os&quot;: &quot;linux&quot;, &quot;arch&quot;: &quot;amd64&quot;, &quot;isolation&quot;: &quot;container&quot; },
-      &quot;config&quot;: { &quot;source&quot;: &quot;{{steps.checkout.source}}&quot;, &quot;commit&quot;: &quot;{{steps.checkout.commit}}&quot;, &quot;target&quot;: &quot;linux-amd64&quot; } },
-    { &quot;id&quot;: &quot;build-linux-arm64&quot;, &quot;type&quot;: &quot;com.example.ci.build&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 1800,
-      &quot;requires&quot;: { &quot;os&quot;: &quot;linux&quot;, &quot;arch&quot;: &quot;arm64&quot;, &quot;isolation&quot;: &quot;container&quot; },
-      &quot;config&quot;: { &quot;source&quot;: &quot;{{steps.checkout.source}}&quot;, &quot;commit&quot;: &quot;{{steps.checkout.commit}}&quot;, &quot;target&quot;: &quot;linux-arm64&quot; } },
-    { &quot;id&quot;: &quot;build-darwin-arm64&quot;, &quot;type&quot;: &quot;com.example.ci.build&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 2400,
-      &quot;requires&quot;: { &quot;os&quot;: &quot;darwin&quot;, &quot;arch&quot;: &quot;arm64&quot; },
-      &quot;config&quot;: { &quot;source&quot;: &quot;{{steps.checkout.source}}&quot;, &quot;commit&quot;: &quot;{{steps.checkout.commit}}&quot;, &quot;target&quot;: &quot;darwin-arm64&quot; } },
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;lint&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.ci.run&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;checkout&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">600</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;requires&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;isolation&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;container&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;source&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.checkout.source}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;script&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;make lint&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;test&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.ci.run&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;checkout&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1800</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;requires&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;isolation&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;container&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;memory_mb&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">8192</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;source&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.checkout.source}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;script&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;make test&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;build-linux-amd64&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.ci.build&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;checkout&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1800</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;requires&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;os&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;linux&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;arch&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;amd64&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;isolation&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;container&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;source&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.checkout.source}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;commit&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.checkout.commit}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;target&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;linux-amd64&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;build-linux-arm64&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.ci.build&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;checkout&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1800</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;requires&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;os&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;linux&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;arch&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;arm64&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;isolation&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;container&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;source&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.checkout.source}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;commit&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.checkout.commit}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;target&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;linux-arm64&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;build-darwin-arm64&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.ci.build&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;checkout&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2400</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;requires&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;os&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;darwin&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;arch&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;arm64&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;source&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.checkout.source}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;commit&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.checkout.commit}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;target&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;darwin-arm64&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
 
-    { &quot;id&quot;: &quot;package&quot;, &quot;type&quot;: &quot;com.example.ci.package&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 600,
-      &quot;dependsOn&quot;: [&quot;checkout&quot;, &quot;lint&quot;, &quot;test&quot;, &quot;build-linux-amd64&quot;, &quot;build-linux-arm64&quot;, &quot;build-darwin-arm64&quot;],
-      &quot;requires&quot;: { &quot;isolation&quot;: &quot;container&quot; },
-      &quot;config&quot;: { &quot;commit&quot;: &quot;{{steps.checkout.commit}}&quot;, &quot;tests&quot;: &quot;{{steps.test.summary}}&quot;,
-                  &quot;artifacts&quot;: [&quot;{{steps.build-linux-amd64.artifact}}&quot;, &quot;{{steps.build-linux-arm64.artifact}}&quot;,
-                                &quot;{{steps.build-darwin-arm64.artifact}}&quot;] } },
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;package&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.ci.package&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">600</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;checkout&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;lint&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;test&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;build-linux-amd64&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;build-linux-arm64&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;build-darwin-arm64&quot;</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">&quot;requires&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;isolation&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;container&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;commit&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.checkout.commit}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;tests&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.test.summary}}&quot;</span><span class="p">,</span>
+<span class="w">                  </span><span class="nt">&quot;artifacts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;{{steps.build-linux-amd64.artifact}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;{{steps.build-linux-arm64.artifact}}&quot;</span><span class="p">,</span>
+<span class="w">                                </span><span class="s2">&quot;{{steps.build-darwin-arm64.artifact}}&quot;</span><span class="p">]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
 
-    { &quot;id&quot;: &quot;approve&quot;, &quot;type&quot;: &quot;com.example.ci.approve&quot;, &quot;dependsOn&quot;: [&quot;checkout&quot;, &quot;package&quot;],
-      &quot;idempotency&quot;: &quot;idempotent&quot;, &quot;timeoutSeconds&quot;: 7200,
-      &quot;config&quot;: { &quot;commit&quot;: &quot;{{steps.checkout.commit}}&quot;, &quot;release&quot;: &quot;{{steps.package.release}}&quot;, &quot;env&quot;: &quot;{{input.env}}&quot; } },
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;approve&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.ci.approve&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;checkout&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;package&quot;</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">7200</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;commit&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.checkout.commit}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;release&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.package.release}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;env&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.env}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
 
-    { &quot;id&quot;: &quot;deploy&quot;, &quot;type&quot;: &quot;com.example.ci.deploy&quot;, &quot;dependsOn&quot;: [&quot;package&quot;, &quot;approve&quot;], &quot;timeoutSeconds&quot;: 900,
-      &quot;config&quot;: { &quot;release&quot;: &quot;{{steps.package.release}}&quot;, &quot;env&quot;: &quot;{{input.env}}&quot;, &quot;approvedBy&quot;: &quot;{{steps.approve.approvedBy}}&quot; } },
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;deploy&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.ci.deploy&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;package&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;approve&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">900</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;release&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.package.release}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;env&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.env}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;approvedBy&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.approve.approvedBy}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
 
-    { &quot;id&quot;: &quot;report&quot;, &quot;type&quot;: &quot;builtin.echo&quot;, &quot;dependsOn&quot;: [&quot;package&quot;, &quot;approve&quot;, &quot;deploy&quot;],
-      &quot;config&quot;: { &quot;message&quot;: &quot;deployed {{steps.package.release}} to {{input.env}}&quot;, &quot;by&quot;: &quot;{{steps.approve.approvedBy}}&quot; } }
-  ]
-}</code></pre>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;report&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;builtin.echo&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;package&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;approve&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;deploy&quot;</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;message&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;deployed {{steps.package.release}} to {{input.env}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;by&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.approve.approvedBy}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span></code></pre></div>
 <p>Two things in this file are easy to miss:</p>
 <ul><li><strong><code>dependsOn</code> also lists the steps a step reads.</strong> A step may use only the results of steps it lists in <code>dependsOn</code>. That is why <code>package</code>, <code>approve</code> and <code>report</code> also name the earlier steps they read. Listing them doesn't change the levels.</li><li><strong>The steps share no disk.</strong> They run on different machines. So <code>checkout</code> returns the source as an archive that the other steps fetch (<code>source</code>), and each build returns its artifact's URL.</li></ul>
 <h2 id="the-workers-three-pools">The workers: three pools <a class="anchor" href="#the-workers-three-pools">#</a></h2>
 <p>These settings declare the pipeline's namespace and register one worker in each of three pools. Each entry in the <a href="../configuration.html#the-registry">registry</a> says what its worker's machine offers:</p>
-<pre><code class="language-yaml">superflowd:
-  steps:
-    namespaces:
-      - {name: ci, namespace: com.example.ci}
-  queue:
-    registry:
-      - {worker: ci-amd64-1, pool: linux-amd64, namespaces: [com.example.ci], tenants: [&quot;*&quot;],
-         os: linux, arch: amd64, isolation: container, memoryMb: 16384, slots: 4}
-      - {worker: ci-arm64-1, pool: linux-arm64, namespaces: [com.example.ci], tenants: [&quot;*&quot;],
-         os: linux, arch: arm64, isolation: container, memoryMb: 16384, slots: 4}
-      - {worker: ci-mac-1, pool: mac, namespaces: [com.example.ci], tenants: [&quot;*&quot;],
-         os: darwin, arch: arm64, isolation: process, memoryMb: 32768, slots: 2}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">yaml</span></div><pre><code class="language-yaml"><span class="nt">superflowd</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">namespaces</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">ci</span><span class="p p-Indicator">,</span><span class="nt"> namespace</span><span class="p">:</span><span class="w"> </span><span class="nv">com.example.ci</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">queue</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">registry</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">worker</span><span class="p">:</span><span class="w"> </span><span class="nv">ci-amd64-1</span><span class="p p-Indicator">,</span><span class="nt"> pool</span><span class="p">:</span><span class="w"> </span><span class="nv">linux-amd64</span><span class="p p-Indicator">,</span><span class="nt"> namespaces</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">com.example.ci</span><span class="p p-Indicator">],</span><span class="nt"> tenants</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;*&quot;</span><span class="p p-Indicator">],</span>
+<span class="nt">         os</span><span class="p">:</span><span class="w"> </span><span class="nv">linux</span><span class="p p-Indicator">,</span><span class="nt"> arch</span><span class="p">:</span><span class="w"> </span><span class="nv">amd64</span><span class="p p-Indicator">,</span><span class="nt"> isolation</span><span class="p">:</span><span class="w"> </span><span class="nv">container</span><span class="p p-Indicator">,</span><span class="nt"> memoryMb</span><span class="p">:</span><span class="w"> </span><span class="nv">16384</span><span class="p p-Indicator">,</span><span class="nt"> slots</span><span class="p">:</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">worker</span><span class="p">:</span><span class="w"> </span><span class="nv">ci-arm64-1</span><span class="p p-Indicator">,</span><span class="nt"> pool</span><span class="p">:</span><span class="w"> </span><span class="nv">linux-arm64</span><span class="p p-Indicator">,</span><span class="nt"> namespaces</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">com.example.ci</span><span class="p p-Indicator">],</span><span class="nt"> tenants</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;*&quot;</span><span class="p p-Indicator">],</span>
+<span class="nt">         os</span><span class="p">:</span><span class="w"> </span><span class="nv">linux</span><span class="p p-Indicator">,</span><span class="nt"> arch</span><span class="p">:</span><span class="w"> </span><span class="nv">arm64</span><span class="p p-Indicator">,</span><span class="nt"> isolation</span><span class="p">:</span><span class="w"> </span><span class="nv">container</span><span class="p p-Indicator">,</span><span class="nt"> memoryMb</span><span class="p">:</span><span class="w"> </span><span class="nv">16384</span><span class="p p-Indicator">,</span><span class="nt"> slots</span><span class="p">:</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">worker</span><span class="p">:</span><span class="w"> </span><span class="nv">ci-mac-1</span><span class="p p-Indicator">,</span><span class="nt"> pool</span><span class="p">:</span><span class="w"> </span><span class="nv">mac</span><span class="p p-Indicator">,</span><span class="nt"> namespaces</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">com.example.ci</span><span class="p p-Indicator">],</span><span class="nt"> tenants</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;*&quot;</span><span class="p p-Indicator">],</span>
+<span class="nt">         os</span><span class="p">:</span><span class="w"> </span><span class="nv">darwin</span><span class="p p-Indicator">,</span><span class="nt"> arch</span><span class="p">:</span><span class="w"> </span><span class="nv">arm64</span><span class="p p-Indicator">,</span><span class="nt"> isolation</span><span class="p">:</span><span class="w"> </span><span class="nv">process</span><span class="p p-Indicator">,</span><span class="nt"> memoryMb</span><span class="p">:</span><span class="w"> </span><span class="nv">32768</span><span class="p p-Indicator">,</span><span class="nt"> slots</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">}</span></code></pre></div>
 <p>Each build goes only to the pool whose every enabled worker meets its <a href="../workflows.html#requires"><code>requires</code></a>. The other steps follow the same rule:</p>
 <div class="table"><table><thead><tr><th>Steps</th><th>What they require</th><th>Pools that may take them</th></tr></thead><tbody><tr><td><code>build-linux-amd64</code></td><td><code>os: linux</code>, <code>arch: amd64</code>, container isolation</td><td><code>linux-amd64</code></td></tr><tr><td><code>build-linux-arm64</code></td><td><code>os: linux</code>, <code>arch: arm64</code>, container isolation</td><td><code>linux-arm64</code></td></tr><tr><td><code>build-darwin-arm64</code></td><td><code>os: darwin</code>, <code>arch: arm64</code></td><td><code>mac</code></td></tr><tr><td><code>lint</code>, <code>test</code>, <code>package</code></td><td>container isolation</td><td>either Linux pool, never the Mac</td></tr><tr><td><code>checkout</code>, <code>approve</code></td><td>nothing</td><td>any pool</td></tr></tbody></table></div>
 <h2 id="the-approval-gate">The approval gate <a class="anchor" href="#the-approval-gate">#</a></h2>
@@ -96,134 +214,134 @@
 <p>While it waits, its progress reads <code>waiting for approval: &lt;release&gt; to &lt;env&gt;</code>.</p>
 <p>The gate is shown below in Python, Java, Go and Rust. The Java, Go and Rust steps are those of <code>examples/messages</code>, and <code>scripts/test-messages.sh</code> runs them on a real server with each language's worker.</p>
 <p><strong>Python</strong></p>
-<pre><code class="language-python">class ApproveIn(BaseModel):
-    commit: str
-    release: str
-    env: str
+<div class="code"><div class="code-head"><span class="lang">python</span></div><pre><code class="language-python"><span class="k">class</span> <span class="nc">ApproveIn</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+    <span class="n">commit</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">release</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">env</span><span class="p">:</span> <span class="nb">str</span>
 
 
-class ApproveOut(BaseModel):
-    approvedBy: str
+<span class="k">class</span> <span class="nc">ApproveOut</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+    <span class="n">approvedBy</span><span class="p">:</span> <span class="nb">str</span>
 
 
-@app.activity(&quot;approve&quot;, description=&quot;Waits for a person to approve the deploy&quot;)
-async def approve(inp: ApproveIn, ctx: Ctx) -&gt; ApproveOut:
-    ctx.progress(f&quot;waiting for approval: {inp.release} to {inp.env}&quot;)
-    while True:
-        await ctx.check_cancelled()                    # superflowctl cancel ends the wait: that is the &quot;reject&quot;
-        for m in await ctx.inbox(timeout=20):          # signals sent to this run by the API
-            if m[&quot;class&quot;] == &quot;signal&quot; and m[&quot;name&quot;] == &quot;approve&quot;:
-                who = (m.get(&quot;body&quot;) or {}).get(&quot;by&quot;, &quot;someone&quot;)
-                ctx.progress(f&quot;approved by {who}&quot;)
-                return ApproveOut(approvedBy=who)</code></pre>
+<span class="nd">@app</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s2">&quot;approve&quot;</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">&quot;Waits for a person to approve the deploy&quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">approve</span><span class="p">(</span><span class="n">inp</span><span class="p">:</span> <span class="n">ApproveIn</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">Ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ApproveOut</span><span class="p">:</span>
+    <span class="n">ctx</span><span class="o">.</span><span class="n">progress</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;waiting for approval: </span><span class="si">{</span><span class="n">inp</span><span class="o">.</span><span class="n">release</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">inp</span><span class="o">.</span><span class="n">env</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="k">await</span> <span class="n">ctx</span><span class="o">.</span><span class="n">check_cancelled</span><span class="p">()</span>                    <span class="c1"># superflowctl cancel ends the wait: that is the &quot;reject&quot;</span>
+        <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="k">await</span> <span class="n">ctx</span><span class="o">.</span><span class="n">inbox</span><span class="p">(</span><span class="n">timeout</span><span class="o">=</span><span class="mi">20</span><span class="p">):</span>          <span class="c1"># signals sent to this run by the API</span>
+            <span class="k">if</span> <span class="n">m</span><span class="p">[</span><span class="s2">&quot;class&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;signal&quot;</span> <span class="ow">and</span> <span class="n">m</span><span class="p">[</span><span class="s2">&quot;name&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;approve&quot;</span><span class="p">:</span>
+                <span class="n">who</span> <span class="o">=</span> <span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;body&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;by&quot;</span><span class="p">,</span> <span class="s2">&quot;someone&quot;</span><span class="p">)</span>
+                <span class="n">ctx</span><span class="o">.</span><span class="n">progress</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;approved by </span><span class="si">{</span><span class="n">who</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">ApproveOut</span><span class="p">(</span><span class="n">approvedBy</span><span class="o">=</span><span class="n">who</span><span class="p">)</span></code></pre></div>
 <p><strong>Java</strong></p>
-<pre><code class="language-java">@Activity(name = &quot;approve&quot;, description = &quot;Waits for a person to approve the deploy&quot;)
-public static final class Approve implements Step&lt;Approve.In, Approve.Out&gt; {
+<div class="code"><div class="code-head"><span class="lang">java</span></div><pre><code class="language-java"><span class="nd">@Activity</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;approve&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;Waits for a person to approve the deploy&quot;</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Approve</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">Step</span><span class="o">&lt;</span><span class="n">Approve</span><span class="p">.</span><span class="na">In</span><span class="p">,</span><span class="w"> </span><span class="n">Approve</span><span class="p">.</span><span class="na">Out</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
 
-    public record In(String commit, String release, String env) {
-    }
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">record</span> <span class="nc">In</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">commit</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">release</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">env</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">}</span>
 
-    public record Out(String approvedBy) {
-    }
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">record</span> <span class="nc">Out</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">approvedBy</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">}</span>
 
-    @Override
-    public Out run(In in, Ctx ctx) {
-        ctx.progress(&quot;waiting for approval: &quot; + in.release() + &quot; to &quot; + in.env());
-        while (true) {
-            ctx.checkCancelled();           // superflowctl cancel ends the wait: that is the &quot;reject&quot;
-            // signals sent to this run by the API
-            for (Message m : ctx.inbox(Duration.ofSeconds(20))) {
-                if (m instanceof Message.Signal s &amp;&amp; s.name().equals(&quot;approve&quot;)) {
-                    String who = String.valueOf(s.fields().getOrDefault(&quot;by&quot;, &quot;someone&quot;));
-                    ctx.progress(&quot;approved by &quot; + who);
-                    return new Out(who);
-                }
-            }
-        }
-    }
-}</code></pre>
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">Out</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">In</span><span class="w"> </span><span class="n">in</span><span class="p">,</span><span class="w"> </span><span class="n">Ctx</span><span class="w"> </span><span class="n">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">ctx</span><span class="p">.</span><span class="na">progress</span><span class="p">(</span><span class="s">&quot;waiting for approval: &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">release</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot; to &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">in</span><span class="p">.</span><span class="na">env</span><span class="p">());</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="kc">true</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">ctx</span><span class="p">.</span><span class="na">checkCancelled</span><span class="p">();</span><span class="w">           </span><span class="c1">// superflowctl cancel ends the wait: that is the &quot;reject&quot;</span>
+<span class="w">            </span><span class="c1">// signals sent to this run by the API</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">Message</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="na">inbox</span><span class="p">(</span><span class="n">Duration</span><span class="p">.</span><span class="na">ofSeconds</span><span class="p">(</span><span class="mi">20</span><span class="p">)))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">m</span><span class="w"> </span><span class="k">instanceof</span><span class="w"> </span><span class="n">Message</span><span class="p">.</span><span class="na">Signal</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">name</span><span class="p">().</span><span class="na">equals</span><span class="p">(</span><span class="s">&quot;approve&quot;</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">String</span><span class="w"> </span><span class="n">who</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">String</span><span class="p">.</span><span class="na">valueOf</span><span class="p">(</span><span class="n">s</span><span class="p">.</span><span class="na">fields</span><span class="p">().</span><span class="na">getOrDefault</span><span class="p">(</span><span class="s">&quot;by&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;someone&quot;</span><span class="p">));</span>
+<span class="w">                    </span><span class="n">ctx</span><span class="p">.</span><span class="na">progress</span><span class="p">(</span><span class="s">&quot;approved by &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">who</span><span class="p">);</span>
+<span class="w">                    </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Out</span><span class="p">(</span><span class="n">who</span><span class="p">);</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre></div>
 <p><strong>Go</strong></p>
-<pre><code class="language-go">type ApproveIn struct {
-	Commit  string `json:&quot;commit&quot;`
-	Release string `json:&quot;release&quot;`
-	Env     string `json:&quot;env&quot;`
-}
+<div class="code"><div class="code-head"><span class="lang">go</span></div><pre><code class="language-go"><span class="kd">type</span><span class="w"> </span><span class="nx">ApproveIn</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">Commit</span><span class="w">  </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:&quot;commit&quot;`</span>
+<span class="w">	</span><span class="nx">Release</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:&quot;release&quot;`</span>
+<span class="w">	</span><span class="nx">Env</span><span class="w">     </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:&quot;env&quot;`</span>
+<span class="p">}</span>
 
-type ApproveOut struct {
-	ApprovedBy string `json:&quot;approvedBy&quot;`
-}
+<span class="kd">type</span><span class="w"> </span><span class="nx">ApproveOut</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">ApprovedBy</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:&quot;approvedBy&quot;`</span>
+<span class="p">}</span>
 
-func approve(ctx *sdk.Ctx, in ApproveIn) (ApproveOut, error) {
-	ctx.Progress(&quot;waiting for approval: &quot; + in.Release + &quot; to &quot; + in.Env)
-	for {
-		if err := ctx.CheckCancelled(); err != nil { // superflowctl cancel ends the wait: that is the &quot;reject&quot;
-			return ApproveOut{}, err
-		}
-		messages, err := ctx.Inbox(20 * time.Second) // signals sent to this run by the API
-		if err != nil {
-			return ApproveOut{}, err
-		}
-		for _, m := range messages {
-			if m.Is(sdk.MsgSignal, &quot;approve&quot;) {
-				who, ok := m.Fields()[&quot;by&quot;].(string)
-				if !ok {
-					who = &quot;someone&quot;
-				}
-				ctx.Progress(&quot;approved by &quot; + who)
-				return ApproveOut{ApprovedBy: who}, nil
-			}
-		}
-	}
-}</code></pre>
+<span class="kd">func</span><span class="w"> </span><span class="nx">approve</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="o">*</span><span class="nx">sdk</span><span class="p">.</span><span class="nx">Ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">in</span><span class="w"> </span><span class="nx">ApproveIn</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">ApproveOut</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">Progress</span><span class="p">(</span><span class="s">&quot;waiting for approval: &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">in</span><span class="p">.</span><span class="nx">Release</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot; to &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">in</span><span class="p">.</span><span class="nx">Env</span><span class="p">)</span>
+<span class="w">	</span><span class="k">for</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">CheckCancelled</span><span class="p">();</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="c1">// superflowctl cancel ends the wait: that is the &quot;reject&quot;</span>
+<span class="w">			</span><span class="k">return</span><span class="w"> </span><span class="nx">ApproveOut</span><span class="p">{},</span><span class="w"> </span><span class="nx">err</span>
+<span class="w">		</span><span class="p">}</span>
+<span class="w">		</span><span class="nx">messages</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">Inbox</span><span class="p">(</span><span class="mi">20</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Second</span><span class="p">)</span><span class="w"> </span><span class="c1">// signals sent to this run by the API</span>
+<span class="w">		</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">			</span><span class="k">return</span><span class="w"> </span><span class="nx">ApproveOut</span><span class="p">{},</span><span class="w"> </span><span class="nx">err</span>
+<span class="w">		</span><span class="p">}</span>
+<span class="w">		</span><span class="k">for</span><span class="w"> </span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">m</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">range</span><span class="w"> </span><span class="nx">messages</span><span class="w"> </span><span class="p">{</span>
+<span class="w">			</span><span class="k">if</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">Is</span><span class="p">(</span><span class="nx">sdk</span><span class="p">.</span><span class="nx">MsgSignal</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;approve&quot;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">				</span><span class="nx">who</span><span class="p">,</span><span class="w"> </span><span class="nx">ok</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">Fields</span><span class="p">()[</span><span class="s">&quot;by&quot;</span><span class="p">].(</span><span class="kt">string</span><span class="p">)</span>
+<span class="w">				</span><span class="k">if</span><span class="w"> </span><span class="p">!</span><span class="nx">ok</span><span class="w"> </span><span class="p">{</span>
+<span class="w">					</span><span class="nx">who</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">&quot;someone&quot;</span>
+<span class="w">				</span><span class="p">}</span>
+<span class="w">				</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">Progress</span><span class="p">(</span><span class="s">&quot;approved by &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">who</span><span class="p">)</span>
+<span class="w">				</span><span class="k">return</span><span class="w"> </span><span class="nx">ApproveOut</span><span class="p">{</span><span class="nx">ApprovedBy</span><span class="p">:</span><span class="w"> </span><span class="nx">who</span><span class="p">},</span><span class="w"> </span><span class="kc">nil</span>
+<span class="w">			</span><span class="p">}</span>
+<span class="w">		</span><span class="p">}</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="p">}</span></code></pre></div>
 <p><strong>Rust</strong></p>
-<pre><code class="language-rust">#[derive(Deserialize)]
-struct ApproveIn {
-    release: String,
-    env: String,
-}
+<div class="code"><div class="code-head"><span class="lang">rust</span></div><pre><code class="language-rust"><span class="cp">#[derive(Deserialize)]</span>
+<span class="k">struct</span> <span class="nc">ApproveIn</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">release</span>: <span class="nb">String</span><span class="p">,</span>
+<span class="w">    </span><span class="n">env</span>: <span class="nb">String</span><span class="p">,</span>
+<span class="p">}</span>
 
-#[derive(Serialize)]
-#[serde(rename_all = &quot;camelCase&quot;)]
-struct ApproveOut {
-    approved_by: String,
-}
+<span class="cp">#[derive(Serialize)]</span>
+<span class="cp">#[serde(rename_all = </span><span class="s">&quot;camelCase&quot;</span><span class="cp">)]</span>
+<span class="k">struct</span> <span class="nc">ApproveOut</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">approved_by</span>: <span class="nb">String</span><span class="p">,</span>
+<span class="p">}</span>
 
-fn approve(i: ApproveIn, ctx: &amp;Ctx) -&gt; Result&lt;ApproveOut, StepError&gt; {
-    ctx.progress(format!(&quot;waiting for approval: {} to {}&quot;, i.release, i.env));
-    loop {
-        ctx.check_cancelled()?; // superflowctl cancel ends the wait: that is the &quot;reject&quot;
-        for m in ctx.inbox(Duration::from_secs(20))? {
-            // signals sent to this run by the API
-            if m.is(&quot;signal&quot;, &quot;approve&quot;) {
-                let who = m.body[&quot;by&quot;].as_str().unwrap_or(&quot;someone&quot;).to_string();
-                ctx.progress(format!(&quot;approved by {who}&quot;));
-                return Ok(ApproveOut { approved_by: who });
-            }
-        }
-    }
-}</code></pre>
+<span class="k">fn</span> <span class="nf">approve</span><span class="p">(</span><span class="n">i</span>: <span class="nc">ApproveIn</span><span class="p">,</span><span class="w"> </span><span class="n">ctx</span>: <span class="kp">&amp;</span><span class="nc">Ctx</span><span class="p">)</span><span class="w"> </span>-&gt; <span class="nb">Result</span><span class="o">&lt;</span><span class="n">ApproveOut</span><span class="p">,</span><span class="w"> </span><span class="n">StepError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">ctx</span><span class="p">.</span><span class="n">progress</span><span class="p">(</span><span class="fm">format!</span><span class="p">(</span><span class="s">&quot;waiting for approval: {} to {}&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">.</span><span class="n">release</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">.</span><span class="n">env</span><span class="p">));</span>
+<span class="w">    </span><span class="k">loop</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">ctx</span><span class="p">.</span><span class="n">check_cancelled</span><span class="p">()</span><span class="o">?</span><span class="p">;</span><span class="w"> </span><span class="c1">// superflowctl cancel ends the wait: that is the &quot;reject&quot;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="n">inbox</span><span class="p">(</span><span class="n">Duration</span>::<span class="n">from_secs</span><span class="p">(</span><span class="mi">20</span><span class="p">))</span><span class="o">?</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">// signals sent to this run by the API</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="n">is</span><span class="p">(</span><span class="s">&quot;signal&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;approve&quot;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="kd">let</span><span class="w"> </span><span class="n">who</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="n">body</span><span class="p">[</span><span class="s">&quot;by&quot;</span><span class="p">].</span><span class="n">as_str</span><span class="p">().</span><span class="n">unwrap_or</span><span class="p">(</span><span class="s">&quot;someone&quot;</span><span class="p">).</span><span class="n">to_string</span><span class="p">();</span>
+<span class="w">                </span><span class="n">ctx</span><span class="p">.</span><span class="n">progress</span><span class="p">(</span><span class="fm">format!</span><span class="p">(</span><span class="s">&quot;approved by {who}&quot;</span><span class="p">));</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="nb">Ok</span><span class="p">(</span><span class="n">ApproveOut</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">approved_by</span>: <span class="nc">who</span><span class="w"> </span><span class="p">});</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre></div>
 <p>The gate holds a worker slot while it waits. If the gate's worker dies, the next attempt reads the run's messages from the start, so an approval already sent still counts.</p>
 <h2 id="run-it-approve-it">Run it, approve it <a class="anchor" href="#run-it-approve-it">#</a></h2>
 <h3 id="1-start-the-run">1. Start the run <a class="anchor" href="#1-start-the-run">#</a></h3>
 <p>To build <code>release/2.4</code> of a repository and deploy it to production, start the run and follow its event log in the background:</p>
-<pre><code class="language-sh">ID=$(superflowctl start ci-pipeline --input repo=https://git.example.com/shop/api.git --input ref=release/2.4 \
-       --input env=production --quiet)
-superflowctl events &quot;$ID&quot; --follow &amp;                  # watch the levels go by</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh"><span class="nv">ID</span><span class="o">=</span><span class="k">$(</span>superflowctl<span class="w"> </span>start<span class="w"> </span>ci-pipeline<span class="w"> </span>--input<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>https://git.example.com/shop/api.git<span class="w"> </span>--input<span class="w"> </span><span class="nv">ref</span><span class="o">=</span>release/2.4<span class="w"> </span><span class="se">\</span>
+<span class="w">       </span>--input<span class="w"> </span><span class="nv">env</span><span class="o">=</span>production<span class="w"> </span>--quiet<span class="k">)</span>
+superflowctl<span class="w"> </span>events<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$ID</span><span class="s2">&quot;</span><span class="w"> </span>--follow<span class="w"> </span><span class="p">&amp;</span><span class="w">                  </span>#<span class="w"> </span>watch<span class="w"> </span>the<span class="w"> </span>levels<span class="w"> </span>go<span class="w"> </span>by</code></pre></div>
 <p><code>--quiet</code> prints only the run's id. The events show each level as it starts and completes. When <code>package</code> has completed, <code>approve</code> starts and waits.</p>
 <h3 id="2-approve-the-deploy">2. Approve the deploy <a class="anchor" href="#2-approve-the-deploy">#</a></h3>
 <p>The gate waits for a signal named <code>approve</code>, sent to the run. A person, a chat bot or a release tool sends it:</p>
-<pre><code class="language-sh"># the gate waits for this signal (a person, a chat bot, a release tool)
-curl -s -X POST -H &quot;Authorization: Bearer $SUPERFLOWD_API_KEY&quot; -H &#x27;content-type: application/json&#x27; \
-  -d &#x27;{&quot;class&quot;: &quot;signal&quot;, &quot;name&quot;: &quot;approve&quot;, &quot;body&quot;: {&quot;by&quot;: &quot;ada@example.com&quot;}, &quot;key&quot;: &quot;approve-1&quot;}&#x27; \
-  http://127.0.0.1:7700/executions/$ID/messages</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh"><span class="c1"># the gate waits for this signal (a person, a chat bot, a release tool)</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>-H<span class="w"> </span><span class="s2">&quot;Authorization: Bearer </span><span class="nv">$SUPERFLOWD_API_KEY</span><span class="s2">&quot;</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">&#39;content-type: application/json&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">&#39;{&quot;class&quot;: &quot;signal&quot;, &quot;name&quot;: &quot;approve&quot;, &quot;body&quot;: {&quot;by&quot;: &quot;ada@example.com&quot;}, &quot;key&quot;: &quot;approve-1&quot;}&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>http://127.0.0.1:7700/executions/<span class="nv">$ID</span>/messages</code></pre></div>
 <p>The gate returns <code>approvedBy</code> (here <code>ada@example.com</code>), and <code>deploy</code> starts. Last, <code>report</code> echoes the release, the environment and who approved it.</p>
 <h3 id="3-or-reject-it">3. Or reject it <a class="anchor" href="#3-or-reject-it">#</a></h3>
 <p>To reject the deploy, cancel the run:</p>
-<pre><code class="language-sh">superflowctl cancel &quot;$ID&quot;                             # or reject it</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">superflowctl<span class="w"> </span>cancel<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$ID</span><span class="s2">&quot;</span><span class="w">                             </span>#<span class="w"> </span>or<span class="w"> </span>reject<span class="w"> </span>it</code></pre></div>
 <p>The gate sees the cancel at its next check, and the run ends cancelled. Nothing new starts, so <code>deploy</code> never runs.</p>
 <h3 id="4-retry-after-a-failure">4. Retry after a failure <a class="anchor" href="#4-retry-after-a-failure">#</a></h3>
 <p>When a run has failed, fix the cause and <a href="../glossary.html">retry it in place</a>:</p>
-<pre><code class="language-sh">superflowctl retry &quot;$ID&quot; --wait                       # after a failure: completed builds are kept</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">superflowctl<span class="w"> </span>retry<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$ID</span><span class="s2">&quot;</span><span class="w"> </span>--wait<span class="w">                       </span>#<span class="w"> </span>after<span class="w"> </span>a<span class="w"> </span>failure:<span class="w"> </span>completed<span class="w"> </span>builds<span class="w"> </span>are<span class="w"> </span>kept</code></pre></div>
 <p>Completed steps keep their results, and only the failed ones run again, in the same log. <code>--wait</code> follows the run to its end.</p>
 <h2 id="jenkins-terms-in-superflowd">Jenkins terms in superflowd <a class="anchor" href="#jenkins-terms-in-superflowd">#</a></h2>
 <p>If you know Jenkins, this table maps its terms to superflowd's:</p>

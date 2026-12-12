@@ -8,30 +8,138 @@
 <a class="jump" href="#site-nav">All pages &#8595;</a></div><nav id="site-nav" aria-label="Documentation"><a class="brand" href="../../" title="Home">superflowd</a><div class="ver">1.1.0-dev</div><h4>Start here</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../glossary.html">Glossary</a></li></ul><h4>Quickstarts</h4><ul><li><a href="../quickstart/ubuntu.html">Ubuntu</a></li><li><a href="../quickstart/macos.html">macOS</a></li><li><a href="../quickstart/kubernetes.html">Kubernetes</a></li><li><a href="../quickstart/containers.html">Docker / Podman</a></li></ul><h4>Build</h4><ul><li><a href="../workflows.html">Workflow files</a></li><li><a href="../workers.html">Add a worker</a></li><li><a href="../resumable-steps.html">Resumable steps</a></li><li><a href="../control-plane.html">Child runs and messages</a></li><li><a href="../chaos.html">Chaos dry run</a></li></ul><h4>Best practices</h4><ul><li><a href="../best-practices.html">Modelling steps and child runs</a></li><li><a href="../best-practices-deployment.html">Deploying and versioning</a></li></ul><h4>SDKs</h4><ul><li><a href="../sdk/python.html">Python</a></li><li><a href="../sdk/java.html">Java</a></li><li><a href="../sdk/go.html">Go</a></li><li><a href="../sdk/rust.html">Rust</a></li><li><a href="../worker-protocol.html">Without an SDK</a></li></ul><h4>Workflow Recipes</h4><ul><li class="layer">Simple</li><li><a href="../examples/recipe-one-step.html">One step</a></li><li><a href="../examples/recipe-parallel.html">Steps in parallel</a></li><li><a href="../examples/recipe-passing-data.html">Passing data</a></li><li><a href="../examples/recipe-failures.html">When a step fails</a></li><li><a href="../examples/recipe-outbox.html">Transactional outbox</a></li><li><a href="../examples/recipe-inbox.html">Transactional inbox</a></li><li><a href="../examples/recipe-approval.html">Waiting for a person</a></li><li><a href="../examples/recipe-each-item.html">One child run per item</a></li><li><a href="../examples/recipe-right-worker.html">The right worker</a></li><li><a href="../examples/recipe-limits.html">Deadlines and budgets</a></li><li><a href="../examples/ci-pipeline.html">A CI pipeline</a></li><li><a href="../examples/resumable-files.html">A resumable file import</a></li><li><a href="../examples/sales-analysis.html">A sales analysis</a></li><li class="layer">Advanced</li><li><a href="../examples/store-order.html">A shop&#x27;s order over UCP</a></li><li><a href="../examples/ci-buildbarn.html">CI with Buildbarn</a></li><li><a href="../examples/llm-training.html">Distributed training</a></li><li><a href="../examples/agent-swarm.html">An agent swarm</a></li><li><a href="../examples/ai-sdlc.html">AI software delivery</a></li></ul><h4>Install</h4><ul><li><a href="../install/ubuntu.html">Ubuntu (.deb)</a></li><li><a href="../install/macos.html">macOS (Homebrew)</a></li><li><a class="here" href="../install/kubernetes.html">Kubernetes (Helm)</a></li><li><a href="../install/containers.html">Docker / Podman</a></li><li><a href="../install/tarball.html">Tarball</a></li></ul><h4>Operate</h4><ul><li><a href="../operations.html">Operations</a></li><li><a href="../security.html">Security</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../platforms.html">Platform notes</a></li></ul><h4>Reference</h4><ul><li><a href="../configuration.html">Configuration</a></li><li><a href="../settings.html">Settings</a></li><li><a href="../api.html">HTTP API</a></li><li><a href="../cli.html">CLI</a></li></ul><h4>Design</h4><ul><li><a href="../verification.html">Verified claims</a></li><li><a href="../children-and-deadlines.html">Specification: child runs, deadlines, streams</a></li></ul><h4>Code</h4><ul><li><a href="../classes/server.html">The server</a></li><li><a href="../classes/queue.html">The task queue</a></li><li><a href="../classes/superflowd-sdk.html">The superflowd SDK</a></li><li><a href="../classes/sdk-java.html">The Java SDK</a></li></ul><h4>About</h4><ul><li><a href="../temporal.html">Compared with Temporal</a></li><li><a href="../building.html">Building from source</a></li><li><a href="../release-notes.html">Release notes</a></li><li><a href="../license.html">Licence</a></li></ul></nav><main><h1 id="installation-kubernetes-helm">Installation: Kubernetes (Helm) <a class="anchor" href="#installation-kubernetes-helm">#</a></h1><div class="toc">On this page<ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#install">Install</a></li><li><a href="#upgrades">Upgrades</a></li><li><a href="#uninstall">Uninstall</a></li><li><a href="#the-values-are-the-settings-file">The values are the settings file</a></li><li><a href="#how-a-pod-lives-and-dies">How a pod lives and dies</a></li><li><a href="#compute">Compute</a></li><li><a href="#disk">Disk</a></li><li><a href="#workers-in-the-cluster">Workers in the cluster</a></li><li><a href="#spreading-over-zones">Spreading over zones</a></li><li><a href="#check-it-before-installing">Check it before installing</a></li><li><a href="#what-was-measured">What was measured</a></li><li><a href="#next-steps">Next steps</a></li></ul></div>
 <p>The Helm chart runs superflowd servers on a Kubernetes cluster that you operate. This page shows how to install, check, upgrade and remove it. The rest of the page is a reference: the chart's values, and how its pods start, move and stop. To try the chart on a local cluster first, follow the <a href="../quickstart/kubernetes.html">Kubernetes quickstart</a>.</p>
 <p>The chart deploys the server as a Deployment behind a Service. The server's config is in a ConfigMap, its workflow files are in another, and the database password and API keys are in Secrets. The migrations run as a Helm hook Job.</p>
-<pre><code class="language-text">                   Service superflowd :7700
-                         │
-      Deployment superflowd (2 replicas, PDB minAvailable 1, spread over nodes)
-         │   rollout: one new pod at a time (maxSurge 1, maxUnavailable 0), ready 20 s before an old one stops
-         │   stop: preStop 5 s → drain (≤ 20 s) → runs handed over → requests&#x27; grace (≤ 30 s)
-         │   probes: startup and liveness /actuator/health/liveness, readiness /actuator/health/readiness
-         ▼
-   PostgreSQL (yours; or the chart&#x27;s single-instance one)      workers (yours, or the chart&#x27;s)</code></pre>
+<figure class="diagram wide"><div class="canvas"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 871.30 357.05" width="871" height="357" role="img" aria-label="The chart: a Service in front of a Deployment of two server pods, with its config, workflow files and secrets; the servers use your PostgreSQL (or the chart's) and your workers (or the chart's) poll them." focusable="false">
+<g id="d1-graph0" transform="scale(1 1) rotate(0) translate(14.4 342.65)">
+<g id="d1-clust2">
+<path fill="transparent" stroke="#394157" stroke-dasharray="5,2" d="M80,-76.25C80,-76.25 613,-76.25 613,-76.25 619,-76.25 625,-82.25 625,-88.25 625,-88.25 625,-243.25 625,-243.25 625,-249.25 619,-255.25 613,-255.25 613,-255.25 80,-255.25 80,-255.25 74,-255.25 68,-249.25 68,-243.25 68,-243.25 68,-88.25 68,-88.25 68,-82.25 74,-76.25 80,-76.25" />
+<text text-anchor="middle" x="346.5" y="-241.65" font-family="DejaVu Sans Mono" font-size="12.00" fill="#9aa2b8">Deployment superflowd: 2 replicas, PDB minAvailable 1, spread over nodes</text>
+</g>
+
+<g id="d1-node1">
+<path fill="#151923" stroke="#7f8aa6" stroke-width="1.2" d="M304.83,-323.75C304.83,-323.75 119.17,-323.75 119.17,-323.75 114.33,-323.75 109.5,-318.92 109.5,-314.08 109.5,-314.08 109.5,-304.42 109.5,-304.42 109.5,-299.58 114.33,-294.75 119.17,-294.75 119.17,-294.75 304.83,-294.75 304.83,-294.75 309.67,-294.75 314.5,-299.58 314.5,-304.42 314.5,-304.42 314.5,-314.08 314.5,-314.08 314.5,-318.92 309.67,-323.75 304.83,-323.75" />
+<text text-anchor="middle" x="212" y="-305.85" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">Service superflowd :7700</text>
+</g>
+
+<g id="d1-node4">
+<path fill="#212a47" stroke="#8ea9ff" stroke-width="1.2" d="M311.33,-226.25C311.33,-226.25 186.67,-226.25 186.67,-226.25 181.83,-226.25 177,-221.42 177,-216.58 177,-216.58 177,-206.92 177,-206.92 177,-202.08 181.83,-197.25 186.67,-197.25 186.67,-197.25 311.33,-197.25 311.33,-197.25 316.17,-197.25 321,-202.08 321,-206.92 321,-206.92 321,-216.58 321,-216.58 321,-221.42 316.17,-226.25 311.33,-226.25" />
+<text text-anchor="middle" x="249" y="-208.35" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">pod: server</text>
+</g>
+
+<g id="d1-edge3">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M217.3,-294.57C223.51,-278.54 233.86,-251.83 241.04,-233.31" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="243.46,-233.82 243.71,-226.41 238.9,-232.05 243.46,-233.82" />
+</g>
+
+<g id="d1-node5">
+<path fill="#212a47" stroke="#8ea9ff" stroke-width="1.2" d="M487.33,-226.25C487.33,-226.25 362.67,-226.25 362.67,-226.25 357.83,-226.25 353,-221.42 353,-216.58 353,-216.58 353,-206.92 353,-206.92 353,-202.08 357.83,-197.25 362.67,-197.25 362.67,-197.25 487.33,-197.25 487.33,-197.25 492.17,-197.25 497,-202.08 497,-206.92 497,-206.92 497,-216.58 497,-216.58 497,-221.42 492.17,-226.25 487.33,-226.25" />
+<text text-anchor="middle" x="425" y="-208.35" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">pod: server</text>
+</g>
+
+<g id="d1-edge4">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M243.96,-294.65C268.63,-284.08 303.58,-268.96 334,-255.25 352.53,-246.9 373.04,-237.35 389.9,-229.42" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="391.11,-231.55 396.4,-226.35 389.03,-227.12 391.11,-231.55" />
+</g>
+
+<g id="d1-node2">
+<path fill="#151923" stroke="#7f8aa6" stroke-width="1.2" d="M510,-328.25C510,-328.25 352,-328.25 352,-328.25 346,-328.25 340,-322.25 340,-316.25 340,-316.25 340,-302.25 340,-302.25 340,-296.25 346,-290.25 352,-290.25 352,-290.25 510,-290.25 510,-290.25 516,-290.25 522,-296.25 522,-302.25 522,-302.25 522,-316.25 522,-316.25 522,-322.25 516,-328.25 510,-328.25" />
+<text text-anchor="middle" x="431" y="-312.85" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">workers</text>
+<text text-anchor="middle" x="431" y="-298.85" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">yours, or the chart's</text>
+</g>
+
+<g id="d1-edge5">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" stroke-dasharray="5,2" d="M429.84,-289.84C429.34,-281.9 428.73,-272.2 428.12,-262.39" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="430.55,-262.08 427.67,-255.25 425.66,-262.39 430.55,-262.08" />
+<text text-anchor="middle" x="445" y="-266.45" font-family="DejaVu Sans Mono" font-size="11.00" fill="#c3c9d8"> poll</text>
+</g>
+
+<g id="d1-node3">
+<path fill="#151923" stroke="#394157" stroke-width="1.2" d="M830.5,-328.25C830.5,-328.25 559.5,-328.25 559.5,-328.25 553.5,-328.25 547.5,-322.25 547.5,-316.25 547.5,-316.25 547.5,-302.25 547.5,-302.25 547.5,-296.25 553.5,-290.25 559.5,-290.25 559.5,-290.25 830.5,-290.25 830.5,-290.25 836.5,-290.25 842.5,-296.25 842.5,-302.25 842.5,-302.25 842.5,-316.25 842.5,-316.25 842.5,-322.25 836.5,-328.25 830.5,-328.25" />
+<text text-anchor="middle" x="695" y="-312.85" font-family="DejaVu Sans Mono" font-size="13.00" fill="#c3c9d8">ConfigMaps: config, workflow files</text>
+<text text-anchor="middle" x="695" y="-298.85" font-family="DejaVu Sans Mono" font-size="13.00" fill="#c3c9d8">Secrets: database password, API keys</text>
+</g>
+
+<g id="d1-edge6">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" stroke-dasharray="1,5" d="M643.9,-290.17C617.73,-280.92 584.6,-269.2 552.08,-257.7" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="552.57,-255.27 545.15,-255.25 550.93,-259.89 552.57,-255.27" />
+<text text-anchor="middle" x="626.5" y="-266.45" font-family="DejaVu Sans Mono" font-size="11.00" fill="#c3c9d8"> mounted</text>
+</g>
+
+<g id="d1-node6">
+<polygon fill="#141826" stroke="#394157" stroke-width="1.2" points="561.5,-166.25 124.5,-166.25 124.5,-84.25 567.5,-84.25 567.5,-160.25 561.5,-166.25" />
+<polyline fill="none" stroke="#394157" stroke-width="1.2" points="561.5,-166.25 561.5,-160.25 " />
+<polyline fill="none" stroke="#394157" stroke-width="1.2" points="567.5,-160.25 561.5,-160.25 " />
+<text text-anchor="start" x="136.5" y="-152.45" font-family="DejaVu Sans Mono" font-size="11.00" fill="#c3c9d8">rollout: one new pod at a time (maxSurge 1, maxUnavailable 0),</text>
+<text text-anchor="start" x="136.5" y="-140.45" font-family="DejaVu Sans Mono" font-size="11.00" fill="#c3c9d8">  ready 20 s before an old one stops</text>
+<text text-anchor="start" x="136.5" y="-128.45" font-family="DejaVu Sans Mono" font-size="11.00" fill="#c3c9d8">stop: preStop 5 s → drain (≤ 20 s) → runs handed over</text>
+<text text-anchor="start" x="136.5" y="-116.45" font-family="DejaVu Sans Mono" font-size="11.00" fill="#c3c9d8">  → requests' grace (≤ 30 s)</text>
+<text text-anchor="start" x="136.5" y="-104.45" font-family="DejaVu Sans Mono" font-size="11.00" fill="#c3c9d8">probes: startup and liveness /actuator/health/liveness,</text>
+<text text-anchor="start" x="136.5" y="-92.45" font-family="DejaVu Sans Mono" font-size="11.00" fill="#c3c9d8">  readiness /actuator/health/readiness</text>
+</g>
+
+
+
+<g id="d1-node7">
+<path fill="#16302a" stroke="#7fd1a8" stroke-width="1.2" d="M512,-47.6C512,-50.24 437.6,-52.38 346,-52.38 254.4,-52.38 180,-50.24 180,-47.6 180,-47.6 180,-4.65 180,-4.65 180,-2.01 254.4,0.13 346,0.13 437.6,0.13 512,-2.01 512,-4.65 512,-4.65 512,-47.6 512,-47.6" />
+<path fill="none" stroke="#7fd1a8" stroke-width="1.2" d="M512,-47.6C512,-44.97 437.6,-42.83 346,-42.83 254.4,-42.83 180,-44.97 180,-47.6" />
+<text text-anchor="middle" x="346" y="-29.73" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">PostgreSQL</text>
+<text text-anchor="middle" x="346" y="-15.72" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">yours, or the chart's single-instance one</text>
+</g>
+
+<g id="d1-edge7">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M346,-76.25C346,-70.55 346,-64.84 346,-59.44" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="348.45,-59.37 346,-52.37 343.55,-59.37 348.45,-59.37" />
+</g>
+
+<g id="d1-node8">
+<path fill="#151923" stroke="#394157" stroke-width="1.2" d="M118,-45.12C118,-45.12 12,-45.12 12,-45.12 6,-45.12 0,-39.12 0,-33.12 0,-33.12 0,-19.12 0,-19.12 0,-13.12 6,-7.12 12,-7.12 12,-7.12 118,-7.12 118,-7.12 124,-7.12 130,-13.12 130,-19.12 130,-19.12 130,-33.12 130,-33.12 130,-39.12 124,-45.12 118,-45.12" />
+<text text-anchor="middle" x="65" y="-29.73" font-family="DejaVu Sans Mono" font-size="13.00" fill="#c3c9d8">Helm hook Job:</text>
+<text text-anchor="middle" x="65" y="-15.72" font-family="DejaVu Sans Mono" font-size="13.00" fill="#c3c9d8">the migrations</text>
+</g>
+
+<g id="d1-edge8">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" stroke-dasharray="5,2" d="M130.04,-26.12C144.16,-26.12 158.29,-26.12 172.42,-26.12" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="172.81,-28.58 179.81,-26.12 172.81,-23.68 172.81,-28.58" />
+</g>
+</g>
+</svg></div><figcaption>The chart: a Service in front of a Deployment of two server pods, with its config, workflow files and secrets; the servers use your PostgreSQL (or the chart's) and your workers (or the chart's) poll them.</figcaption><details class="diagram-source"><summary>Diagram source (Graphviz)</summary><pre><code>digraph chart {
+  compound=true; nodesep=0.4; ranksep=0.45
+  svc [label=&quot;Service superflowd :7700&quot;, color=&quot;@ext&quot;, fillcolor=&quot;@extfill&quot;]
+  workers [label=&quot;workers\nyours, or the chart&#x27;s&quot;, color=&quot;@ext&quot;, fillcolor=&quot;@extfill&quot;]
+  cfg [label=&quot;ConfigMaps: config, workflow files\nSecrets: database password, API keys&quot;, color=&quot;@line&quot;, fillcolor=&quot;@extfill&quot;, fontcolor=&quot;@fg2&quot;]
+  {rank=same; svc; workers; cfg}
+  subgraph cluster_deploy {
+    label=&quot;Deployment superflowd: 2 replicas, PDB minAvailable 1, spread over nodes&quot;
+    pod1 [label=&quot;pod: server&quot;, color=&quot;@accent&quot;, fillcolor=&quot;@accentfill&quot;, width=2]
+    pod2 [label=&quot;pod: server&quot;, color=&quot;@accent&quot;, fillcolor=&quot;@accentfill&quot;, width=2]
+    rules [shape=note, style=filled, fontsize=11, color=&quot;@line&quot;, fillcolor=&quot;@cluster&quot;, fontcolor=&quot;@fg2&quot;,
+           label=&quot;rollout: one new pod at a time (maxSurge 1, maxUnavailable 0),\l  ready 20 s before an old one stops\lstop: preStop 5 s → drain (≤ 20 s) → runs handed over\l  → requests&#x27; grace (≤ 30 s)\lprobes: startup and liveness /actuator/health/liveness,\l  readiness /actuator/health/readiness\l&quot;]
+    {pod1 pod2} -&gt; rules [style=invis]
+  }
+  pg [shape=cylinder, style=filled, label=&quot;PostgreSQL\nyours, or the chart&#x27;s single-instance one&quot;, color=&quot;@db&quot;, fillcolor=&quot;@dbfill&quot;]
+  job [label=&quot;Helm hook Job:\nthe migrations&quot;, color=&quot;@line&quot;, fillcolor=&quot;@extfill&quot;, fontcolor=&quot;@fg2&quot;]
+  {rank=same; pg; job}
+  svc -&gt; {pod1 pod2}
+  workers -&gt; pod2 [lhead=cluster_deploy, style=dashed, label=&quot; poll&quot;]
+  cfg -&gt; pod2 [lhead=cluster_deploy, style=dotted, label=&quot; mounted&quot;]
+  rules -&gt; pg [ltail=cluster_deploy]
+  job -&gt; pg [style=dashed]
+}</code></pre></details></figure>
 <p>The chart's defaults follow how Kubernetes starts, moves and stops pods:</p>
 <ul><li>A server that is told to stop hands its runs to the others before it goes.</li><li>Its memory and disk are requested and bounded.</li><li>The chart refuses to render settings that would get a pod killed or evicted.</li></ul>
 <h2 id="before-you-start">Before you start <a class="anchor" href="#before-you-start">#</a></h2>
 <ul><li>Kubernetes 1.31 or newer, and <code>helm</code> 3.8 or newer, which installs charts from OCI registries.</li><li>The chart, <code>oci://ghcr.io/revsnai/charts/superflowd</code>, version 1.1.0-dev. Helm downloads it when you install. Its source is <code>charts/superflowd</code> in the product's folder.</li><li>The server image, <code>ghcr.io/revsnai/superflowd</code>, where your cluster can pull it. The chart uses it at the chart's version by default (<a href="containers.html">Docker / Podman</a>). To pull from your own registry, copy the image there and set <code>superflowd.kubernetes.image</code> to your registry's copy.</li><li>PostgreSQL 14 or newer, with the server's password in a Secret. For trying the chart out, it can run a single-instance PostgreSQL of its own instead (<code>postgresql.enabled</code>).</li><li>The first time, a database user that is a superuser, or a DBA who runs the bootstrap SQL first.</li><li>With polling workers, a Secret with the queue's certificates (<a href="#workers-in-the-cluster">Workers in the cluster</a>).</li></ul>
 <h2 id="install">Install <a class="anchor" href="#install">#</a></h2>
 <p>Create a namespace and a Secret with the database password, write a values file, and install the chart:</p>
-<pre><code class="language-sh">kubectl create namespace workflows
-kubectl -n workflows create secret generic superflowd-db --from-literal=password=&#x27;...&#x27;
-cat &gt; superflowd.yaml &lt;&lt;&#x27;YAML&#x27;
-superflowd:
-  database:
-    url: jdbc:postgresql://pg.example.internal:5432/superflowd?sslmode=require
-  kubernetes:
-    secrets: {database: {name: superflowd-db}}
-YAML
-helm install superflowd oci://ghcr.io/revsnai/charts/superflowd --version 1.1.0-dev -n workflows -f superflowd.yaml --timeout 10m</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">kubectl<span class="w"> </span>create<span class="w"> </span>namespace<span class="w"> </span>workflows
+kubectl<span class="w"> </span>-n<span class="w"> </span>workflows<span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>superflowd-db<span class="w"> </span>--from-literal<span class="o">=</span><span class="nv">password</span><span class="o">=</span><span class="s1">&#39;...&#39;</span>
+cat<span class="w"> </span>&gt;<span class="w"> </span>superflowd.yaml<span class="w"> </span><span class="s">&lt;&lt;&#39;YAML&#39;</span>
+<span class="s">superflowd:</span>
+<span class="s">  database:</span>
+<span class="s">    url: jdbc:postgresql://pg.example.internal:5432/superflowd?sslmode=require</span>
+<span class="s">  kubernetes:</span>
+<span class="s">    secrets: {database: {name: superflowd-db}}</span>
+<span class="s">YAML</span>
+helm<span class="w"> </span>install<span class="w"> </span>superflowd<span class="w"> </span>oci://ghcr.io/revsnai/charts/superflowd<span class="w"> </span>--version<span class="w"> </span><span class="m">1</span>.1.0-dev<span class="w"> </span>-n<span class="w"> </span>workflows<span class="w"> </span>-f<span class="w"> </span>superflowd.yaml<span class="w"> </span>--timeout<span class="w"> </span>10m</code></pre></div>
 <p><code>helm install</code> downloads the chart from <code>ghcr.io</code> and installs the release <code>superflowd</code>. To see what the chart will make before you install it, render it first (<a href="#check-it-before-installing">Check it before installing</a>).</p>
 <p>The server's image is built for <code>linux/amd64</code> and <code>linux/arm64</code>, so nodes of either kind run it, and each release's notes list the digests of the chart and the images, to check what you pulled against. The chart and the images are signed: <a href="tarball.html#verify-a-release">Verify a release</a>. To run exactly the image you checked, pin it by its digest: <code>--set superflowd.kubernetes.image.digest=sha256:&lt;digest&gt;</code> renders <code>ghcr.io/revsnai/superflowd@sha256:&lt;digest&gt;</code> instead of the tag (the render refuses anything but <code>sha256:</code> and 64 hex digits).</p>
 <h3 id="what-the-migration-job-does">What the migration Job does <a class="anchor" href="#what-the-migration-job-does">#</a></h3>
@@ -40,26 +148,26 @@ helm install superflowd oci://ghcr.io/revsnai/charts/superflowd --version 1.1.0-
 <p>The first time, the database user must be a superuser, or a DBA runs the bootstrap SQL first. To print that SQL, run <code>superflowd migrate --print-bootstrap</code> on any machine with the package, or <code>podman run --rm ghcr.io/revsnai/superflowd:1.1.0-dev migrate --print-bootstrap</code>.</p>
 <h3 id="check-that-it-is-running">Check that it is running <a class="anchor" href="#check-that-it-is-running">#</a></h3>
 <p>Wait for the rollout, then ask a server whether it is ready:</p>
-<pre><code class="language-sh">kubectl -n workflows rollout status deploy/superflowd --timeout=180s
-kubectl -n workflows exec deploy/superflowd -c server -- superflowctl health</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">kubectl<span class="w"> </span>-n<span class="w"> </span>workflows<span class="w"> </span>rollout<span class="w"> </span>status<span class="w"> </span>deploy/superflowd<span class="w"> </span>--timeout<span class="o">=</span>180s
+kubectl<span class="w"> </span>-n<span class="w"> </span>workflows<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>deploy/superflowd<span class="w"> </span>-c<span class="w"> </span>server<span class="w"> </span>--<span class="w"> </span>superflowctl<span class="w"> </span>health</code></pre></div>
 <p>You should see <code>UP</code>: the server answers, and PostgreSQL is reachable. <code>helm install</code> also prints the chart's notes: the API's address inside the cluster, a <code>kubectl port-forward</code> command to reach it from your machine, a command that makes an operator key and, with your own database, the connections the servers may open.</p>
 <h3 id="create-api-keys">Create API keys <a class="anchor" href="#create-api-keys">#</a></h3>
 <p>Keys can live in the database. Make them in a running pod, with no values to change and no restart:</p>
-<pre><code class="language-sh">kubectl -n workflows exec deploy/superflowd -c server -- superflowd key create --name ci --operator</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">kubectl<span class="w"> </span>-n<span class="w"> </span>workflows<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>deploy/superflowd<span class="w"> </span>-c<span class="w"> </span>server<span class="w"> </span>--<span class="w"> </span>superflowd<span class="w"> </span>key<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>ci<span class="w"> </span>--operator</code></pre></div>
 <p>Or put keys in the values:</p>
 <ul><li>hashes in the file (<code>superflowd.auth.keys</code>, from <code>superflowd gen-key</code>), or</li><li>a Secret you made with an <code>api-keys.yaml</code> (<code>superflowd.kubernetes.secrets.apiKeys</code>).</li></ul>
 <h2 id="upgrades">Upgrades <a class="anchor" href="#upgrades">#</a></h2>
 <p>Upgrade to the new version of the chart, with the same values file:</p>
-<pre><code class="language-sh">helm upgrade superflowd oci://ghcr.io/revsnai/charts/superflowd --version &lt;new&gt; -n workflows -f superflowd.yaml --timeout 10m</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">helm<span class="w"> </span>upgrade<span class="w"> </span>superflowd<span class="w"> </span>oci://ghcr.io/revsnai/charts/superflowd<span class="w"> </span>--version<span class="w"> </span>&lt;new&gt;<span class="w"> </span>-n<span class="w"> </span>workflows<span class="w"> </span>-f<span class="w"> </span>superflowd.yaml<span class="w"> </span>--timeout<span class="w"> </span>10m</code></pre></div>
 <p>The new chart's default image is the server image of the same version.</p>
 <ol><li>The pre-upgrade hook runs <code>superflowd migrate --wait 120s</code>. Migrations only add to the schema, and running them twice does nothing the second time. So a failed upgrade can be run again as it is.</li><li>The servers roll one at a time, as in <a href="#a-rollout">A rollout</a>. Runs on a server that stops are handed to the others.</li><li>Workers roll with their own Deployments, each pod finishing its steps within its <code>grace</code>.</li></ol>
 <p>A changed setting is a rollout as well, because the pods carry a checksum of their config and Secrets.</p>
 <h2 id="uninstall">Uninstall <a class="anchor" href="#uninstall">#</a></h2>
-<pre><code class="language-sh">helm uninstall superflowd -n workflows</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">helm<span class="w"> </span>uninstall<span class="w"> </span>superflowd<span class="w"> </span>-n<span class="w"> </span>workflows</code></pre></div>
 <p>Your own database stays as it is. With the chart's PostgreSQL, <code>helm uninstall</code> keeps its volume and the Secret with its password (<a href="#disk">Disk</a>), and the chart's notes print the two commands that delete them.</p>
 <h2 id="the-values-are-the-settings-file">The values are the settings file <a class="anchor" href="#the-values-are-the-settings-file">#</a></h2>
 <p><code>helm install -f superflowd.yaml</code> takes the same file as a machine does (<a href="../configuration.html">Configuration</a>). Every setting is in its usual place and has its usual default: <code>superflowd.runs.timeout</code>, <code>superflowd.steps.retry</code>, <code>superflowd.queue.lease</code>, <code>superflowd.children.limits</code>, <code>superflowd.server.drain</code>, and all the others (<a href="../settings.html">Settings</a>). You can give a machine's file as it is, with a second file for the cluster:</p>
-<pre><code class="language-sh">helm install superflowd oci://ghcr.io/revsnai/charts/superflowd --version 1.1.0-dev -n workflows -f superflowd.yaml -f cluster.yaml --timeout 10m</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">helm<span class="w"> </span>install<span class="w"> </span>superflowd<span class="w"> </span>oci://ghcr.io/revsnai/charts/superflowd<span class="w"> </span>--version<span class="w"> </span><span class="m">1</span>.1.0-dev<span class="w"> </span>-n<span class="w"> </span>workflows<span class="w"> </span>-f<span class="w"> </span>superflowd.yaml<span class="w"> </span>-f<span class="w"> </span>cluster.yaml<span class="w"> </span>--timeout<span class="w"> </span>10m</code></pre></div>
 <p><code>superflowd.kubernetes</code> is the chart's own namespace: what exists only in a cluster. <code>helm show values oci://ghcr.io/revsnai/charts/superflowd --version 1.1.0-dev</code> prints it at its defaults, and <a href="../settings.html#superflowdkubernetes">Settings</a> lists every value. The main ones follow.</p>
 <h3 id="what-to-deploy">What to deploy <a class="anchor" href="#what-to-deploy">#</a></h3>
 <div class="table"><table><thead><tr><th>Below <code>superflowd.kubernetes</code></th><th>Default</th><th>What</th></tr></thead><tbody><tr><td><code>replicas</code></td><td><code>2</code></td><td>Servers. Any number works, and each takes over the others' runs.</td></tr><tr><td><code>image</code></td><td><code>ghcr.io/revsnai/superflowd</code>, the chart's version</td><td><code>{repository, tag, pullPolicy}</code>. A chart packaged from the repository's source uses <code>localhost/superflowd</code> instead (<a href="../building.html">Building from source</a>).</td></tr><tr><td><code>secrets.database</code></td><td></td><td>A Secret with the password, as <code>{name, key}</code> (key <code>password</code>). Without it, the chart makes one from <code>superflowd.database.password</code>.</td></tr><tr><td><code>secrets.apiKeys</code></td><td></td><td>A Secret with <code>api-keys.yaml</code>. Without it, the chart makes one from <code>superflowd.auth.keys</code>.</td></tr><tr><td><code>secrets.queueTls</code></td><td></td><td><strong>Required with polling workers:</strong> a Secret with <code>ca.crt</code>, <code>server.crt</code>, <code>server.key</code> (<code>superflowd ca init</code>).</td></tr><tr><td><code>workflows.files</code></td><td><code>{}</code></td><td>Workflow files, as <code>name.json: content</code>.</td></tr><tr><td><code>workflows.includeHello</code></td><td><code>false</code></td><td>Adds the hello workflows, which need the hello worker.</td></tr><tr><td><code>workers</code></td><td><code>[]</code></td><td>Workers deployed with the release (<a href="#workers-in-the-cluster">Workers in the cluster</a>).</td></tr><tr><td><code>migrations.enabled</code></td><td><code>true</code></td><td>The <code>superflowd migrate</code> hook Job (pre-install, pre-upgrade).</td></tr><tr><td><code>postgresql.enabled</code></td><td><code>false</code></td><td>A single-instance PostgreSQL 16 for trying it out, with no backups and no HA.</td></tr></tbody></table></div>
@@ -101,11 +209,11 @@ kubectl -n workflows exec deploy/superflowd -c server -- superflowctl health</co
 <p>The chart therefore gives every container an <code>ephemeral-storage</code> request and limit. It refuses a limit that cannot hold the container's volumes plus 256 Mi of logs. An evicted server is a stop like any other.</p>
 <h2 id="compute">Compute <a class="anchor" href="#compute">#</a></h2>
 <p>The server's resources, at their defaults:</p>
-<pre><code class="language-yaml">superflowd:
-  kubernetes:
-    resources:
-      requests: {cpu: 500m, memory: 1Gi, ephemeral-storage: 256Mi}
-      limits: {memory: 1Gi, ephemeral-storage: 1Gi}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">yaml</span></div><pre><code class="language-yaml"><span class="nt">superflowd</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">kubernetes</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">requests</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="nv">500m</span><span class="p p-Indicator">,</span><span class="nt"> memory</span><span class="p">:</span><span class="w"> </span><span class="nv">1Gi</span><span class="p p-Indicator">,</span><span class="nt"> ephemeral-storage</span><span class="p">:</span><span class="w"> </span><span class="nv">256Mi</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">limits</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="nv">1Gi</span><span class="p p-Indicator">,</span><span class="nt"> ephemeral-storage</span><span class="p">:</span><span class="w"> </span><span class="nv">1Gi</span><span class="p p-Indicator">}</span></code></pre></div>
 <ul><li><strong>Memory: the request is the limit.</strong> A server never uses memory it did not request, so a busy node does not evict it before its neighbours. The chart refuses a memory request below the limit.</li><li><strong>No CPU limit.</strong> A CPU limit throttles the process in 100 ms slices, and a throttled server renews its leases late. Without one, the server may use idle CPU on its node, and the request decides its share when the node is busy. Set the request to what the server needs under its usual load.</li><li><strong>The heap follows the limit.</strong> Unless the file sets <code>superflowd.server.jvm.heap</code>, the chart sets it to <code>65%</code> of the memory limit. The launcher turns that into <code>-XX:MaxRAMPercentage=65 -XX:InitialRAMPercentage=65</code>, and bounds the rest of the JVM: direct buffers at 10% of the limit (at least 64 MB), code cache 64 MB, metaspace 128 MB. At 1Gi, the heap is about 665 MB. The chart refuses a share or a size above 75% of the limit, because the JVM needs about 175 MB beside its heap.</li><li><strong>Processors follow the request.</strong> The JVM sizes its garbage collector and thread pools by the processors it sees. Without a CPU limit, it would see every core of the node. The chart passes the CPU request, rounded up, as <code>SUPERFLOWD_SERVER_JVM_PROCESSORS</code>, and the launcher sets <code>-XX:ActiveProcessorCount</code> to it, at least 2. Setting <code>superflowd.server.jvm.processors</code> yourself overrides it.</li><li><strong>Database connections.</strong> A server pod opens at most <code>database.pool.server</code> + <code>database.pool.queue</code> + 2 connections (16 + 8 + 2 = 26 at the defaults), and a rollout adds one pod. So the database must allow (<code>replicas</code> + 1) × 26, plus its other clients. The chart refuses to render more than its own PostgreSQL's <code>max_connections</code> − 10, and its notes give the figure for your own database.</li></ul>
 <p>To grow a server, raise the request and the limit together. The heap follows.</p>
 <h2 id="disk">Disk <a class="anchor" href="#disk">#</a></h2>
@@ -119,19 +227,19 @@ kubectl -n workflows exec deploy/superflowd -c server -- superflowctl health</co
 <h2 id="workers-in-the-cluster">Workers in the cluster <a class="anchor" href="#workers-in-the-cluster">#</a></h2>
 <p><code>superflowd.kubernetes.workers</code> makes a Deployment for each worker, which polls the server. For each worker, the chart also adds its namespace to <code>steps.namespaces</code>, and adds the worker to <code>queue.registry</code>:</p>
 <ul><li>with its <code>workerId</code> (default: its name), in its <code>pool</code> (default: its name);</li><li>with <code>replicas x slots</code> slots in the registry.</li></ul>
-<pre><code class="language-yaml">superflowd:
-  kubernetes:
-    secrets: {queueTls: superflowd-tasks-tls}             # ca.crt, server.crt, server.key
-    workers:
-      - name: billing
-        image: registry.example.internal/billing-worker:1.4.2
-        namespace: com.example.billing
-        certSecret: billing-worker-cert              # tls.crt, tls.key, ca.crt (superflowd worker-cert issue --worker billing)
-        replicas: 3
-        slots: 4
-        resources:
-          requests: {cpu: 500m, memory: 2Gi}
-          limits: {memory: 2Gi}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">yaml</span></div><pre><code class="language-yaml"><span class="nt">superflowd</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">kubernetes</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">secrets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">queueTls</span><span class="p">:</span><span class="w"> </span><span class="nv">superflowd-tasks-tls</span><span class="p p-Indicator">}</span><span class="w">             </span><span class="c1"># ca.crt, server.crt, server.key</span>
+<span class="w">    </span><span class="nt">workers</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">billing</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">registry.example.internal/billing-worker:1.4.2</span>
+<span class="w">        </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">com.example.billing</span>
+<span class="w">        </span><span class="nt">certSecret</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">billing-worker-cert</span><span class="w">              </span><span class="c1"># tls.crt, tls.key, ca.crt (superflowd worker-cert issue --worker billing)</span>
+<span class="w">        </span><span class="nt">replicas</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<span class="w">        </span><span class="nt">slots</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+<span class="w">        </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">requests</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="nv">500m</span><span class="p p-Indicator">,</span><span class="nt"> memory</span><span class="p">:</span><span class="w"> </span><span class="nv">2Gi</span><span class="p p-Indicator">}</span>
+<span class="w">          </span><span class="nt">limits</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="nv">2Gi</span><span class="p p-Indicator">}</span></code></pre></div>
 <p>The chart gives each worker's container its settings as variables, which the SDKs read (<a href="../configuration.html#workers">Workers</a>):</p>
 <ul><li><code>SUPERFLOWD_WORKER_SERVER</code>: <code>https://&lt;release&gt;-superflowd:7443</code>, the Service's name;</li><li><code>SUPERFLOWD_WORKER_CERT</code>, <code>SUPERFLOWD_WORKER_KEY</code>, <code>SUPERFLOWD_WORKER_CA</code>: its Secret, mounted read-only;</li><li><code>SUPERFLOWD_WORKER_SLOTS</code>, <code>SUPERFLOWD_WORKER_MEMORY_MB</code> and <code>SUPERFLOWD_WORKER_GRACE</code>.</li></ul>
 <p>To map them to other names, use <code>$(VAR)</code> in <code>env</code>. When the release's name already contains <code>superflowd</code>, the Service is called by the release's name alone. Make the server certificate for the Service's names (<code>superflowd ca init --server-name &lt;release&gt;-superflowd --server-name &lt;release&gt;-superflowd.&lt;namespace&gt;.svc</code>). A polling worker needs no Service and no port.</p>
@@ -140,17 +248,17 @@ kubectl -n workflows exec deploy/superflowd -c server -- superflowctl health</co
 <p><code>mode: serve</code> keeps the older step protocol for a worker (<code>port</code>, a Service, pushed to). It has no authentication, so turn on <code>superflowd.kubernetes.networkPolicy.enabled</code> for it. For the drain above, its steps count as the server's own steps.</p>
 <h2 id="spreading-over-zones">Spreading over zones <a class="anchor" href="#spreading-over-zones">#</a></h2>
 <p>The servers are spread over nodes by default. Where every node has a zone (a cloud's nodes carry <code>topology.kubernetes.io/zone</code>), spread them over zones too:</p>
-<pre><code class="language-yaml">superflowd:
-  kubernetes:
-    topologySpreadConstraints:
-      - {maxSkew: 1, topologyKey: kubernetes.io/hostname, whenUnsatisfiable: ScheduleAnyway}
-      - {maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">yaml</span></div><pre><code class="language-yaml"><span class="nt">superflowd</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">kubernetes</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">topologySpreadConstraints</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">maxSkew</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="nt"> topologyKey</span><span class="p">:</span><span class="w"> </span><span class="nv">kubernetes.io/hostname</span><span class="p p-Indicator">,</span><span class="nt"> whenUnsatisfiable</span><span class="p">:</span><span class="w"> </span><span class="nv">ScheduleAnyway</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">maxSkew</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="nt"> topologyKey</span><span class="p">:</span><span class="w"> </span><span class="nv">topology.kubernetes.io/zone</span><span class="p p-Indicator">,</span><span class="nt"> whenUnsatisfiable</span><span class="p">:</span><span class="w"> </span><span class="nv">ScheduleAnyway</span><span class="p p-Indicator">}</span></code></pre></div>
 <p>Do not add the zone where nodes have no zone label (kind, and most clusters on your own machines). The scheduler does not score a node that lacks one of the constraints' keys, so the spread over nodes would stop as well. The chart adds the servers' <code>labelSelector</code> and <code>matchLabelKeys: [pod-template-hash]</code> to each constraint that has none.</p>
 <h2 id="check-it-before-installing">Check it before installing <a class="anchor" href="#check-it-before-installing">#</a></h2>
 <p>Download the chart into a folder, <code>superflowd</code>, then lint and render it with your values:</p>
-<pre><code class="language-sh">helm pull oci://ghcr.io/revsnai/charts/superflowd --version 1.1.0-dev --untar
-helm lint --strict superflowd -f my-values.yaml
-helm template superflowd ./superflowd -f my-values.yaml | less</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">helm<span class="w"> </span>pull<span class="w"> </span>oci://ghcr.io/revsnai/charts/superflowd<span class="w"> </span>--version<span class="w"> </span><span class="m">1</span>.1.0-dev<span class="w"> </span>--untar
+helm<span class="w"> </span>lint<span class="w"> </span>--strict<span class="w"> </span>superflowd<span class="w"> </span>-f<span class="w"> </span>my-values.yaml
+helm<span class="w"> </span>template<span class="w"> </span>superflowd<span class="w"> </span>./superflowd<span class="w"> </span>-f<span class="w"> </span>my-values.yaml<span class="w"> </span><span class="p">|</span><span class="w"> </span>less</code></pre></div>
 <p>The render refuses the following, with the reason and the figure it needs:</p>
 <ul><li>a server memory request below its limit, or a heap above 75% of the limit;</li><li>a server <code>terminationGracePeriodSeconds</code> below preStop + <code>server.drain</code> + <code>server.http.shutdownGrace</code> + 5, or a worker's below its <code>grace</code> + 10;</li><li>a worker's <code>memoryMb</code> above its memory limit;</li><li>a container without an <code>ephemeral-storage</code> request and limit, or with a limit too small for its volumes and logs;</li><li>a probe with a <code>timeoutSeconds</code> below 2;</li><li>servers that could open more connections than the chart's PostgreSQL allows.</li></ul>
 <p>The build renders the chart with its value sets (<code>charts/superflowd/ci/</code>), with one value set for each refusal (<code>charts/superflowd/ci/refused/</code>), and with the packages' own settings file. For each render, it:</p>

@@ -9,10 +9,63 @@
 <p>superflowd runs <strong>durable workflows</strong>. You describe a workflow as a JSON file of steps and what each step depends on. superflowd runs it, and records every step in an append-only event log in PostgreSQL before it acts on it. If a server dies in the middle of a run, nothing is lost: another server takes the run over from the log and carries on from the step that was running.</p>
 <p>These docs are for engineers who build workflows and workers on superflowd, and for the people who run its servers. If you're new, start with <a href="concepts.html">Concepts</a> and one quickstart.</p>
 <h2 id="how-it-fits-together">How it fits together <a class="anchor" href="#how-it-fits-together">#</a></h2>
-<pre><code>  superflowctl / your app ──HTTP──►  superflowd server (1..n)  ◄──poll (HTTPS, mTLS)──  workers (Python, Java, Go, Rust)
-                                     │
-                                     ▼
-                     PostgreSQL: the event log, leases, the execution view, the task queue</code></pre>
+<figure class="diagram"><div class="canvas"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 603.80 218.55" width="604" height="219" role="img" aria-label="superflowctl and your apps call a server over HTTP; workers poll a server over HTTPS with mutual TLS; every server keeps its state in PostgreSQL." focusable="false">
+<g id="d1-graph0" transform="scale(1 1) rotate(0) translate(14.4 204.15)">
+<g id="d1-node1">
+<path fill="#151923" stroke="#7f8aa6" stroke-width="1.2" d="M148,-189.75C148,-189.75 42,-189.75 42,-189.75 36,-189.75 30,-183.75 30,-177.75 30,-177.75 30,-163.75 30,-163.75 30,-157.75 36,-151.75 42,-151.75 42,-151.75 148,-151.75 148,-151.75 154,-151.75 160,-157.75 160,-163.75 160,-163.75 160,-177.75 160,-177.75 160,-183.75 154,-189.75 148,-189.75" />
+<text text-anchor="middle" x="95" y="-174.35" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">superflowctl /</text>
+<text text-anchor="middle" x="95" y="-160.35" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">your app</text>
+</g>
+
+<g id="d1-node2">
+<path fill="#212a47" stroke="#8ea9ff" stroke-width="1.2" d="M499,-158.75C499,-158.75 371,-158.75 371,-158.75 365,-158.75 359,-152.75 359,-146.75 359,-146.75 359,-132.75 359,-132.75 359,-126.75 365,-120.75 371,-120.75 371,-120.75 499,-120.75 499,-120.75 505,-120.75 511,-126.75 511,-132.75 511,-132.75 511,-146.75 511,-146.75 511,-152.75 505,-158.75 499,-158.75" />
+<text text-anchor="middle" x="435" y="-143.35" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">superflowd server</text>
+<text text-anchor="middle" x="435" y="-129.35" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">(1..n)</text>
+</g>
+
+<g id="d1-edge1">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M160.37,-164.85C214.76,-159.86 292.98,-152.68 351.88,-147.28" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="352.21,-149.71 358.96,-146.63 351.77,-144.83 352.21,-149.71" />
+<text text-anchor="middle" x="242.5" y="-163.95" font-family="DejaVu Sans Mono" font-size="11.00" fill="#c3c9d8">HTTP</text>
+</g>
+
+<g id="d1-node4">
+<path fill="#16302a" stroke="#7fd1a8" stroke-width="1.2" d="M575,-64.8C575,-68.36 512.25,-71.25 435,-71.25 357.75,-71.25 295,-68.36 295,-64.8 295,-64.8 295,-6.7 295,-6.7 295,-3.14 357.75,-0.25 435,-0.25 512.25,-0.25 575,-3.14 575,-6.7 575,-6.7 575,-64.8 575,-64.8" />
+<path fill="none" stroke="#7fd1a8" stroke-width="1.2" d="M575,-64.8C575,-61.24 512.25,-58.34 435,-58.34 357.75,-58.34 295,-61.24 295,-64.8" />
+<text text-anchor="middle" x="435" y="-46.35" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">PostgreSQL</text>
+<text text-anchor="middle" x="435" y="-32.35" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">the event log, leases,</text>
+<text text-anchor="middle" x="435" y="-18.35" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">the execution view, the task queue</text>
+</g>
+
+<g id="d1-edge3">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M435,-120.55C435,-106.63 435,-92.71 435,-78.78" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="437.45,-78.5 435,-71.5 432.55,-78.5 437.45,-78.5" />
+</g>
+
+<g id="d1-node3">
+<path fill="#151923" stroke="#7f8aa6" stroke-width="1.2" d="M178,-126.75C178,-126.75 12,-126.75 12,-126.75 6,-126.75 0,-120.75 0,-114.75 0,-114.75 0,-100.75 0,-100.75 0,-94.75 6,-88.75 12,-88.75 12,-88.75 178,-88.75 178,-88.75 184,-88.75 190,-94.75 190,-100.75 190,-100.75 190,-114.75 190,-114.75 190,-120.75 184,-126.75 178,-126.75" />
+<text text-anchor="middle" x="95" y="-111.35" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">workers</text>
+<text text-anchor="middle" x="95" y="-97.35" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">Python, Java, Go, Rust</text>
+</g>
+
+<g id="d1-edge2">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M190.09,-116.35C218.94,-119.01 250.78,-121.98 280,-124.75 303.27,-126.96 328.5,-129.4 351.69,-131.66" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="351.61,-134.11 358.81,-132.35 352.08,-129.23 351.61,-134.11" />
+<text text-anchor="middle" x="242.5" y="-139.95" font-family="DejaVu Sans Mono" font-size="11.00" fill="#c3c9d8">poll</text>
+<text text-anchor="middle" x="242.5" y="-127.95" font-family="DejaVu Sans Mono" font-size="11.00" fill="#c3c9d8">HTTPS, mTLS</text>
+</g>
+</g>
+</svg></div><figcaption>superflowctl and your apps call a server over HTTP; workers poll a server over HTTPS with mutual TLS; every server keeps its state in PostgreSQL.</figcaption><details class="diagram-source"><summary>Diagram source (Graphviz)</summary><pre><code>digraph overview {
+  rankdir=LR; nodesep=0.4; ranksep=0.55
+  app [label=&quot;superflowctl /\nyour app&quot;, color=&quot;@ext&quot;, fillcolor=&quot;@extfill&quot;]
+  server [label=&quot;superflowd server\n(1..n)&quot;, color=&quot;@accent&quot;, fillcolor=&quot;@accentfill&quot;]
+  workers [label=&quot;workers\nPython, Java, Go, Rust&quot;, color=&quot;@ext&quot;, fillcolor=&quot;@extfill&quot;]
+  pg [shape=cylinder, style=filled, label=&quot;PostgreSQL\nthe event log, leases,\nthe execution view, the task queue&quot;, color=&quot;@db&quot;, fillcolor=&quot;@dbfill&quot;]
+  app -&gt; server [label=&quot;HTTP&quot;]
+  workers -&gt; server [label=&quot;poll\nHTTPS, mTLS&quot;]
+  server -&gt; pg
+  {rank=same; server; pg}
+}</code></pre></details></figure>
 <ul><li><strong>Servers</strong> decide what happens next. You can run one, or several behind a load balancer. Every server is equal: each one takes runs, and each one takes over the runs of a server that stopped renewing its leases.</li><li><strong>Workers</strong> do the work. A worker is a process you write with one of the SDKs. It polls a server for tasks over HTTPS with a client certificate, so it needs no inbound port.</li><li><strong>PostgreSQL</strong> remembers everything. It is the only dependency: PostgreSQL 14 or newer, with no broker, no cache and no other service.</li></ul>
 <h2 id="what-you-get">What you get <a class="anchor" href="#what-you-get">#</a></h2>
 <ul><li><strong>Workflows are data.</strong> A workflow file lists its steps, what each depends on, and the input each receives. The input is a template over the workflow's inputs and the results of earlier steps. You add a workflow without deploying code.</li><li><strong>Steps run where they should.</strong> A step's <code>type</code> says who runs it: a <a href="glossary.html">built-in step</a> such as <code>builtin.echo</code> or <code>builtin.sleep</code>, or a worker. The server gives each step only to the workers whose capabilities and allow lists fit it, such as a GPU, an isolation level or a tenant. The worker streams progress and answers with a result.</li><li><strong>Runs can start and steer other runs.</strong> A <code>builtin.child</code> step starts a child run and waits for it. While both run, the parent steers the child by updating its desired state, and the child reports back with signals. Each message gets one final answer, and cancelling a parent cancels its child. See <a href="control-plane.html">Child runs and messages</a>.</li><li><strong>Deadlines are enforced.</strong> A run's deadline and each step's limit stop an attempt, whoever runs it.</li><li><strong>Claims are verified.</strong> Which worker may run a task is decided by one Cedar policy. PostgreSQL checks it again at every claim, with SQL proved equal to the policy. Every claim leaves evidence, and an auditor checks it again: every GPU and sandbox claim, and a share of the rest. See <a href="verification.html">Verified claims</a>.</li></ul>

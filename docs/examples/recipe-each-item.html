@@ -10,54 +10,54 @@
 <p>It needs the recipes' worker, as <a href="recipe-one-step.html#set-up-the-recipes">Recipe: one step</a> sets it up.</p>
 <h2 id="the-workflows">The workflows <a class="anchor" href="#the-workflows">#</a></h2>
 <p>A <a href="../glossary.html#child-runs-and-messages">child run</a> is a run of its own workflow. This is that workflow, <code>examples/recipes/workflows/recipe-photo.json</code>. It makes a thumbnail of one photo:</p>
-<pre><code class="language-json">{
-  &quot;id&quot;: &quot;recipe-photo&quot;,
-  &quot;description&quot;: &quot;Makes a thumbnail of one photo: the child run that recipe-photos starts for each&quot;,
-  &quot;inputs&quot;: {
-    &quot;photo&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 200 },
-    &quot;width&quot;: { &quot;type&quot;: &quot;number&quot; }
-  },
-  &quot;activities&quot;: [
-    { &quot;id&quot;: &quot;resize&quot;, &quot;type&quot;: &quot;com.example.recipes.resize&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;,
-      &quot;config&quot;: { &quot;photo&quot;: &quot;{{input.photo}}&quot;, &quot;width&quot;: &quot;{{input.width}}&quot; } }
-  ]
-}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">json</span></div><pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;recipe-photo&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Makes a thumbnail of one photo: the child run that recipe-photos starts for each&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;inputs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;photo&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;maxLength&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">200</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;width&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;number&quot;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;activities&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;resize&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.recipes.resize&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;photo&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.photo}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;width&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.width}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span></code></pre></div>
 <p>The parent, <code>recipe-photos.json</code>, splits a list of photos and starts one child run for each:</p>
-<pre><code class="language-json">{
-  &quot;id&quot;: &quot;recipe-photos&quot;,
-  &quot;description&quot;: &quot;Starts one child run of recipe-photo for each photo in a list, two at a time&quot;,
-  &quot;starts&quot;: [&quot;recipe-photo&quot;],
-  &quot;defaults&quot;: { &quot;photos&quot;: &quot;beach.jpg,dog.jpg,notes.txt,sunset.jpg&quot;, &quot;width&quot;: &quot;320&quot; },
-  &quot;inputs&quot;: {
-    &quot;photos&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 1000 },
-    &quot;width&quot;:  { &quot;type&quot;: &quot;number&quot; }
-  },
-  &quot;activities&quot;: [
-    { &quot;id&quot;: &quot;list&quot;, &quot;type&quot;: &quot;com.example.recipes.split&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;,
-      &quot;config&quot;: { &quot;text&quot;: &quot;{{input.photos}}&quot; } },
-    { &quot;id&quot;: &quot;resize&quot;, &quot;type&quot;: &quot;builtin.child&quot;, &quot;dependsOn&quot;: [&quot;list&quot;], &quot;timeoutSeconds&quot;: 600,
-      &quot;config&quot;: { &quot;workflow&quot;: &quot;recipe-photo&quot;, &quot;children&quot;: &quot;{{steps.list.items}}&quot;, &quot;as&quot;: &quot;photo&quot;,
-                  &quot;input&quot;: { &quot;width&quot;: &quot;{{input.width}}&quot; }, &quot;maxParallel&quot;: 2, &quot;onChildFailure&quot;: &quot;continue&quot; } },
-    { &quot;id&quot;: &quot;report&quot;, &quot;type&quot;: &quot;builtin.echo&quot;, &quot;dependsOn&quot;: [&quot;resize&quot;],
-      &quot;config&quot;: { &quot;completed&quot;: &quot;{{steps.resize.completed}}&quot;, &quot;failed&quot;: &quot;{{steps.resize.failed}}&quot; } }
-  ]
-}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">json</span></div><pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;recipe-photos&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Starts one child run of recipe-photo for each photo in a list, two at a time&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;starts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;recipe-photo&quot;</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">&quot;defaults&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;photos&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;beach.jpg,dog.jpg,notes.txt,sunset.jpg&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;width&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;320&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;inputs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;photos&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;maxLength&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1000</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;width&quot;</span><span class="p">:</span><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;number&quot;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;activities&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;list&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.recipes.split&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;text&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.photos}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;resize&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;builtin.child&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;list&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">600</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;workflow&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;recipe-photo&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;children&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.list.items}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;as&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;photo&quot;</span><span class="p">,</span>
+<span class="w">                  </span><span class="nt">&quot;input&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;width&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.width}}&quot;</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nt">&quot;maxParallel&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;onChildFailure&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;continue&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;report&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;builtin.echo&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;resize&quot;</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;completed&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.resize.completed}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;failed&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.resize.failed}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span></code></pre></div>
 <p>The step <code>resize</code> is the built-in step <code>builtin.child</code>. Its <code>config</code> says:</p>
 <div class="table"><table><thead><tr><th>Key</th><th>Here</th></tr></thead><tbody><tr><td><code>workflow</code></td><td>Each child is a run of <code>recipe-photo</code>. The file's <code>starts</code> must list it.</td></tr><tr><td><code>children</code></td><td>The list: one child run per element, here the result of <code>list</code>.</td></tr><tr><td><code>as</code></td><td>Each element is a string, so it becomes the child's input <code>photo</code>.</td></tr><tr><td><code>input</code></td><td>What every child shares: the input <code>width</code>.</td></tr><tr><td><code>maxParallel</code></td><td>At most 2 children run at once. The others start as those end.</td></tr><tr><td><code>onChildFailure</code></td><td><code>continue</code>: a failed child is recorded, and the others go on.</td></tr></tbody></table></div>
 <p><code>timeoutSeconds</code> on <code>resize</code> bounds the whole fan-out, and each child's deadline with it.</p>
 <h2 id="the-workers-step">The worker's step <a class="anchor" href="#the-workers-step">#</a></h2>
 <p><code>resize</code> refuses a file that is not a photo with a permanent failure, so that one child fails:</p>
-<pre><code class="language-python">@app.activity(&quot;resize&quot;, description=&quot;Makes a thumbnail of one photo&quot;)
-async def resize(inp: ResizeIn, ctx: Ctx) -&gt; ResizeOut:
-    if not inp.photo.endswith(&quot;.jpg&quot;):
-        raise PermanentFailure(f&quot;not a photo: {inp.photo}&quot;)
-    await asyncio.sleep(1)                             # stands in for the work
-    return ResizeOut(thumbnail=f&quot;thumbs/{inp.width}/{inp.photo}&quot;)</code></pre>
+<div class="code"><div class="code-head"><span class="lang">python</span></div><pre><code class="language-python"><span class="nd">@app</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s2">&quot;resize&quot;</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">&quot;Makes a thumbnail of one photo&quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">resize</span><span class="p">(</span><span class="n">inp</span><span class="p">:</span> <span class="n">ResizeIn</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">Ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ResizeOut</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">inp</span><span class="o">.</span><span class="n">photo</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">&quot;.jpg&quot;</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="n">PermanentFailure</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;not a photo: </span><span class="si">{</span><span class="n">inp</span><span class="o">.</span><span class="n">photo</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>                             <span class="c1"># stands in for the work</span>
+    <span class="k">return</span> <span class="n">ResizeOut</span><span class="p">(</span><span class="n">thumbnail</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;thumbs/</span><span class="si">{</span><span class="n">inp</span><span class="o">.</span><span class="n">width</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">inp</span><span class="o">.</span><span class="n">photo</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></code></pre></div>
 <h2 id="run-it">Run it <a class="anchor" href="#run-it">#</a></h2>
 <p>Start the parent with its defaults:</p>
-<pre><code class="language-sh">sudo superflowctl start recipe-photos --wait</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">sudo<span class="w"> </span>superflowctl<span class="w"> </span>start<span class="w"> </span>recipe-photos<span class="w"> </span>--wait</code></pre></div>
 <p>You should see the children start two at a time. The run completes, and <code>report</code> counts 3 children completed and 1 failed (some lines left out):</p>
-<pre><code class="language-text">   7 18:37:36.445  activity_completed   list  completed {&quot;items&quot;:[&quot;beach.jpg&quot;,&quot;dog.jpg&quot;,&quot;notes.txt&quot;,&quot;sunset.jpg&quot;],&quot;node&quot;:&quot;node-r&quot;}
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">   7 18:37:36.445  activity_completed   list  completed {&quot;items&quot;:[&quot;beach.jpg&quot;,&quot;dog.jpg&quot;,&quot;notes.txt&quot;,&quot;sunset.jpg&quot;],&quot;node&quot;:&quot;node-r&quot;}
   ...
   11 18:37:36.494  activity_progress    resize  4 children of recipe-photo, at most 2 at a time (continue)
   12 18:37:36.494  activity_progress    resize  started child a406a8ed-3af9-53c7-a1b8-21d03ac45124 (recipe-photo)
@@ -72,13 +72,13 @@ async def resize(inp: ResizeIn, ctx: Ctx) -&gt; ResizeOut:
   ...
   25 18:37:39.466  activity_completed   report  completed {&quot;completed&quot;:3,&quot;failed&quot;:1,&quot;node&quot;:&quot;node-r&quot;}
   26 18:37:39.469  batch_completed      batch 2 completed
-  27 18:37:39.470  execution_completed  COMPLETED</code></pre>
+  27 18:37:39.470  execution_completed  COMPLETED</code></pre></div>
 <p><code>sudo superflowctl children &lt;id&gt;</code> lists the child runs, with the run id that <code>start</code> printed:</p>
-<pre><code class="language-text">EXECUTION                             WORKFLOW                 STATUS     ROUND STEP[ITEM]
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">EXECUTION                             WORKFLOW                 STATUS     ROUND STEP[ITEM]
 a406a8ed-3af9-53c7-a1b8-21d03ac45124  recipe-photo             completed  0     resize[0]
 9d0cfb08-896a-5487-b589-d6abc6543957  recipe-photo             completed  0     resize[1]
 3d1799c8-af5f-5d03-acbc-dc262d4df81e  recipe-photo             failed     0     resize[2]
-86f5901d-cfd6-53bb-8635-248f4725020d  recipe-photo             completed  0     resize[3]</code></pre>
+86f5901d-cfd6-53bb-8635-248f4725020d  recipe-photo             completed  0     resize[3]</code></pre></div>
 <p>A later step reads one child's result as <code>{{steps.resize.children[0].output.thumbnail}}</code>.</p>
 <h2 id="try-this">Try this <a class="anchor" href="#try-this">#</a></h2>
 <p>Set <code>&quot;onChildFailure&quot;: &quot;one_for_all&quot;</code>, restart the server, and run it again. When <code>notes.txt</code> fails, its running siblings are cancelled, <code>resize</code> fails, and so does the run. The default, <code>one_for_one</code>, restarts a failed child at most 3 times in 300 s.</p>

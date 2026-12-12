@@ -18,65 +18,176 @@
 <p>The example has five workflows:</p>
 <div class="table"><table><thead><tr><th>Workflow</th><th>What it does</th><th>Its steps</th></tr></thead><tbody><tr><td><code>import-file</code></td><td>Imports a whole file, or one planned range of it. A person starts it, or it runs as the child run of the next two.</td><td><code>import</code> (<code>import-file</code>)</td></tr><tr><td><code>import-file-split</code></td><td>Cuts a file into ranges at record boundaries, then imports the ranges in parallel.</td><td><code>plan</code> (<code>plan-file</code>: ranges at record boundaries, at most <code>maxRanges</code>, recorded), then <code>import</code> (<code>builtin.child</code>: a child run of <code>import-file</code> for each range, with the workflow's <code>target</code> and <code>output</code>, <code>maxParallel</code> at once, <code>one_for_one</code>)</td></tr><tr><td><code>import-folder</code></td><td>Imports the files of a folder that are ready, each as a child run.</td><td><code>list</code> (<code>list-files</code>: the folder's files that are ready, up to <code>limit</code>, with their fingerprints, less those imported), then <code>import</code> (<code>builtin.child</code>: a child run of <code>import-file</code> for each file, with the workflow's <code>target</code> and <code>output</code>, <code>maxParallel</code> at once, <code>continue</code>)</td></tr><tr><td><code>purge-ledger</code></td><td>Deletes what is older than a number of days.</td><td><code>purge</code> (<code>purge-ledger</code>)</td></tr><tr><td><code>analyze-sales</code></td><td>Imports three sales reports, each into its target, then analyses them.</td><td>See <a href="sales-analysis.html">A sales analysis</a>.</td></tr></tbody></table></div>
 <p>The two workflows that start child runs do it like this:</p>
-<pre><code class="language-text">import-file-split   plan (plan-file) ---&gt; import (builtin.child)
-                                            |-- child run of import-file: range 1
-                                            |-- child run of import-file: range 2
-                                            &#x27;-- ...                         maxParallel at once
+<figure class="diagram"><div class="canvas"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 628.80 290.30" width="629" height="290" role="img" aria-label="import-file-split starts a child run of import-file for each range of the file; import-folder starts one for each file, then moves it under done/ or failed/. Both run maxParallel children at once." focusable="false">
+<g id="d1-graph0" transform="scale(1 1) rotate(0) translate(14.4 275.9)">
+<g id="d1-clust1">
+<path fill="transparent" stroke="#394157" stroke-dasharray="5,2" d="M20,-41.5C20,-41.5 294,-41.5 294,-41.5 300,-41.5 306,-47.5 306,-53.5 306,-53.5 306,-104.5 306,-104.5 306,-110.5 300,-116.5 294,-116.5 294,-116.5 20,-116.5 20,-116.5 14,-116.5 8,-110.5 8,-104.5 8,-104.5 8,-53.5 8,-53.5 8,-47.5 14,-41.5 20,-41.5" />
+<text text-anchor="middle" x="80" y="-102.9" font-family="DejaVu Sans Mono" font-size="12.00" fill="#9aa2b8">import-file-split</text>
+</g>
+<g id="d1-clust3">
+<path fill="transparent" stroke="#394157" stroke-dasharray="5,2" d="M20,-178.5C20,-178.5 294,-178.5 294,-178.5 300,-178.5 306,-184.5 306,-190.5 306,-190.5 306,-241.5 306,-241.5 306,-247.5 300,-253.5 294,-253.5 294,-253.5 20,-253.5 20,-253.5 14,-253.5 8,-247.5 8,-241.5 8,-241.5 8,-190.5 8,-190.5 8,-184.5 14,-178.5 20,-178.5" />
+<text text-anchor="middle" x="65" y="-239.9" font-family="DejaVu Sans Mono" font-size="12.00" fill="#9aa2b8">import-folder</text>
+</g>
 
-import-folder       list (list-files) --&gt; import (builtin.child)
-                                            |-- child run of import-file: file 1, then moved under done/ or failed/
-                                            &#x27;-- ...                         maxParallel at once</code></pre>
+<g id="d1-node1">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M119,-87.5C119,-87.5 28,-87.5 28,-87.5 22,-87.5 16,-81.5 16,-75.5 16,-75.5 16,-61.5 16,-61.5 16,-55.5 22,-49.5 28,-49.5 28,-49.5 119,-49.5 119,-49.5 125,-49.5 131,-55.5 131,-61.5 131,-61.5 131,-75.5 131,-75.5 131,-81.5 125,-87.5 119,-87.5" />
+<text text-anchor="middle" x="73.5" y="-72.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">plan</text>
+<text text-anchor="middle" x="73.5" y="-58.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">(plan-file)</text>
+</g>
+
+<g id="d1-node2">
+<path fill="#2a2142" stroke="#c9a6ff" stroke-width="1.2" d="M286,-87.5C286,-87.5 173,-87.5 173,-87.5 167,-87.5 161,-81.5 161,-75.5 161,-75.5 161,-61.5 161,-61.5 161,-55.5 167,-49.5 173,-49.5 173,-49.5 286,-49.5 286,-49.5 292,-49.5 298,-55.5 298,-61.5 298,-61.5 298,-75.5 298,-75.5 298,-81.5 292,-87.5 286,-87.5" />
+<text text-anchor="middle" x="229.5" y="-72.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">import</text>
+<text text-anchor="middle" x="229.5" y="-58.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">(builtin.child)</text>
+</g>
+
+<g id="d1-edge1">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M131.41,-68.5C138.6,-68.5 146.05,-68.5 153.48,-68.5" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="153.88,-70.95 160.88,-68.5 153.88,-66.05 153.88,-70.95" />
+</g>
+
+<g id="d1-node3">
+<path fill="#2a2142" stroke="#c9a6ff" stroke-width="1.2" d="M541.83,-137C541.83,-137 386.17,-137 386.17,-137 381.33,-137 376.5,-132.17 376.5,-127.33 376.5,-127.33 376.5,-117.67 376.5,-117.67 376.5,-112.83 381.33,-108 386.17,-108 386.17,-108 541.83,-108 541.83,-108 546.67,-108 551.5,-112.83 551.5,-117.67 551.5,-117.67 551.5,-127.33 551.5,-127.33 551.5,-132.17 546.67,-137 541.83,-137" />
+<text text-anchor="middle" x="464" y="-119.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">import-file: range 1</text>
+</g>
+
+<g id="d1-edge2">
+<path fill="none" stroke="#c9a6ff" stroke-width="1.1" stroke-dasharray="5,2" d="M296.68,-87.52C307.13,-90.32 317.83,-93.08 328,-95.5 344.17,-99.35 361.53,-103.1 378.22,-106.53" />
+<polygon fill="#c9a6ff" stroke="#c9a6ff" stroke-width="1.1" points="377.98,-108.98 385.33,-107.97 378.96,-104.18 377.98,-108.98" />
+</g>
+
+<g id="d1-node4">
+<path fill="#2a2142" stroke="#c9a6ff" stroke-width="1.2" d="M541.83,-83C541.83,-83 386.17,-83 386.17,-83 381.33,-83 376.5,-78.17 376.5,-73.33 376.5,-73.33 376.5,-63.67 376.5,-63.67 376.5,-58.83 381.33,-54 386.17,-54 386.17,-54 541.83,-54 541.83,-54 546.67,-54 551.5,-58.83 551.5,-63.67 551.5,-63.67 551.5,-73.33 551.5,-73.33 551.5,-78.17 546.67,-83 541.83,-83" />
+<text text-anchor="middle" x="464" y="-65.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">import-file: range 2</text>
+</g>
+
+<g id="d1-edge3">
+<path fill="none" stroke="#c9a6ff" stroke-width="1.1" stroke-dasharray="5,2" d="M298.06,-68.5C320.27,-68.5 345.37,-68.5 369.17,-68.5" />
+<polygon fill="#c9a6ff" stroke="#c9a6ff" stroke-width="1.1" points="369.18,-70.95 376.18,-68.5 369.18,-66.05 369.18,-70.95" />
+</g>
+
+<g id="d1-node5">
+<path fill="#151923" stroke="#394157" stroke-width="1.2" d="M556.83,-29C556.83,-29 371.17,-29 371.17,-29 366.33,-29 361.5,-24.17 361.5,-19.33 361.5,-19.33 361.5,-9.67 361.5,-9.67 361.5,-4.83 366.33,0 371.17,0 371.17,0 556.83,0 556.83,0 561.67,0 566.5,-4.83 566.5,-9.67 566.5,-9.67 566.5,-19.33 566.5,-19.33 566.5,-24.17 561.67,-29 556.83,-29" />
+<text text-anchor="middle" x="464" y="-11.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#9aa2b8">...  maxParallel at once</text>
+</g>
+
+<g id="d1-edge4">
+<path fill="none" stroke="#c9a6ff" stroke-width="1.1" stroke-dasharray="5,2" d="M296.68,-49.48C307.13,-46.68 317.83,-43.92 328,-41.5 344.17,-37.65 361.53,-33.9 378.22,-30.47" />
+<polygon fill="#c9a6ff" stroke="#c9a6ff" stroke-width="1.1" points="378.96,-32.82 385.33,-29.03 377.98,-28.02 378.96,-32.82" />
+</g>
+
+<g id="d1-node6">
+<path fill="#1e2332" stroke="#5a6584" stroke-width="1.2" d="M119,-224.5C119,-224.5 28,-224.5 28,-224.5 22,-224.5 16,-218.5 16,-212.5 16,-212.5 16,-198.5 16,-198.5 16,-192.5 22,-186.5 28,-186.5 28,-186.5 119,-186.5 119,-186.5 125,-186.5 131,-192.5 131,-198.5 131,-198.5 131,-212.5 131,-212.5 131,-218.5 125,-224.5 119,-224.5" />
+<text text-anchor="middle" x="73.5" y="-209.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">list</text>
+<text text-anchor="middle" x="73.5" y="-195.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">(list-files)</text>
+</g>
+
+<g id="d1-node7">
+<path fill="#2a2142" stroke="#c9a6ff" stroke-width="1.2" d="M286,-224.5C286,-224.5 173,-224.5 173,-224.5 167,-224.5 161,-218.5 161,-212.5 161,-212.5 161,-198.5 161,-198.5 161,-192.5 167,-186.5 173,-186.5 173,-186.5 286,-186.5 286,-186.5 292,-186.5 298,-192.5 298,-198.5 298,-198.5 298,-212.5 298,-212.5 298,-218.5 292,-224.5 286,-224.5" />
+<text text-anchor="middle" x="229.5" y="-209.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">import</text>
+<text text-anchor="middle" x="229.5" y="-195.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">(builtin.child)</text>
+</g>
+
+<g id="d1-edge5">
+<path fill="none" stroke="#8b93a8" stroke-width="1.1" d="M131.41,-205.5C138.6,-205.5 146.05,-205.5 153.48,-205.5" />
+<polygon fill="#8b93a8" stroke="#8b93a8" stroke-width="1.1" points="153.88,-207.95 160.88,-205.5 153.88,-203.05 153.88,-207.95" />
+</g>
+
+<g id="d1-node8">
+<path fill="#2a2142" stroke="#c9a6ff" stroke-width="1.2" d="M588,-254.5C588,-254.5 340,-254.5 340,-254.5 334,-254.5 328,-248.5 328,-242.5 328,-242.5 328,-228.5 328,-228.5 328,-222.5 334,-216.5 340,-216.5 340,-216.5 588,-216.5 588,-216.5 594,-216.5 600,-222.5 600,-228.5 600,-228.5 600,-242.5 600,-242.5 600,-248.5 594,-254.5 588,-254.5" />
+<text text-anchor="middle" x="464" y="-239.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">import-file: file 1</text>
+<text text-anchor="middle" x="464" y="-225.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#e6e9f1">then moved under done/ or failed/</text>
+</g>
+
+<g id="d1-edge6">
+<path fill="none" stroke="#c9a6ff" stroke-width="1.1" stroke-dasharray="5,2" d="M298.06,-214.22C305.35,-215.16 312.95,-216.14 320.71,-217.14" />
+<polygon fill="#c9a6ff" stroke="#c9a6ff" stroke-width="1.1" points="320.63,-219.6 327.88,-218.07 321.25,-214.74 320.63,-219.6" />
+</g>
+
+<g id="d1-node9">
+<path fill="#151923" stroke="#394157" stroke-width="1.2" d="M556.83,-191C556.83,-191 371.17,-191 371.17,-191 366.33,-191 361.5,-186.17 361.5,-181.33 361.5,-181.33 361.5,-171.67 361.5,-171.67 361.5,-166.83 366.33,-162 371.17,-162 371.17,-162 556.83,-162 556.83,-162 561.67,-162 566.5,-166.83 566.5,-171.67 566.5,-171.67 566.5,-181.33 566.5,-181.33 566.5,-186.17 561.67,-191 556.83,-191" />
+<text text-anchor="middle" x="464" y="-173.1" font-family="DejaVu Sans Mono" font-size="13.00" fill="#9aa2b8">...  maxParallel at once</text>
+</g>
+
+<g id="d1-edge7">
+<path fill="none" stroke="#c9a6ff" stroke-width="1.1" stroke-dasharray="5,2" d="M298.06,-197.07C315.61,-194.88 334.98,-192.47 354.07,-190.09" />
+<polygon fill="#c9a6ff" stroke="#c9a6ff" stroke-width="1.1" points="354.45,-192.51 361.09,-189.21 353.84,-187.65 354.45,-192.51" />
+</g>
+</g>
+</svg></div><figcaption>import-file-split starts a child run of import-file for each range of the file; import-folder starts one for each file, then moves it under done/ or failed/. Both run maxParallel children at once.</figcaption><details class="diagram-source"><summary>Diagram source (Graphviz)</summary><pre><code>digraph imports {
+  rankdir=LR; nodesep=0.25; ranksep=0.5
+  node [width=1.6]
+  subgraph cluster_split {
+    label=&quot;import-file-split&quot;
+    plan [label=&quot;plan\n(plan-file)&quot;]
+    imp1 [label=&quot;import\n(builtin.child)&quot;, color=&quot;@child&quot;, fillcolor=&quot;@childfill&quot;]
+    plan -&gt; imp1
+  }
+  r1 [label=&quot;import-file: range 1&quot;, color=&quot;@child&quot;, fillcolor=&quot;@childfill&quot;]
+  r2 [label=&quot;import-file: range 2&quot;, color=&quot;@child&quot;, fillcolor=&quot;@childfill&quot;]
+  rn [label=&quot;...  maxParallel at once&quot;, color=&quot;@line&quot;, fillcolor=&quot;@extfill&quot;, fontcolor=&quot;@muted&quot;]
+  imp1 -&gt; {r1 r2 rn} [style=dashed, color=&quot;@child&quot;]
+  subgraph cluster_folder {
+    label=&quot;import-folder&quot;
+    list [label=&quot;list\n(list-files)&quot;]
+    imp2 [label=&quot;import\n(builtin.child)&quot;, color=&quot;@child&quot;, fillcolor=&quot;@childfill&quot;]
+    list -&gt; imp2
+  }
+  f1 [label=&quot;import-file: file 1\nthen moved under done/ or failed/&quot;, color=&quot;@child&quot;, fillcolor=&quot;@childfill&quot;]
+  fn [label=&quot;...  maxParallel at once&quot;, color=&quot;@line&quot;, fillcolor=&quot;@extfill&quot;, fontcolor=&quot;@muted&quot;]
+  imp2 -&gt; {f1 fn} [style=dashed, color=&quot;@child&quot;]
+}</code></pre></details></figure>
 <p><code>import-folder</code> moves each file under <code>done/</code> once it is done, or under <code>failed/</code> if it fails for good.</p>
 <h3 id="examplesresumableworkflowsimport-file-splitjson">examples/resumable/workflows/import-file-split.json <a class="anchor" href="#examplesresumableworkflowsimport-file-splitjson">#</a></h3>
 <p>The workflow that cuts a file into ranges and imports them in parallel:</p>
-<pre><code class="language-json">{
-  &quot;id&quot;: &quot;import-file-split&quot;,
-  &quot;name&quot;: &quot;Import a file by ranges&quot;,
-  &quot;description&quot;: &quot;Cuts a file into ranges at record boundaries and records the plan, then imports the ranges in parallel, each a child run of import-file with its own acknowledged offset&quot;,
-  &quot;starts&quot;: [&quot;import-file&quot;],
-  &quot;defaults&quot;: { &quot;store&quot;: &quot;files&quot;, &quot;format&quot;: &quot;&quot;, &quot;target&quot;: &quot;readings&quot;, &quot;output&quot;: &quot;upsert&quot;, &quot;chunkBytes&quot;: &quot;1048576&quot;,
-                &quot;maxRanges&quot;: &quot;100&quot;, &quot;maxRecordBytes&quot;: &quot;1048576&quot;, &quot;maxParallel&quot;: &quot;4&quot;, &quot;batch&quot;: &quot;500&quot;, &quot;maxBad&quot;: &quot;0&quot;,
-                &quot;pauseMs&quot;: &quot;0&quot; },
-  &quot;inputs&quot;: {
-    &quot;path&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 500 },
-    &quot;store&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 5 },
-    &quot;format&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 10 },
-    &quot;target&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 40 },
-    &quot;output&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 6 },
-    &quot;chunkBytes&quot;: { &quot;type&quot;: &quot;number&quot; },
-    &quot;maxRanges&quot;: { &quot;type&quot;: &quot;number&quot; },
-    &quot;maxRecordBytes&quot;: { &quot;type&quot;: &quot;number&quot; },
-    &quot;maxParallel&quot;: { &quot;type&quot;: &quot;number&quot; },
-    &quot;batch&quot;: { &quot;type&quot;: &quot;number&quot; },
-    &quot;maxBad&quot;: { &quot;type&quot;: &quot;number&quot; },
-    &quot;pauseMs&quot;: { &quot;type&quot;: &quot;number&quot; }
-  },
-  &quot;timeoutMinutes&quot;: 1440,
-  &quot;activities&quot;: [
-    {
-      &quot;id&quot;: &quot;plan&quot;,
-      &quot;type&quot;: &quot;com.example.resumable.plan-file&quot;,
-      &quot;idempotency&quot;: &quot;idempotent&quot;,
-      &quot;timeoutSeconds&quot;: 3600,
-      &quot;config&quot;: { &quot;path&quot;: &quot;{{input.path}}&quot;, &quot;store&quot;: &quot;{{input.store}}&quot;, &quot;format&quot;: &quot;{{input.format}}&quot;,
-                  &quot;chunkBytes&quot;: &quot;{{input.chunkBytes}}&quot;, &quot;maxRanges&quot;: &quot;{{input.maxRanges}}&quot;,
-                  &quot;maxRecordBytes&quot;: &quot;{{input.maxRecordBytes}}&quot; }
-    },
-    {
-      &quot;id&quot;: &quot;import&quot;,
-      &quot;type&quot;: &quot;builtin.child&quot;,
-      &quot;dependsOn&quot;: [&quot;plan&quot;],
-      &quot;timeoutSeconds&quot;: 86400,
-      &quot;config&quot;: { &quot;workflow&quot;: &quot;import-file&quot;, &quot;children&quot;: &quot;{{steps.plan.ranges}}&quot;,
-                  &quot;input&quot;: { &quot;path&quot;: &quot;{{steps.plan.path}}&quot;, &quot;store&quot;: &quot;{{input.store}}&quot;, &quot;format&quot;: &quot;{{input.format}}&quot;,
-                             &quot;target&quot;: &quot;{{input.target}}&quot;, &quot;output&quot;: &quot;{{input.output}}&quot;,
-                             &quot;fingerprint&quot;: &quot;{{steps.plan.fingerprint}}&quot;, &quot;maxRecordBytes&quot;: &quot;{{input.maxRecordBytes}}&quot;,
-                             &quot;batch&quot;: &quot;{{input.batch}}&quot;,
-                             &quot;maxBad&quot;: &quot;{{input.maxBad}}&quot;, &quot;pauseMs&quot;: &quot;{{input.pauseMs}}&quot; },
-                  &quot;maxParallel&quot;: &quot;{{input.maxParallel}}&quot;, &quot;onChildFailure&quot;: &quot;one_for_one&quot;, &quot;intensity&quot;: 3, &quot;periodSeconds&quot;: 300 }
-    }
-  ]
-}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">json</span></div><pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;import-file-split&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Import a file by ranges&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Cuts a file into ranges at record boundaries and records the plan, then imports the ranges in parallel, each a child run of import-file with its own acknowledged offset&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;starts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;import-file&quot;</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">&quot;defaults&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;store&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;files&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;format&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;target&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;readings&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;output&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;upsert&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;chunkBytes&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;1048576&quot;</span><span class="p">,</span>
+<span class="w">                </span><span class="nt">&quot;maxRanges&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;100&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;maxRecordBytes&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;1048576&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;maxParallel&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;4&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;batch&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;500&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;maxBad&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0&quot;</span><span class="p">,</span>
+<span class="w">                </span><span class="nt">&quot;pauseMs&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;inputs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;path&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;maxLength&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">500</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;store&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;maxLength&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;format&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;maxLength&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;target&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;maxLength&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">40</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;output&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;maxLength&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;chunkBytes&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;number&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;maxRanges&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;number&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;maxRecordBytes&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;number&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;maxParallel&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;number&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;batch&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;number&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;maxBad&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;number&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;pauseMs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;number&quot;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;timeoutMinutes&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1440</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;activities&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;plan&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.resumable.plan-file&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;idempotency&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;idempotent&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3600</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.path}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;store&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.store}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;format&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.format}}&quot;</span><span class="p">,</span>
+<span class="w">                  </span><span class="nt">&quot;chunkBytes&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.chunkBytes}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;maxRanges&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.maxRanges}}&quot;</span><span class="p">,</span>
+<span class="w">                  </span><span class="nt">&quot;maxRecordBytes&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.maxRecordBytes}}&quot;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;import&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;builtin.child&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;plan&quot;</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">&quot;timeoutSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">86400</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;workflow&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;import-file&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;children&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.plan.ranges}}&quot;</span><span class="p">,</span>
+<span class="w">                  </span><span class="nt">&quot;input&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.plan.path}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;store&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.store}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;format&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.format}}&quot;</span><span class="p">,</span>
+<span class="w">                             </span><span class="nt">&quot;target&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.target}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;output&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.output}}&quot;</span><span class="p">,</span>
+<span class="w">                             </span><span class="nt">&quot;fingerprint&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.plan.fingerprint}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;maxRecordBytes&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.maxRecordBytes}}&quot;</span><span class="p">,</span>
+<span class="w">                             </span><span class="nt">&quot;batch&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.batch}}&quot;</span><span class="p">,</span>
+<span class="w">                             </span><span class="nt">&quot;maxBad&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.maxBad}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;pauseMs&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.pauseMs}}&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">                  </span><span class="nt">&quot;maxParallel&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.maxParallel}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;onChildFailure&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;one_for_one&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;intensity&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;periodSeconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">300</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span></code></pre></div>
 <p>Each range is a child run of <code>import-file</code>. It is a run of its own, with its own key, so it resumes from its own acknowledged offset. Up to <code>maxParallel</code> (4) run at once, as slots on the pool's workers allow.</p>
 <ul><li><strong>How many ranges.</strong> A run may have at most 100 children, so <code>plan-file</code> makes at most <code>maxRanges</code> (100). A file that would need more ranges of <code>chunkBytes</code> gets larger ones, and the plan's <code>chunkBytes</code> says how large.</li><li><strong>A range that fails.</strong> A child's attempt may run for 6 hours. It has 3 attempts, and a claim that runs out of time resumes in the next one. A child whose attempts all fail is restarted in place by <code>one_for_one</code>, from its acknowledged offset, at most 3 times in 5 minutes. Past that, the children still running are cancelled and the step fails. The parent's step waits up to 24 hours for its children.</li><li><strong>After that.</strong> <code>superflowctl retry</code> on the parent retries the failed children in place, from their acknowledged offsets. It starts each cancelled one anew, from its range's start, under a new key. That is harmless here, since every target but <code>readings-log</code> is an upsert.</li></ul>
 <h2 id="the-steps">The steps <a class="anchor" href="#the-steps">#</a></h2>
@@ -152,36 +263,36 @@ import-folder       list (list-files) --&gt; import (builtin.child)
 <p>The example's sources are in the repository. <code>scripts/build-server.sh</code> stages the server, then <code>scripts/build-examples.sh</code> builds the jar, <code>dist/examples/resumable/java-worker/resumable-worker.jar</code>, against it. The jar is for Java 26. The <code>java</code> below is the packages' own (<code>/usr/lib/superflowd/runtime/bin/java</code>), or use another Java 26.</p>
 <h3 id="2-make-the-files-root">2. Make the files root <a class="anchor" href="#2-make-the-files-root">#</a></h3>
 <p>The files root comes first, since the worker refuses to start without it:</p>
-<pre><code class="language-sh">sudo install -d -o &quot;$(id -u)&quot; -g &quot;$(id -g)&quot; /srv/files /srv/files/in</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">sudo<span class="w"> </span>install<span class="w"> </span>-d<span class="w"> </span>-o<span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>id<span class="w"> </span>-u<span class="k">)</span><span class="s2">&quot;</span><span class="w"> </span>-g<span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>id<span class="w"> </span>-g<span class="k">)</span><span class="s2">&quot;</span><span class="w"> </span>/srv/files<span class="w"> </span>/srv/files/in</code></pre></div>
 <h3 id="3-make-the-workers-database">3. Make the worker's database <a class="anchor" href="#3-make-the-workers-database">#</a></h3>
 <p><code>createuser</code> asks for the role's password, so it is never on a command line. Put the same password in a file that only the worker reads, <code>~/resumable/db-password</code>. Then make the database, and the tables in it:</p>
-<pre><code class="language-sh">sudo -u postgres createuser --pwprompt resumable
-sudo -u postgres createdb --owner resumable resumable
-RESUMABLE_DB_URL=jdbc:postgresql://127.0.0.1:5432/resumable RESUMABLE_DB_USER=resumable \
-RESUMABLE_DB_PASSWORD_FILE=~/resumable/db-password \
-/usr/lib/superflowd/runtime/bin/java --enable-preview \
-    -cp &#x27;dist/examples/resumable/java-worker/resumable-worker.jar:/usr/lib/superflowd/lib/*&#x27; com.example.resumable.Resumable migrate</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">sudo<span class="w"> </span>-u<span class="w"> </span>postgres<span class="w"> </span>createuser<span class="w"> </span>--pwprompt<span class="w"> </span>resumable
+sudo<span class="w"> </span>-u<span class="w"> </span>postgres<span class="w"> </span>createdb<span class="w"> </span>--owner<span class="w"> </span>resumable<span class="w"> </span>resumable
+<span class="nv">RESUMABLE_DB_URL</span><span class="o">=</span>jdbc:postgresql://127.0.0.1:5432/resumable<span class="w"> </span><span class="nv">RESUMABLE_DB_USER</span><span class="o">=</span>resumable<span class="w"> </span><span class="se">\</span>
+<span class="nv">RESUMABLE_DB_PASSWORD_FILE</span><span class="o">=</span>~/resumable/db-password<span class="w"> </span><span class="se">\</span>
+/usr/lib/superflowd/runtime/bin/java<span class="w"> </span>--enable-preview<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-cp<span class="w"> </span><span class="s1">&#39;dist/examples/resumable/java-worker/resumable-worker.jar:/usr/lib/superflowd/lib/*&#39;</span><span class="w"> </span>com.example.resumable.Resumable<span class="w"> </span>migrate</code></pre></div>
 <h3 id="4-register-the-worker-and-start-it">4. Register the worker, and start it <a class="anchor" href="#4-register-the-worker-and-start-it">#</a></h3>
 <p>Tell the server about the namespace in its settings:</p>
-<pre><code class="language-yaml">superflowd:
-  steps:
-    namespaces:
-      - {name: resumable, namespace: com.example.resumable}     # no url: polling workers claim its steps</code></pre>
+<div class="code"><div class="code-head"><span class="lang">yaml</span></div><pre><code class="language-yaml"><span class="nt">superflowd</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">namespaces</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">resumable</span><span class="p p-Indicator">,</span><span class="nt"> namespace</span><span class="p">:</span><span class="w"> </span><span class="nv">com.example.resumable</span><span class="p p-Indicator">}</span><span class="w">     </span><span class="c1"># no url: polling workers claim its steps</span></code></pre></div>
 <p>Then give the server the workflow files, trust a worker for the namespace, and start the worker:</p>
-<pre><code class="language-sh">sudo cp examples/resumable/workflows/*.json /etc/superflowd/workflows/
-sudo systemctl restart superflowd
-sudo superflowd worker register --worker files-1 --pool files --namespace com.example.resumable --tenant &#x27;*&#x27; --slots 2
-sudo superflowd worker-cert issue --worker files-1 --pool files --out ~/resumable/certs
-sudo chown -R &quot;$(id -u):$(id -g)&quot; ~/resumable/certs
-RESUMABLE_DB_URL=jdbc:postgresql://127.0.0.1:5432/resumable RESUMABLE_DB_USER=resumable \
-RESUMABLE_DB_PASSWORD_FILE=~/resumable/db-password RESUMABLE_FILES_ROOT=/srv/files \
-superflowd worker --jar dist/examples/resumable/java-worker/resumable-worker.jar --poll https://127.0.0.1:7443 \
-    --slots cpu=2 --cert ~/resumable/certs/files-1.crt --key ~/resumable/certs/files-1.key --ca ~/resumable/certs/ca.crt</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">sudo<span class="w"> </span>cp<span class="w"> </span>examples/resumable/workflows/*.json<span class="w"> </span>/etc/superflowd/workflows/
+sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class="w"> </span>superflowd
+sudo<span class="w"> </span>superflowd<span class="w"> </span>worker<span class="w"> </span>register<span class="w"> </span>--worker<span class="w"> </span>files-1<span class="w"> </span>--pool<span class="w"> </span>files<span class="w"> </span>--namespace<span class="w"> </span>com.example.resumable<span class="w"> </span>--tenant<span class="w"> </span><span class="s1">&#39;*&#39;</span><span class="w"> </span>--slots<span class="w"> </span><span class="m">2</span>
+sudo<span class="w"> </span>superflowd<span class="w"> </span>worker-cert<span class="w"> </span>issue<span class="w"> </span>--worker<span class="w"> </span>files-1<span class="w"> </span>--pool<span class="w"> </span>files<span class="w"> </span>--out<span class="w"> </span>~/resumable/certs
+sudo<span class="w"> </span>chown<span class="w"> </span>-R<span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>id<span class="w"> </span>-u<span class="k">)</span><span class="s2">:</span><span class="k">$(</span>id<span class="w"> </span>-g<span class="k">)</span><span class="s2">&quot;</span><span class="w"> </span>~/resumable/certs
+<span class="nv">RESUMABLE_DB_URL</span><span class="o">=</span>jdbc:postgresql://127.0.0.1:5432/resumable<span class="w"> </span><span class="nv">RESUMABLE_DB_USER</span><span class="o">=</span>resumable<span class="w"> </span><span class="se">\</span>
+<span class="nv">RESUMABLE_DB_PASSWORD_FILE</span><span class="o">=</span>~/resumable/db-password<span class="w"> </span><span class="nv">RESUMABLE_FILES_ROOT</span><span class="o">=</span>/srv/files<span class="w"> </span><span class="se">\</span>
+superflowd<span class="w"> </span>worker<span class="w"> </span>--jar<span class="w"> </span>dist/examples/resumable/java-worker/resumable-worker.jar<span class="w"> </span>--poll<span class="w"> </span>https://127.0.0.1:7443<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--slots<span class="w"> </span><span class="nv">cpu</span><span class="o">=</span><span class="m">2</span><span class="w"> </span>--cert<span class="w"> </span>~/resumable/certs/files-1.crt<span class="w"> </span>--key<span class="w"> </span>~/resumable/certs/files-1.key<span class="w"> </span>--ca<span class="w"> </span>~/resumable/certs/ca.crt</code></pre></div>
 <p>The worker polls as <code>files-1</code>, in the pool <code>files</code>. If a setting is wrong, it stops at once and says why.</p>
 <h3 id="5-import-a-file">5. Import a file <a class="anchor" href="#5-import-a-file">#</a></h3>
 <p>From another terminal, make a file of 30,000 readings and import it by ranges:</p>
-<pre><code class="language-sh">python3 examples/resumable/make-readings.py csv 30000 /srv/files/in/readings.csv --bom
-superflowctl start import-file-split --input path=in/readings.csv --input chunkBytes=262144 --wait</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">python3<span class="w"> </span>examples/resumable/make-readings.py<span class="w"> </span>csv<span class="w"> </span><span class="m">30000</span><span class="w"> </span>/srv/files/in/readings.csv<span class="w"> </span>--bom
+superflowctl<span class="w"> </span>start<span class="w"> </span>import-file-split<span class="w"> </span>--input<span class="w"> </span><span class="nv">path</span><span class="o">=</span><span class="k">in</span>/readings.csv<span class="w"> </span>--input<span class="w"> </span><span class="nv">chunkBytes</span><span class="o">=</span><span class="m">262144</span><span class="w"> </span>--wait</code></pre></div>
 <p>The run ends <code>COMPLETED</code> once every range is imported. <code>superflowctl children &lt;run&gt;</code> lists the child runs, one for each range.</p>
 <h3 id="6-see-a-resume">6. See a resume <a class="anchor" href="#6-see-a-resume">#</a></h3>
 <ol><li>Start a run with <code>--input pauseMs=500</code>. Each batch then waits half a second.</li><li>A few seconds in, kill the worker hard from another terminal (<code>--wait</code> holds this one): <code>kill -9 &lt;its pid&gt;</code>.</li><li>Start the worker again. The step carries on where its last batch was acknowledged.</li></ol>
@@ -194,7 +305,7 @@ superflowctl start import-file-split --input path=in/readings.csv --input chunkB
 <h3 id="what-a-resume-looks-like">What a resume looks like <a class="anchor" href="#what-a-resume-looks-like">#</a></h3>
 <p>In this run, the worker <code>files-1</code> was killed (<code>kill -9</code>) after 5,500 of 20,000 readings were acknowledged. The other worker of the pool took the step up, and <code>superflowctl events</code> shows the rest.</p>
 <ul><li><strong>Left out:</strong> the lines <code>acknowledged to byte N, M readings</code>, one for each batch, and the placement lines before each attempt.</li><li><strong>Timing:</strong> the server's task lease, <code>queue.lease</code>, was 6 s, as <code>scripts/test-resumable.sh</code> sets it (the default is 30 s). So the next attempt came within seconds.</li><li><strong>Times:</strong> the listing's times are the machine's (UTC+05:30), while the server's message gives UTC.</li></ul>
-<pre><code class="language-text">   0 18:41:19.163  execution_started    started import-file
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">   0 18:41:19.163  execution_started    started import-file
    1 18:41:19.209  batch_started        batch 0
    3 18:41:19.255  activity_requested   import  attempt 1
    6 18:41:19.340  activity_progress    import  queued for pool files
@@ -206,7 +317,7 @@ superflowctl start import-file-split --input path=in/readings.csv --input chunkB
   54 18:41:38.380  activity_progress    import  in/readings.jsonl: done, 20000 readings, 0 set aside, in 2 claim(s)
   55 18:41:38.386  activity_completed   import  completed {&quot;claims&quot;:2,&quot;from&quot;:0,&quot;missing&quot;:false,&quot;node&quot;:&quot;node-a&quot;,&quot;path&quot;:&quot;in/readings.jsonl&quot;,&quot;read&quot;:20000...
   56 18:41:38.400  batch_completed      batch 0 completed
-  57 18:41:38.409  execution_completed  COMPLETED</code></pre>
+  57 18:41:38.409  execution_completed  COMPLETED</code></pre></div>
 <p>The table then holds 20,000 readings with 20,000 distinct ids, and the ledger's record says <code>done</code>, 2 claims, 20,000 written.</p>
 <h2 id="what-to-take-from-it">What to take from it <a class="anchor" href="#what-to-take-from-it">#</a></h2>
 <ul><li><strong>Acknowledge in the same transaction as the output.</strong> Each batch's rows and its acknowledgement commit together, so each record lands exactly once.</li><li><strong>Pin the version of what you read.</strong> A content fingerprint or an ETag tells a resumed claim whether the file is still the one the work began on. A changed file fails for good rather than mixing two versions.</li><li><strong>Fence late writers.</strong> The owner token makes a claim that ran on after losing its task roll back, and stop.</li><li><strong>State what the output is.</strong> An upsert may be written twice. An append must commit with its acknowledgement.</li><li><strong>Cut large work at record boundaries, and record the plan.</strong> Each range is then a child run that resumes on its own.</li><li><strong>Set bad records aside, within an allowance.</strong> Up to <code>maxBad</code> records are set aside with their reason, and the import goes on. One more fails the step for good.</li></ul>

@@ -10,51 +10,51 @@
 <p>It needs the recipes' worker, as <a href="recipe-one-step.html#set-up-the-recipes">Recipe: one step</a> sets it up.</p>
 <h2 id="the-workflow">The workflow <a class="anchor" href="#the-workflow">#</a></h2>
 <p>This is <code>examples/recipes/workflows/recipe-order.json</code>:</p>
-<pre><code class="language-json">{
-  &quot;id&quot;: &quot;recipe-order&quot;,
-  &quot;description&quot;: &quot;Passes the run&#x27;s inputs to a step, and that step&#x27;s result to the next&quot;,
-  &quot;defaults&quot;: { &quot;quantity&quot;: &quot;1&quot;, &quot;express&quot;: &quot;false&quot; },
-  &quot;inputs&quot;: {
-    &quot;order&quot;:    { &quot;type&quot;: &quot;string&quot;, &quot;pattern&quot;: &quot;A-[0-9]{4}&quot; },
-    &quot;item&quot;:     { &quot;type&quot;: &quot;string&quot;, &quot;values&quot;: [&quot;mug&quot;, &quot;poster&quot;, &quot;t-shirt&quot;] },
-    &quot;quantity&quot;: { &quot;type&quot;: &quot;number&quot; },
-    &quot;express&quot;:  { &quot;type&quot;: &quot;boolean&quot; }
-  },
-  &quot;activities&quot;: [
-    { &quot;id&quot;: &quot;price&quot;, &quot;type&quot;: &quot;com.example.recipes.price&quot;,
-      &quot;config&quot;: { &quot;item&quot;: &quot;{{input.item}}&quot;, &quot;quantity&quot;: &quot;{{input.quantity}}&quot;, &quot;express&quot;: &quot;{{input.express}}&quot; } },
-    { &quot;id&quot;: &quot;confirm&quot;, &quot;type&quot;: &quot;builtin.echo&quot;, &quot;dependsOn&quot;: [&quot;price&quot;],
-      &quot;config&quot;: { &quot;message&quot;: &quot;Order {{input.order}}: {{input.quantity}} x {{input.item}}, {{steps.price.totalMinor}} cents&quot;,
-                  &quot;totalMinor&quot;: &quot;{{steps.price.totalMinor}}&quot; } }
-  ]
-}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">json</span></div><pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;recipe-order&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Passes the run&#39;s inputs to a step, and that step&#39;s result to the next&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;defaults&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;quantity&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;express&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;false&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;inputs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;order&quot;</span><span class="p">:</span><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;pattern&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;A-[0-9]{4}&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;item&quot;</span><span class="p">:</span><span class="w">     </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;values&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;mug&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;poster&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;t-shirt&quot;</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;quantity&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;number&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;express&quot;</span><span class="p">:</span><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;boolean&quot;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;activities&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;price&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.recipes.price&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;item&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.item}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;quantity&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.quantity}}&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;express&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.express}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;confirm&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;builtin.echo&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dependsOn&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;price&quot;</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;message&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Order {{input.order}}: {{input.quantity}} x {{input.item}}, {{steps.price.totalMinor}} cents&quot;</span><span class="p">,</span>
+<span class="w">                  </span><span class="nt">&quot;totalMinor&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{steps.price.totalMinor}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span></code></pre></div>
 <p>The data moves in three ways:</p>
 <ul><li><strong>Into the run.</strong> <code>inputs</code> lists what a start may set, with a rule for each. <code>order</code> must match the <code>pattern</code> <code>A-</code> and four digits. <code>item</code> must be one of <code>values</code>. <code>quantity</code> must be a number and <code>express</code> a boolean. <code>defaults</code> gives <code>quantity</code> and <code>express</code> a value when a start does not set them.</li><li><strong>Into a step.</strong> <code>{{input.item}}</code> in a step's <code>config</code> is the run's input <code>item</code>. The server renders the config just before the step runs, and the rendered object is the step's input.</li><li><strong>From step to step.</strong> <code>{{steps.price.totalMinor}}</code> is the field <code>totalMinor</code> of the result of <code>price</code>. <code>confirm</code> depends on <code>price</code>, so it may read that result.</li></ul>
 <h2 id="the-workers-step">The worker's step <a class="anchor" href="#the-workers-step">#</a></h2>
 <p>The step <code>price</code> in <code>examples/recipes/worker/worker.py</code> declares its input and output as Pydantic models:</p>
-<pre><code class="language-python">class PriceIn(BaseModel):
-    item: str
-    quantity: int
-    express: bool
+<div class="code"><div class="code-head"><span class="lang">python</span></div><pre><code class="language-python"><span class="k">class</span> <span class="nc">PriceIn</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+    <span class="n">item</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">quantity</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">express</span><span class="p">:</span> <span class="nb">bool</span>
 
 
-class PriceOut(BaseModel):
-    unitMinor: int
-    shippingMinor: int
-    totalMinor: int
+<span class="k">class</span> <span class="nc">PriceOut</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+    <span class="n">unitMinor</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">shippingMinor</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">totalMinor</span><span class="p">:</span> <span class="nb">int</span>
 
 
-@app.activity(&quot;price&quot;, description=&quot;Prices an order line, with shipping&quot;)
-async def price(inp: PriceIn, ctx: Ctx) -&gt; PriceOut:
-    unit = UNIT_PRICES[inp.item]
-    shipping = 900 if inp.express else 300
-    return PriceOut(unitMinor=unit, shippingMinor=shipping, totalMinor=unit * inp.quantity + shipping)</code></pre>
+<span class="nd">@app</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s2">&quot;price&quot;</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">&quot;Prices an order line, with shipping&quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">price</span><span class="p">(</span><span class="n">inp</span><span class="p">:</span> <span class="n">PriceIn</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">Ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PriceOut</span><span class="p">:</span>
+    <span class="n">unit</span> <span class="o">=</span> <span class="n">UNIT_PRICES</span><span class="p">[</span><span class="n">inp</span><span class="o">.</span><span class="n">item</span><span class="p">]</span>
+    <span class="n">shipping</span> <span class="o">=</span> <span class="mi">900</span> <span class="k">if</span> <span class="n">inp</span><span class="o">.</span><span class="n">express</span> <span class="k">else</span> <span class="mi">300</span>
+    <span class="k">return</span> <span class="n">PriceOut</span><span class="p">(</span><span class="n">unitMinor</span><span class="o">=</span><span class="n">unit</span><span class="p">,</span> <span class="n">shippingMinor</span><span class="o">=</span><span class="n">shipping</span><span class="p">,</span> <span class="n">totalMinor</span><span class="o">=</span><span class="n">unit</span> <span class="o">*</span> <span class="n">inp</span><span class="o">.</span><span class="n">quantity</span> <span class="o">+</span> <span class="n">shipping</span><span class="p">)</span></code></pre></div>
 <p>A start's inputs are strings. The worker checks its input against <code>PriceIn</code>, and Pydantic reads <code>&quot;3&quot;</code> as the number 3 and <code>&quot;true&quot;</code> as <code>True</code>.</p>
 <h2 id="run-it">Run it <a class="anchor" href="#run-it">#</a></h2>
 <p>Start a run with all four inputs:</p>
-<pre><code class="language-sh">sudo superflowctl start recipe-order --input order=A-1001 --input item=mug --input quantity=3 --input express=true --wait</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">sudo<span class="w"> </span>superflowctl<span class="w"> </span>start<span class="w"> </span>recipe-order<span class="w"> </span>--input<span class="w"> </span><span class="nv">order</span><span class="o">=</span>A-1001<span class="w"> </span>--input<span class="w"> </span><span class="nv">item</span><span class="o">=</span>mug<span class="w"> </span>--input<span class="w"> </span><span class="nv">quantity</span><span class="o">=</span><span class="m">3</span><span class="w"> </span>--input<span class="w"> </span><span class="nv">express</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span>--wait</code></pre></div>
 <p>You should see this (some progress lines left out):</p>
-<pre><code class="language-text">started recipe-order 35fbb05d-eae3-49fd-858a-b423dd8554c2
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">started recipe-order 35fbb05d-eae3-49fd-858a-b423dd8554c2
    0 18:37:09.642  execution_started    started recipe-order
    1 18:37:09.646  batch_started        batch 0
    3 18:37:09.658  activity_requested   price  attempt 1
@@ -66,15 +66,15 @@ async def price(inp: PriceIn, ctx: Ctx) -&gt; PriceOut:
   11 18:37:09.691  activity_progress    confirm  echo [message, totalMinor]
   12 18:37:09.692  activity_completed   confirm  completed {&quot;message&quot;:&quot;Order A-1001: 3 x mug, 4500 cents&quot;,&quot;node&quot;:&quot;node-r&quot;,&quot;totalMinor&quot;:4500}
   13 18:37:09.693  batch_completed      batch 1 completed
-  14 18:37:09.695  execution_completed  COMPLETED</code></pre>
+  14 18:37:09.695  execution_completed  COMPLETED</code></pre></div>
 <p><code>confirm</code> shows the two ways a template is replaced. In <code>message</code>, the templates are part of a longer string, so their text goes into it. <code>totalMinor</code> is exactly one template, so it keeps the value's type: the number 4500.</p>
 <p>Now start a run whose <code>order</code> breaks its pattern:</p>
-<pre><code class="language-sh">sudo superflowctl start recipe-order --input order=1001 --input item=mug</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">sudo<span class="w"> </span>superflowctl<span class="w"> </span>start<span class="w"> </span>recipe-order<span class="w"> </span>--input<span class="w"> </span><span class="nv">order</span><span class="o">=</span><span class="m">1001</span><span class="w"> </span>--input<span class="w"> </span><span class="nv">item</span><span class="o">=</span>mug</code></pre></div>
 <p>The server refuses the start, and no run begins:</p>
-<pre><code class="language-text">superflowctl: 400: order does not have the expected form (input order)</code></pre>
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">superflowctl: 400: order does not have the expected form (input order)</code></pre></div>
 <h2 id="try-this">Try this <a class="anchor" href="#try-this">#</a></h2>
 <p>Read a field that <code>price</code> does not return, such as <code>{{steps.price.discount}}</code>. A path with no value is an error, never an empty string. Each attempt of <code>confirm</code> fails, and the error names the keys that the result does have:</p>
-<pre><code class="language-text">template {{steps.price.discount}}: no &#x27;discount&#x27; in an object with keys [node, unitMinor, totalMinor, shippingMinor]</code></pre>
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">template {{steps.price.discount}}: no &#x27;discount&#x27; in an object with keys [node, unitMinor, totalMinor, shippingMinor]</code></pre></div>
 <h2 id="next-steps">Next steps <a class="anchor" href="#next-steps">#</a></h2>
 <ul><li><a href="recipe-failures.html">Recipe: when a step fails</a>: retries, permanent failures and idempotency.</li><li><a href="../workflows.html#templates">Workflow files</a>: every kind of template, such as list elements and <code>| json</code>.</li><li><a href="../workflows.html#field-reference">Field reference</a>: the <code>inputs</code> rules: <code>type</code>, <code>maxLength</code>, <code>pattern</code>, <code>values</code>.</li></ul>
 <footer>superflowd 1.1.0-dev documentation.</footer></main></div></body></html>

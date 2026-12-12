@@ -10,57 +10,57 @@
 <p>The files are in <code>examples/recipes</code> of the source tree. They are not in the packages. <code>scripts/test-recipes.sh</code> runs every recipe on a real server, and the output on these pages comes from that script.</p>
 <h2 id="a-step-the-server-runs">A step the server runs <a class="anchor" href="#a-step-the-server-runs">#</a></h2>
 <p>A workflow file needs an <code>id</code> and a list of steps, <code>activities</code>. Each step needs an <code>id</code> and a <code>type</code>. This is <code>examples/recipes/workflows/recipe-echo.json</code>:</p>
-<pre><code class="language-json">{
-  &quot;id&quot;: &quot;recipe-echo&quot;,
-  &quot;description&quot;: &quot;One built-in step: the server echoes a message back&quot;,
-  &quot;activities&quot;: [
-    { &quot;id&quot;: &quot;say&quot;, &quot;type&quot;: &quot;builtin.echo&quot;, &quot;config&quot;: { &quot;message&quot;: &quot;Hello from the server&quot; } }
-  ]
-}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">json</span></div><pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;recipe-echo&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;One built-in step: the server echoes a message back&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;activities&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;say&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;builtin.echo&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;message&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Hello from the server&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span></code></pre></div>
 <p><code>builtin.echo</code> is a <a href="../glossary.html#runs-and-steps">built-in step</a>. The server runs it itself, and its result is its <code>config</code>, unchanged. No worker is needed.</p>
 <h2 id="a-step-your-worker-runs">A step your worker runs <a class="anchor" href="#a-step-your-worker-runs">#</a></h2>
 <p>A step whose type is in a worker's namespace runs on that worker. This is <code>recipe-greet.json</code>:</p>
-<pre><code class="language-json">{
-  &quot;id&quot;: &quot;recipe-greet&quot;,
-  &quot;description&quot;: &quot;One worker step: the recipes&#x27; worker greets someone&quot;,
-  &quot;defaults&quot;: { &quot;name&quot;: &quot;world&quot; },
-  &quot;activities&quot;: [
-    { &quot;id&quot;: &quot;greet&quot;, &quot;type&quot;: &quot;com.example.recipes.greet&quot;, &quot;config&quot;: { &quot;name&quot;: &quot;{{input.name}}&quot; } }
-  ]
-}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">json</span></div><pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;recipe-greet&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;One worker step: the recipes&#39; worker greets someone&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;defaults&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;world&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;activities&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;greet&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.example.recipes.greet&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{{input.name}}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span></code></pre></div>
 <p>The type <code>com.example.recipes.greet</code> is the step <code>greet</code> of the namespace <code>com.example.recipes</code>. The step's <code>config</code> is what the worker receives as its input. <code>{{input.name}}</code> is the run's input <code>name</code>, or <code>world</code> from <code>defaults</code>.</p>
 <p>The step is a few lines of <code>examples/recipes/worker/worker.py</code>, which holds every step of the recipes:</p>
-<pre><code class="language-python">@app.activity(&quot;greet&quot;, description=&quot;Says hello to someone&quot;)
-async def greet(inp: GreetIn, ctx: Ctx) -&gt; GreetOut:
-    return GreetOut(greeting=f&quot;Hello, {inp.name}!&quot;)</code></pre>
+<div class="code"><div class="code-head"><span class="lang">python</span></div><pre><code class="language-python"><span class="nd">@app</span><span class="o">.</span><span class="n">activity</span><span class="p">(</span><span class="s2">&quot;greet&quot;</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">&quot;Says hello to someone&quot;</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span> <span class="nf">greet</span><span class="p">(</span><span class="n">inp</span><span class="p">:</span> <span class="n">GreetIn</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">Ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GreetOut</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">GreetOut</span><span class="p">(</span><span class="n">greeting</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;Hello, </span><span class="si">{</span><span class="n">inp</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">!&quot;</span><span class="p">)</span></code></pre></div>
 <h2 id="set-up-the-recipes">Set up the recipes <a class="anchor" href="#set-up-the-recipes">#</a></h2>
 <p>You need a server and <code>superflowctl</code>, as <a href="../quickstart/ubuntu.html">Quickstart: Ubuntu</a> sets them up. From the top of the source tree, copy the recipes' workflows to the server, and give their worker a certificate and a registry entry:</p>
-<pre><code class="language-sh">sudo cp examples/recipes/workflows/*.json /etc/superflowd/workflows/
-sudo superflowd worker-cert issue --worker recipes-1 --pool recipes --out ~/recipes/certs
-sudo chown -R &quot;$(id -u):$(id -g)&quot; ~/recipes/certs
-sudo superflowd worker register --worker recipes-1 --pool recipes --namespace com.example.recipes --tenant &#x27;*&#x27; --memory-mb 1024
-sudo superflowd check
-sudo systemctl restart superflowd</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">sudo<span class="w"> </span>cp<span class="w"> </span>examples/recipes/workflows/*.json<span class="w"> </span>/etc/superflowd/workflows/
+sudo<span class="w"> </span>superflowd<span class="w"> </span>worker-cert<span class="w"> </span>issue<span class="w"> </span>--worker<span class="w"> </span>recipes-1<span class="w"> </span>--pool<span class="w"> </span>recipes<span class="w"> </span>--out<span class="w"> </span>~/recipes/certs
+sudo<span class="w"> </span>chown<span class="w"> </span>-R<span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>id<span class="w"> </span>-u<span class="k">)</span><span class="s2">:</span><span class="k">$(</span>id<span class="w"> </span>-g<span class="k">)</span><span class="s2">&quot;</span><span class="w"> </span>~/recipes/certs
+sudo<span class="w"> </span>superflowd<span class="w"> </span>worker<span class="w"> </span>register<span class="w"> </span>--worker<span class="w"> </span>recipes-1<span class="w"> </span>--pool<span class="w"> </span>recipes<span class="w"> </span>--namespace<span class="w"> </span>com.example.recipes<span class="w"> </span>--tenant<span class="w"> </span><span class="s1">&#39;*&#39;</span><span class="w"> </span>--memory-mb<span class="w"> </span><span class="m">1024</span>
+sudo<span class="w"> </span>superflowd<span class="w"> </span>check
+sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class="w"> </span>superflowd</code></pre></div>
 <p>Then install the Python SDK and start the worker. It polls the server for the steps of <code>com.example.recipes</code>:</p>
-<pre><code class="language-sh">python3 -m venv ~/recipes/venv
-~/recipes/venv/bin/pip install /usr/share/superflowd/sdk/python/platform_sdk-*.whl
-SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=$HOME/recipes/certs/recipes-1.crt \
-  SUPERFLOWD_WORKER_KEY=$HOME/recipes/certs/recipes-1.key SUPERFLOWD_WORKER_CA=$HOME/recipes/certs/ca.crt \
-  ~/recipes/venv/bin/python examples/recipes/worker/worker.py</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>~/recipes/venv
+~/recipes/venv/bin/pip<span class="w"> </span>install<span class="w"> </span>/usr/share/superflowd/sdk/python/platform_sdk-*.whl
+<span class="nv">SUPERFLOWD_WORKER_SERVER</span><span class="o">=</span>https://127.0.0.1:7443<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_CERT</span><span class="o">=</span><span class="nv">$HOME</span>/recipes/certs/recipes-1.crt<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">SUPERFLOWD_WORKER_KEY</span><span class="o">=</span><span class="nv">$HOME</span>/recipes/certs/recipes-1.key<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_CA</span><span class="o">=</span><span class="nv">$HOME</span>/recipes/certs/ca.crt<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>~/recipes/venv/bin/python<span class="w"> </span>examples/recipes/worker/worker.py</code></pre></div>
 <p><a href="../workers.html">Add a worker</a> explains each of these commands, and what to check when one fails.</p>
 <h2 id="run-it">Run it <a class="anchor" href="#run-it">#</a></h2>
 <p>In another terminal, start each workflow and follow it to its end:</p>
-<pre><code class="language-sh">sudo superflowctl start recipe-echo --wait
-sudo superflowctl start recipe-greet --input name=Ada --wait</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">sudo<span class="w"> </span>superflowctl<span class="w"> </span>start<span class="w"> </span>recipe-echo<span class="w"> </span>--wait
+sudo<span class="w"> </span>superflowctl<span class="w"> </span>start<span class="w"> </span>recipe-greet<span class="w"> </span>--input<span class="w"> </span><span class="nv">name</span><span class="o">=</span>Ada<span class="w"> </span>--wait</code></pre></div>
 <p>You should see each run end <code>COMPLETED</code>. The second run's output looks like this (some progress lines left out):</p>
-<pre><code class="language-text">started recipe-greet e50fdc99-b9a9-4e7b-80b8-c3f294244a17
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">started recipe-greet e50fdc99-b9a9-4e7b-80b8-c3f294244a17
    0 18:37:07.445  execution_started    started recipe-greet
    1 18:37:07.449  batch_started        batch 0
    3 18:37:07.458  activity_requested   greet  attempt 1
    6 18:37:07.507  activity_progress    greet  queued for pools recipes, recipes-big
    7 18:37:07.509  activity_completed   greet  completed {&quot;greeting&quot;:&quot;Hello, Ada!&quot;,&quot;node&quot;:&quot;node-r&quot;}
    8 18:37:07.512  batch_completed      batch 0 completed
-   9 18:37:07.514  execution_completed  COMPLETED</code></pre>
+   9 18:37:07.514  execution_completed  COMPLETED</code></pre></div>
 <p>The server queued the step for the worker's pool, and the worker answered with the step's result. <code>node</code> is the server that ran the step. The test registers a second worker, <code>recipes-big</code>, for <a href="recipe-right-worker.html">the right worker</a>, so its pool is listed too.</p>
 <h2 id="try-this">Try this <a class="anchor" href="#try-this">#</a></h2>
 <p>Start <code>recipe-greet</code> without <code>--input</code>. The step greets <code>world</code>, the value from <code>defaults</code>.</p>

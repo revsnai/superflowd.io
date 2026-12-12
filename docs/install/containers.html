@@ -13,8 +13,8 @@
 <p>superflowd publishes two images for each version:</p>
 <div class="table"><table><thead><tr><th>Image</th><th>What</th></tr></thead><tbody><tr><td><code>ghcr.io/revsnai/superflowd:1.1.0-dev</code></td><td>the server, with the client <code>superflowctl</code></td></tr><tr><td><code>ghcr.io/revsnai/superflowd-hello-worker:1.1.0-dev</code></td><td>the hello worker, written with the Go SDK, for the sample workflows</td></tr></tbody></table></div>
 <p>Pull them:</p>
-<pre><code class="language-sh">podman pull ghcr.io/revsnai/superflowd:1.1.0-dev
-podman pull ghcr.io/revsnai/superflowd-hello-worker:1.1.0-dev</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">podman<span class="w"> </span>pull<span class="w"> </span>ghcr.io/revsnai/superflowd:1.1.0-dev
+podman<span class="w"> </span>pull<span class="w"> </span>ghcr.io/revsnai/superflowd-hello-worker:1.1.0-dev</code></pre></div>
 <p>To check the server's image, run <code>podman run --rm ghcr.io/revsnai/superflowd:1.1.0-dev version</code>. It prints <code>superflowd 1.1.0-dev</code>.</p>
 <p>Both images are built for <code>linux/amd64</code> and <code>linux/arm64</code>, and the right one is pulled for your machine. A tag can be moved to another image; to run exactly the image you checked, check its signature (<a href="tarball.html#verify-a-release">Verify a release</a>) and pin it by its digest, which each release's notes list: <code>ghcr.io/revsnai/superflowd@sha256:&lt;digest&gt;</code>.</p>
 <h2 id="the-image">The image <a class="anchor" href="#the-image">#</a></h2>
@@ -26,50 +26,50 @@ podman pull ghcr.io/revsnai/superflowd-hello-worker:1.1.0-dev</code></pre>
 <h2 id="run-it-with-compose">Run it with Compose <a class="anchor" href="#run-it-with-compose">#</a></h2>
 <p>This compose file runs PostgreSQL, the migrations, the server and the hello worker. The build's test runs it as written, with images built from the same source under the published names:</p>
 <blockquote><p><strong>Warning:</strong> the database password in this file is <code>change-me</code>, in two places. Before the stack holds anything that matters, replace both with a password of your own, or keep it in a file: mount it, and set <code>SUPERFLOWD_DATABASE_PASSWORD_FILE</code> (the setting <code>database.passwordFile</code>) instead of <code>SUPERFLOWD_DATABASE_PASSWORD</code>.</p></blockquote>
-<pre><code class="language-yaml">services:
-  postgres:
-    image: docker.io/library/postgres:16-alpine
-    environment: {POSTGRES_USER: superflowd, POSTGRES_PASSWORD: change-me, POSTGRES_DB: superflowd}
-    volumes: [pgdata:/var/lib/postgresql/data]
-  migrate:
-    image: ghcr.io/revsnai/superflowd:1.1.0-dev
-    command: migrate
-    environment: &amp;db {SUPERFLOWD_DATABASE_URL: &quot;jdbc:postgresql://postgres:5432/superflowd&quot;, SUPERFLOWD_DATABASE_PASSWORD: change-me}
-    depends_on: [postgres]
-    restart: on-failure
-  superflowd:
-    image: ghcr.io/revsnai/superflowd:1.1.0-dev
-    environment: *db
-    volumes: [&quot;./superflowd.yaml:/etc/superflowd/superflowd.yaml:ro&quot;, &quot;workers:/var/lib/superflowd/workers&quot;]
-    ports: [&quot;127.0.0.1:7700:7700&quot;]
-    depends_on: [postgres]          # not on migrate: podman-compose cannot wait for a one-shot service
-    restart: on-failure             # so it restarts until migrate has made the schema
-  hello:
-    image: ghcr.io/revsnai/superflowd-hello-worker:1.1.0-dev
-    user: &quot;10001&quot;                   # the server&#x27;s uid: the certificates in the volume are its files
-    environment: {SUPERFLOWD_WORKER_SERVER: &quot;https://superflowd:7443&quot;, SUPERFLOWD_WORKER_CERT: /certs/hello-1.crt, SUPERFLOWD_WORKER_KEY: /certs/hello-1.key,
-                  SUPERFLOWD_WORKER_CA: /certs/ca.crt}
-    volumes: [&quot;workers:/certs:ro&quot;]
-    depends_on: [superflowd]
-    restart: on-failure             # until its certificate is issued (below)
-volumes: {pgdata: {}, workers: {}}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">yaml</span><span class="tested" title="The tests run this sample as it is written here">tested</span></div><pre><code class="language-yaml"><span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">postgres</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker.io/library/postgres:16-alpine</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">POSTGRES_USER</span><span class="p">:</span><span class="w"> </span><span class="nv">superflowd</span><span class="p p-Indicator">,</span><span class="nt"> POSTGRES_PASSWORD</span><span class="p">:</span><span class="w"> </span><span class="nv">change-me</span><span class="p p-Indicator">,</span><span class="nt"> POSTGRES_DB</span><span class="p">:</span><span class="w"> </span><span class="nv">superflowd</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">volumes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">pgdata</span><span class="p p-Indicator">:</span><span class="nv">/var/lib/postgresql/data</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">migrate</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/revsnai/superflowd:1.1.0-dev</span>
+<span class="w">    </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">migrate</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="nl">&amp;db</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">SUPERFLOWD_DATABASE_URL</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;jdbc:postgresql://postgres:5432/superflowd&quot;</span><span class="p p-Indicator">,</span><span class="nt"> SUPERFLOWD_DATABASE_PASSWORD</span><span class="p">:</span><span class="w"> </span><span class="nv">change-me</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">postgres</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">on-failure</span>
+<span class="w">  </span><span class="nt">superflowd</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/revsnai/superflowd:1.1.0-dev</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="nv">*db</span>
+<span class="w">    </span><span class="nt">volumes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;./superflowd.yaml:/etc/superflowd/superflowd.yaml:ro&quot;</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">&quot;workers:/var/lib/superflowd/workers&quot;</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;127.0.0.1:7700:7700&quot;</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">postgres</span><span class="p p-Indicator">]</span><span class="w">          </span><span class="c1"># not on migrate: podman-compose cannot wait for a one-shot service</span>
+<span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">on-failure</span><span class="w">             </span><span class="c1"># so it restarts until migrate has made the schema</span>
+<span class="w">  </span><span class="nt">hello</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/revsnai/superflowd-hello-worker:1.1.0-dev</span>
+<span class="w">    </span><span class="nt">user</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;10001&quot;</span><span class="w">                   </span><span class="c1"># the server&#39;s uid: the certificates in the volume are its files</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">SUPERFLOWD_WORKER_SERVER</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;https://superflowd:7443&quot;</span><span class="p p-Indicator">,</span><span class="nt"> SUPERFLOWD_WORKER_CERT</span><span class="p">:</span><span class="w"> </span><span class="nv">/certs/hello-1.crt</span><span class="p p-Indicator">,</span><span class="nt"> SUPERFLOWD_WORKER_KEY</span><span class="p">:</span><span class="w"> </span><span class="nv">/certs/hello-1.key</span><span class="p p-Indicator">,</span>
+<span class="nt">                  SUPERFLOWD_WORKER_CA</span><span class="p">:</span><span class="w"> </span><span class="nv">/certs/ca.crt</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">volumes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;workers:/certs:ro&quot;</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">superflowd</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">on-failure</span><span class="w">             </span><span class="c1"># until its certificate is issued (below)</span>
+<span class="nt">volumes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">pgdata</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{},</span><span class="nt"> workers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}}</span></code></pre></div>
 <p>The server reads this <code>superflowd.yaml</code>, next to the compose file. It serves the hello steps to polling workers, and opens the poll API on port 7443 with its own CA:</p>
-<pre><code class="language-yaml">superflowd:
-  server:
-    dataDir: /var/lib/superflowd
-    http: {host: 0.0.0.0}
-  steps:
-    namespaces:
-      - {name: hello, namespace: com.example.hello}
-  queue:
-    api: {host: 0.0.0.0}
-    tls: {generate: true, serverNames: [superflowd, localhost]}
-    registry:
-      - {worker: hello-1, pool: default, namespaces: [com.example.hello], tenants: [&quot;*&quot;]}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">yaml</span><span class="tested" title="The tests run this sample as it is written here">tested</span></div><pre><code class="language-yaml"><span class="nt">superflowd</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">server</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">dataDir</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/var/lib/superflowd</span>
+<span class="w">    </span><span class="nt">http</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="nv">0.0.0.0</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">namespaces</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">hello</span><span class="p p-Indicator">,</span><span class="nt"> namespace</span><span class="p">:</span><span class="w"> </span><span class="nv">com.example.hello</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">queue</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">api</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="nv">0.0.0.0</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">tls</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">generate</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> serverNames</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">superflowd</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">localhost</span><span class="p p-Indicator">]}</span>
+<span class="w">    </span><span class="nt">registry</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">worker</span><span class="p">:</span><span class="w"> </span><span class="nv">hello-1</span><span class="p p-Indicator">,</span><span class="nt"> pool</span><span class="p">:</span><span class="w"> </span><span class="nv">default</span><span class="p p-Indicator">,</span><span class="nt"> namespaces</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">com.example.hello</span><span class="p p-Indicator">],</span><span class="nt"> tenants</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;*&quot;</span><span class="p p-Indicator">]}</span></code></pre></div>
 <p>Start the services, then issue the worker's certificate into the shared volume and make an operator key:</p>
-<pre><code class="language-sh">podman-compose up -d          # or: docker compose up -d
-podman-compose exec superflowd superflowd worker-cert issue --worker hello-1 --pool default --out /var/lib/superflowd/workers
-podman-compose exec superflowd superflowd key create --name admin --operator</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">podman-compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w">          </span><span class="c1"># or: docker compose up -d</span>
+podman-compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>superflowd<span class="w"> </span>superflowd<span class="w"> </span>worker-cert<span class="w"> </span>issue<span class="w"> </span>--worker<span class="w"> </span>hello-1<span class="w"> </span>--pool<span class="w"> </span>default<span class="w"> </span>--out<span class="w"> </span>/var/lib/superflowd/workers
+podman-compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>superflowd<span class="w"> </span>superflowd<span class="w"> </span>key<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>admin<span class="w"> </span>--operator</code></pre></div>
 <p>What happens:</p>
 <ul><li>The server restarts until <code>migrate</code> has made the schema. It does not depend on <code>migrate</code>, because podman-compose cannot wait for a one-shot service.</li><li>The worker runs as the server's uid (10001), because the certificates in the volume are the server's files. It restarts until its certificate is in the volume, then polls.</li><li><code>superflowd key create</code> prints the new key once. The database keeps its hash.</li></ul>
 <p>To check that the server is ready, run <code>podman-compose exec superflowd superflowctl health</code>. You should see <code>UP</code>.</p>
@@ -78,11 +78,11 @@ podman-compose exec superflowd superflowd key create --name admin --operator</co
 <p><code>GET /readyz</code> (PostgreSQL reachable) and <code>GET /healthz</code> (the process is up) need no key. Use them in a health check: <code>--health-cmd &#x27;superflowctl health&#x27;</code> or, from outside, <code>curl -f http://host:7700/readyz</code>.</p>
 <h2 id="run-other-commands">Run other commands <a class="anchor" href="#run-other-commands">#</a></h2>
 <p>The image's entry point is <code>superflowd</code>, so any subcommand works:</p>
-<pre><code class="language-sh">podman run --rm ghcr.io/revsnai/superflowd:1.1.0-dev version
-podman run --rm -e SUPERFLOWD_DATABASE_URL=... -e SUPERFLOWD_DATABASE_PASSWORD=... ghcr.io/revsnai/superflowd:1.1.0-dev migrate
-podman run --rm ghcr.io/revsnai/superflowd:1.1.0-dev gen-key --name ci
-podman exec superflowd superflowd key create --name ci --operator   # in a running server&#x27;s container
-podman exec superflowd superflowctl list                     # the client is in the image too</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">podman<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>ghcr.io/revsnai/superflowd:1.1.0-dev<span class="w"> </span>version
+podman<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-e<span class="w"> </span><span class="nv">SUPERFLOWD_DATABASE_URL</span><span class="o">=</span>...<span class="w"> </span>-e<span class="w"> </span><span class="nv">SUPERFLOWD_DATABASE_PASSWORD</span><span class="o">=</span>...<span class="w"> </span>ghcr.io/revsnai/superflowd:1.1.0-dev<span class="w"> </span>migrate
+podman<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>ghcr.io/revsnai/superflowd:1.1.0-dev<span class="w"> </span>gen-key<span class="w"> </span>--name<span class="w"> </span>ci
+podman<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>superflowd<span class="w"> </span>superflowd<span class="w"> </span>key<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>ci<span class="w"> </span>--operator<span class="w">   </span><span class="c1"># in a running server&#39;s container</span>
+podman<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>superflowd<span class="w"> </span>superflowctl<span class="w"> </span>list<span class="w">                     </span>#<span class="w"> </span>the<span class="w"> </span>client<span class="w"> </span>is<span class="w"> </span><span class="k">in</span><span class="w"> </span>the<span class="w"> </span>image<span class="w"> </span>too</code></pre></div>
 <h2 id="upgrade">Upgrade <a class="anchor" href="#upgrade">#</a></h2>
 <p>Pull the new image, and run its migrations first, with <code>migrate</code> as above. Then replace the server's containers with ones from the new image. Migrations only add to the schema, so servers of the old version keep working until you replace them. With several servers, replace them one at a time, as <a href="../operations.html">Operations</a> describes.</p>
 <h2 id="remove">Remove <a class="anchor" href="#remove">#</a></h2>

@@ -9,7 +9,7 @@
 <p>superflowd has two commands. <code>superflowctl</code> is the client: it starts, lists, follows, cancels and retries runs from any machine that can reach a server. <code>superflowd</code> is the server and its tools: it runs the server, migrates the database, checks the settings, and manages workers, certificates and keys on the machine the server runs on.</p>
 <h2 id="superflowctl">superflowctl <a class="anchor" href="#superflowctl">#</a></h2>
 <p>Every <code>superflowctl</code> command has this form:</p>
-<pre><code class="language-text">superflowctl [--config FILE] [--address URL] [--api-key KEY] &lt;command&gt; [arguments]</code></pre>
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">superflowctl [--config FILE] [--address URL] [--api-key KEY] &lt;command&gt; [arguments]</code></pre></div>
 <p><code>superflowctl</code> calls the <a href="api.html">HTTP API</a>, which calls a run an <em>execution</em>. In the tables below, <code>&lt;execution&gt;</code> is a run's id, as <code>start</code> prints it.</p>
 <h3 id="connect-to-a-server">Connect to a server <a class="anchor" href="#connect-to-a-server">#</a></h3>
 <p>These options say which server to call and with which key. Each can also be a variable or a setting:</p>
@@ -30,7 +30,7 @@
 <div class="table"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td>Success. For <code>--wait</code> and <code>--follow</code>: the run completed.</td></tr><tr><td>1</td><td>The run failed, or an error.</td></tr><tr><td>2</td><td>Usage: a command or an option was not understood.</td></tr><tr><td>3</td><td>The run was cancelled.</td></tr><tr><td>4</td><td><code>--timeout</code> was reached.</td></tr></tbody></table></div>
 <h3 id="what---wait-and-events-print">What <code>--wait</code> and <code>events</code> print <a class="anchor" href="#what---wait-and-events-print">#</a></h3>
 <p>Both print one line per event: its offset, time, type and details. For example:</p>
-<pre><code class="language-text">started hello 42d576c8-d895-4731-9493-1099e68cdf4a
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">started hello 42d576c8-d895-4731-9493-1099e68cdf4a
    0 17:59:53.010  execution_started    started hello
    1 17:59:53.014  batch_started        batch 0
    2 17:59:53.017  activity_requested   greet  attempt 1
@@ -38,11 +38,11 @@
    4 17:59:53.133  activity_completed   greet  completed {&quot;by&quot;:&quot;python&quot;,&quot;greeting&quot;:&quot;Hello, Ada!&quot;,&quot;node&quot;:&quot;web-1&quot;}
    5 17:59:53.138  batch_completed      batch 0 completed
    ...
-  11 17:59:53.158  execution_completed  COMPLETED</code></pre>
+  11 17:59:53.158  execution_completed  COMPLETED</code></pre></div>
 <p>With <code>--json</code>, each line is the event's entry as the API has it, for scripts.</p>
 <h2 id="superflowd">superflowd <a class="anchor" href="#superflowd">#</a></h2>
 <p>Every <code>superflowd</code> command has this form:</p>
-<pre><code class="language-text">superflowd &lt;command&gt; [options]</code></pre>
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">superflowd &lt;command&gt; [options]</code></pre></div>
 <p>Most commands read the <a href="configuration.html">settings file</a>: <code>--config</code>, else <code>SUPERFLOWD_CONFIG</code>, else <code>/etc/superflowd/superflowd.yaml</code> (else, in a tarball, its <code>etc/superflowd.yaml</code>).</p>
 <h3 id="run-the-server">Run the server <a class="anchor" href="#run-the-server">#</a></h3>
 <div class="table"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>server [--config FILE]</code></td><td>Runs the server in the foreground. It logs to stdout.</td></tr><tr><td><code>version</code></td><td>Prints the version.</td></tr></tbody></table></div>

@@ -10,108 +10,108 @@
 <p>New to workers? <a href="../workers.html">Add a worker</a> walks through one end to end, from its namespace to a run.</p>
 <h2 id="install">Install <a class="anchor" href="#install">#</a></h2>
 <p>The module is not published. It comes in a package or tarball as <code>sdk/go/platform-sdk-go-1.1.0-dev.tar.gz</code>. To unpack it and point your module at it:</p>
-<pre><code class="language-sh">tar -xzf platform-sdk-go-1.1.0-dev.tar.gz -C /opt          # gives /opt/go
-go mod edit -require example.com/platform/sdk@v0.1.0 -replace example.com/platform/sdk=/opt/go</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">tar<span class="w"> </span>-xzf<span class="w"> </span>platform-sdk-go-1.1.0-dev.tar.gz<span class="w"> </span>-C<span class="w"> </span>/opt<span class="w">          </span><span class="c1"># gives /opt/go</span>
+go<span class="w"> </span>mod<span class="w"> </span>edit<span class="w"> </span>-require<span class="w"> </span>example.com/platform/sdk@v0.1.0<span class="w"> </span>-replace<span class="w"> </span>example.com/platform/sdk<span class="o">=</span>/opt/go</code></pre></div>
 <h2 id="the-smallest-worker">The smallest worker <a class="anchor" href="#the-smallest-worker">#</a></h2>
 <p>The hello worker (<code>examples/hello/go/main.go</code>), as the tests run it:</p>
-<pre><code class="language-go">// Command hello is the hello worker in Go: com.example.hello.greet and com.example.hello.split.
-//
-//	SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=w1.crt SUPERFLOWD_WORKER_KEY=w1.key SUPERFLOWD_WORKER_CA=ca.crt go run .
-//	                       # polls the server for tasks (SUPERFLOWD_WORKER_SLOTS=cpu=2, SUPERFLOWD_WORKER_MEMORY_MB=1024)
-//	go run .               # serve mode: serves 127.0.0.1:7701 (HELLO_HOST, HELLO_PORT)
-//	go run . --describe    # what the server reads from GET /describe
-package main
+<div class="code"><div class="code-head"><span class="lang">go</span></div><pre><code class="language-go"><span class="c1">// Command hello is the hello worker in Go: com.example.hello.greet and com.example.hello.split.</span>
+<span class="c1">//</span>
+<span class="c1">//	SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=w1.crt SUPERFLOWD_WORKER_KEY=w1.key SUPERFLOWD_WORKER_CA=ca.crt go run .</span>
+<span class="c1">//	                       # polls the server for tasks (SUPERFLOWD_WORKER_SLOTS=cpu=2, SUPERFLOWD_WORKER_MEMORY_MB=1024)</span>
+<span class="c1">//	go run .               # serve mode: serves 127.0.0.1:7701 (HELLO_HOST, HELLO_PORT)</span>
+<span class="c1">//	go run . --describe    # what the server reads from GET /describe</span>
+<span class="kn">package</span><span class="w"> </span><span class="nx">main</span>
 
-import (
-	&quot;context&quot;
-	&quot;log&quot;
-	&quot;net&quot;
-	&quot;os&quot;
-	&quot;os/signal&quot;
-	&quot;strings&quot;
-	&quot;syscall&quot;
+<span class="kn">import</span><span class="w"> </span><span class="p">(</span>
+<span class="w">	</span><span class="s">&quot;context&quot;</span>
+<span class="w">	</span><span class="s">&quot;log&quot;</span>
+<span class="w">	</span><span class="s">&quot;net&quot;</span>
+<span class="w">	</span><span class="s">&quot;os&quot;</span>
+<span class="w">	</span><span class="s">&quot;os/signal&quot;</span>
+<span class="w">	</span><span class="s">&quot;strings&quot;</span>
+<span class="w">	</span><span class="s">&quot;syscall&quot;</span>
 
-	&quot;example.com/platform/sdk/sdk&quot;
-)
+<span class="w">	</span><span class="s">&quot;example.com/platform/sdk/sdk&quot;</span>
+<span class="p">)</span>
 
-type GreetIn struct {
-	Name string `json:&quot;name&quot; maxLength:&quot;100&quot; description:&quot;who to greet&quot;`
-}
+<span class="kd">type</span><span class="w"> </span><span class="nx">GreetIn</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">Name</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:&quot;name&quot; maxLength:&quot;100&quot; description:&quot;who to greet&quot;`</span>
+<span class="p">}</span>
 
-type GreetOut struct {
-	Greeting string `json:&quot;greeting&quot;`
-	By       string `json:&quot;by&quot;`
-}
+<span class="kd">type</span><span class="w"> </span><span class="nx">GreetOut</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">Greeting</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:&quot;greeting&quot;`</span>
+<span class="w">	</span><span class="nx">By</span><span class="w">       </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:&quot;by&quot;`</span>
+<span class="p">}</span>
 
-type SplitIn struct {
-	Text string `json:&quot;text&quot; maxLength:&quot;1000&quot;`
-}
+<span class="kd">type</span><span class="w"> </span><span class="nx">SplitIn</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">Text</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:&quot;text&quot; maxLength:&quot;1000&quot;`</span>
+<span class="p">}</span>
 
-type SplitOut struct {
-	Items []string `json:&quot;items&quot;`
-}
+<span class="kd">type</span><span class="w"> </span><span class="nx">SplitOut</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">Items</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="w"> </span><span class="s">`json:&quot;items&quot;`</span>
+<span class="p">}</span>
 
-func main() {
-	app := sdk.NewApp(&quot;com.example.hello&quot;)
-	sdk.Register(app, sdk.Activity[GreetIn, GreetOut]{
-		Name: &quot;greet&quot;, Description: &quot;Says hello to someone&quot;,
-		Run: func(ctx *sdk.Ctx, in GreetIn) (GreetOut, error) {
-			ctx.Progress(&quot;greeting &quot; + in.Name)
-			return GreetOut{Greeting: &quot;Hello, &quot; + in.Name + &quot;!&quot;, By: &quot;go&quot;}, nil
-		},
-	})
-	sdk.Register(app, sdk.Activity[SplitIn, SplitOut]{
-		Name: &quot;split&quot;, Description: &quot;Splits a comma-separated list of names&quot;,
-		Run: func(_ *sdk.Ctx, in SplitIn) (SplitOut, error) {
-			out := SplitOut{Items: []string{}}
-			for _, n := range strings.Split(in.Text, &quot;,&quot;) {
-				if n = strings.TrimSpace(n); n != &quot;&quot; {
-					out.Items = append(out.Items, n)
-				}
-			}
-			return out, nil
-		},
-	})
-	if len(os.Args) &gt; 1 &amp;&amp; os.Args[1] == &quot;--describe&quot; {
-		app.Main()
-		return
-	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	if os.Getenv(&quot;SUPERFLOWD_WORKER_SERVER&quot;) != &quot;&quot; {
-		cfg, err := sdk.PollerConfigFromEnv(&quot;SUPERFLOWD_WORKER_&quot;)
-		if err != nil {
-			log.Fatal(err)
-		}
-		go func() { &lt;-ctx.Done(); stop() }() // a second SIGINT or SIGTERM ends the worker at once
-		if err := app.RunPoller(ctx, cfg); err != nil {
-			log.Fatal(err)
-		}
-		return
-	}
-	addr := net.JoinHostPort(env(&quot;HELLO_HOST&quot;, &quot;127.0.0.1&quot;), env(&quot;HELLO_PORT&quot;, &quot;7701&quot;))
-	l, err := net.Listen(&quot;tcp&quot;, addr)
-	if err != nil {
-		log.Fatal(err)
-	}
-	log.Printf(&quot;hello worker (go) on %s&quot;, l.Addr())
-	if err := app.Serve(ctx, l); err != nil {
-		log.Fatal(err)
-	}
-}
+<span class="kd">func</span><span class="w"> </span><span class="nx">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="nx">app</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">sdk</span><span class="p">.</span><span class="nx">NewApp</span><span class="p">(</span><span class="s">&quot;com.example.hello&quot;</span><span class="p">)</span>
+<span class="w">	</span><span class="nx">sdk</span><span class="p">.</span><span class="nx">Register</span><span class="p">(</span><span class="nx">app</span><span class="p">,</span><span class="w"> </span><span class="nx">sdk</span><span class="p">.</span><span class="nx">Activity</span><span class="p">[</span><span class="nx">GreetIn</span><span class="p">,</span><span class="w"> </span><span class="nx">GreetOut</span><span class="p">]{</span>
+<span class="w">		</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;greet&quot;</span><span class="p">,</span><span class="w"> </span><span class="nx">Description</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;Says hello to someone&quot;</span><span class="p">,</span>
+<span class="w">		</span><span class="nx">Run</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="o">*</span><span class="nx">sdk</span><span class="p">.</span><span class="nx">Ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">in</span><span class="w"> </span><span class="nx">GreetIn</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">GreetOut</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">			</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">Progress</span><span class="p">(</span><span class="s">&quot;greeting &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">in</span><span class="p">.</span><span class="nx">Name</span><span class="p">)</span>
+<span class="w">			</span><span class="k">return</span><span class="w"> </span><span class="nx">GreetOut</span><span class="p">{</span><span class="nx">Greeting</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;Hello, &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">in</span><span class="p">.</span><span class="nx">Name</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot;!&quot;</span><span class="p">,</span><span class="w"> </span><span class="nx">By</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;go&quot;</span><span class="p">},</span><span class="w"> </span><span class="kc">nil</span>
+<span class="w">		</span><span class="p">},</span>
+<span class="w">	</span><span class="p">})</span>
+<span class="w">	</span><span class="nx">sdk</span><span class="p">.</span><span class="nx">Register</span><span class="p">(</span><span class="nx">app</span><span class="p">,</span><span class="w"> </span><span class="nx">sdk</span><span class="p">.</span><span class="nx">Activity</span><span class="p">[</span><span class="nx">SplitIn</span><span class="p">,</span><span class="w"> </span><span class="nx">SplitOut</span><span class="p">]{</span>
+<span class="w">		</span><span class="nx">Name</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;split&quot;</span><span class="p">,</span><span class="w"> </span><span class="nx">Description</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;Splits a comma-separated list of names&quot;</span><span class="p">,</span>
+<span class="w">		</span><span class="nx">Run</span><span class="p">:</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">_</span><span class="w"> </span><span class="o">*</span><span class="nx">sdk</span><span class="p">.</span><span class="nx">Ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">in</span><span class="w"> </span><span class="nx">SplitIn</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">SplitOut</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">			</span><span class="nx">out</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">SplitOut</span><span class="p">{</span><span class="nx">Items</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{}}</span>
+<span class="w">			</span><span class="k">for</span><span class="w"> </span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">range</span><span class="w"> </span><span class="nx">strings</span><span class="p">.</span><span class="nx">Split</span><span class="p">(</span><span class="nx">in</span><span class="p">.</span><span class="nx">Text</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;,&quot;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">				</span><span class="k">if</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="nx">strings</span><span class="p">.</span><span class="nx">TrimSpace</span><span class="p">(</span><span class="nx">n</span><span class="p">);</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s">&quot;&quot;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">					</span><span class="nx">out</span><span class="p">.</span><span class="nx">Items</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="nb">append</span><span class="p">(</span><span class="nx">out</span><span class="p">.</span><span class="nx">Items</span><span class="p">,</span><span class="w"> </span><span class="nx">n</span><span class="p">)</span>
+<span class="w">				</span><span class="p">}</span>
+<span class="w">			</span><span class="p">}</span>
+<span class="w">			</span><span class="k">return</span><span class="w"> </span><span class="nx">out</span><span class="p">,</span><span class="w"> </span><span class="kc">nil</span>
+<span class="w">		</span><span class="p">},</span>
+<span class="w">	</span><span class="p">})</span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="nx">os</span><span class="p">.</span><span class="nx">Args</span><span class="p">)</span><span class="w"> </span><span class="p">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Args</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">&quot;--describe&quot;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="nx">app</span><span class="p">.</span><span class="nx">Main</span><span class="p">()</span>
+<span class="w">		</span><span class="k">return</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="w">	</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">stop</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">signal</span><span class="p">.</span><span class="nx">NotifyContext</span><span class="p">(</span><span class="nx">context</span><span class="p">.</span><span class="nx">Background</span><span class="p">(),</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Interrupt</span><span class="p">,</span><span class="w"> </span><span class="nx">syscall</span><span class="p">.</span><span class="nx">SIGTERM</span><span class="p">)</span>
+<span class="w">	</span><span class="k">defer</span><span class="w"> </span><span class="nx">stop</span><span class="p">()</span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="s">&quot;SUPERFLOWD_WORKER_SERVER&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s">&quot;&quot;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="nx">cfg</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">sdk</span><span class="p">.</span><span class="nx">PollerConfigFromEnv</span><span class="p">(</span><span class="s">&quot;SUPERFLOWD_WORKER_&quot;</span><span class="p">)</span>
+<span class="w">		</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">			</span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span>
+<span class="w">		</span><span class="p">}</span>
+<span class="w">		</span><span class="k">go</span><span class="w"> </span><span class="kd">func</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">&lt;-</span><span class="nx">ctx</span><span class="p">.</span><span class="nx">Done</span><span class="p">();</span><span class="w"> </span><span class="nx">stop</span><span class="p">()</span><span class="w"> </span><span class="p">}()</span><span class="w"> </span><span class="c1">// a second SIGINT or SIGTERM ends the worker at once</span>
+<span class="w">		</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">app</span><span class="p">.</span><span class="nx">RunPoller</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">cfg</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">			</span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span>
+<span class="w">		</span><span class="p">}</span>
+<span class="w">		</span><span class="k">return</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="w">	</span><span class="nx">addr</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">net</span><span class="p">.</span><span class="nx">JoinHostPort</span><span class="p">(</span><span class="nx">env</span><span class="p">(</span><span class="s">&quot;HELLO_HOST&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;127.0.0.1&quot;</span><span class="p">),</span><span class="w"> </span><span class="nx">env</span><span class="p">(</span><span class="s">&quot;HELLO_PORT&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;7701&quot;</span><span class="p">))</span>
+<span class="w">	</span><span class="nx">l</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">net</span><span class="p">.</span><span class="nx">Listen</span><span class="p">(</span><span class="s">&quot;tcp&quot;</span><span class="p">,</span><span class="w"> </span><span class="nx">addr</span><span class="p">)</span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="w">	</span><span class="nx">log</span><span class="p">.</span><span class="nx">Printf</span><span class="p">(</span><span class="s">&quot;hello worker (go) on %s&quot;</span><span class="p">,</span><span class="w"> </span><span class="nx">l</span><span class="p">.</span><span class="nx">Addr</span><span class="p">())</span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">app</span><span class="p">.</span><span class="nx">Serve</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">l</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="nx">log</span><span class="p">.</span><span class="nx">Fatal</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="p">}</span>
 
-func env(k, d string) string {
-	if v := os.Getenv(k); v != &quot;&quot; {
-		return v
-	}
-	return d
-}
-</code></pre>
+<span class="kd">func</span><span class="w"> </span><span class="nx">env</span><span class="p">(</span><span class="nx">k</span><span class="p">,</span><span class="w"> </span><span class="nx">d</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">v</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Getenv</span><span class="p">(</span><span class="nx">k</span><span class="p">);</span><span class="w"> </span><span class="nx">v</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s">&quot;&quot;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="nx">v</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="w">	</span><span class="k">return</span><span class="w"> </span><span class="nx">d</span>
+<span class="p">}</span>
+</code></pre></div>
 <p>To build it, and run it in one of three ways:</p>
-<pre><code class="language-sh">go build -o hello-worker .
-SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=w1.crt SUPERFLOWD_WORKER_KEY=w1.key SUPERFLOWD_WORKER_CA=ca.crt ./hello-worker   # poll mode
-./hello-worker                                     # serve mode: 127.0.0.1:7701; HELLO_HOST=0.0.0.0 for other machines
-./hello-worker --describe</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">go<span class="w"> </span>build<span class="w"> </span>-o<span class="w"> </span>hello-worker<span class="w"> </span>.
+<span class="nv">SUPERFLOWD_WORKER_SERVER</span><span class="o">=</span>https://127.0.0.1:7443<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_CERT</span><span class="o">=</span>w1.crt<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_KEY</span><span class="o">=</span>w1.key<span class="w"> </span><span class="nv">SUPERFLOWD_WORKER_CA</span><span class="o">=</span>ca.crt<span class="w"> </span>./hello-worker<span class="w">   </span><span class="c1"># poll mode</span>
+./hello-worker<span class="w">                                     </span><span class="c1"># serve mode: 127.0.0.1:7701; HELLO_HOST=0.0.0.0 for other machines</span>
+./hello-worker<span class="w"> </span>--describe</code></pre></div>
 <ul><li><strong>Poll mode</strong>, with <code>SUPERFLOWD_WORKER_SERVER</code> set: the worker polls the server. Its settings are the variables <code>SUPERFLOWD_WORKER_*</code> (<a href="#configuration">Configuration</a>).</li><li><strong>Serve mode</strong>, without it: the worker serves the step protocol on <code>127.0.0.1:7701</code>. Set <code>HELLO_HOST=0.0.0.0</code> to serve other machines (<a href="#serve-mode">Serve mode</a>).</li><li><strong><code>--describe</code></strong> prints what the server will read: the worker's steps and their schemas.</li></ul>
 <p>The worker needs a certificate and a registry entry on the server before it gets any task. The certificate comes from <code>superflowd worker-cert issue --worker w1 --pool P</code>, which writes <code>w1.key</code>, <code>w1.crt</code> and <code>ca.crt</code>. The worker presents <code>w1.crt</code>, and checks the server against <code>ca.crt</code>. The server knows the worker by its registry row (<code>superflowd worker register</code>, see <a href="../configuration.html#the-registry">Configuration</a>). That row sets its pool and what it may run, and nothing the worker says widens that.</p>
 <h2 id="inputs-and-outputs">Inputs and outputs <a class="anchor" href="#inputs-and-outputs">#</a></h2>
@@ -120,7 +120,7 @@ SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=w1.crt SU
 <h2 id="failing-and-retries">Failing and retries <a class="anchor" href="#failing-and-retries">#</a></h2>
 <p>To fail the attempt, return an error. The server retries the step.</p>
 <p>For a failure another attempt would only repeat, wrap the error in <code>sdk.Permanent</code>. The step then fails at once:</p>
-<pre><code class="language-go">return out, sdk.Permanent(fmt.Errorf(&quot;declined: %s&quot;, reason))</code></pre>
+<div class="code"><div class="code-head"><span class="lang">go</span></div><pre><code class="language-go"><span class="k">return</span><span class="w"> </span><span class="nx">out</span><span class="p">,</span><span class="w"> </span><span class="nx">sdk</span><span class="p">.</span><span class="nx">Permanent</span><span class="p">(</span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Errorf</span><span class="p">(</span><span class="s">&quot;declined: %s&quot;</span><span class="p">,</span><span class="w"> </span><span class="nx">reason</span><span class="p">))</span></code></pre></div>
 <p>A polling worker reports the result, or an error by kind, as in serve mode:</p>
 <div class="table"><table><thead><tr><th>Kind</th><th>When</th><th>Retried</th></tr></thead><tbody><tr><td><code>input</code></td><td>an unknown type, or an input that doesn't fit the schema. The step never runs.</td><td>no: the step fails at once</td></tr><tr><td><code>permanent</code></td><td>an error wrapped in <code>sdk.Permanent</code></td><td>no: the step fails at once</td></tr><tr><td><code>refused</code></td><td>a context call was refused, and the step let the refusal end it</td><td>yes</td></tr><tr><td><code>cancelled</code></td><td>the step stopped because it was cancelled</td><td>no, when the run was cancelled (<a href="../worker-protocol.html#the-contract">Worker protocol</a>)</td></tr><tr><td><code>failed</code></td><td>any other error</td><td>yes</td></tr></tbody></table></div>
 <p>The worker sends each outcome until the server has it.</p>
@@ -135,12 +135,12 @@ SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=w1.crt SU
 <p>The fields <code>ctx.Execution</code> and <code>ctx.Activity</code>, and <code>ctx.Item</code> under <code>forEach</code>, are the same for every attempt of a step. Together they make the <a href="../concepts.html#idempotency">idempotency key</a>: use it for anything the step must not do twice, and mark the step <code>&quot;idempotency&quot;: &quot;idempotent&quot;</code> in the workflow file. <code>ctx.Attempt</code> counts the attempts, from 1 (0 in serve mode).</p>
 <h2 id="running-and-stopping">Running and stopping <a class="anchor" href="#running-and-stopping">#</a></h2>
 <p>A worker polls the server for tasks over HTTPS, with a client certificate (<a href="../worker-protocol.html">Worker protocol</a>). It needs no inbound port. To run one, register the steps, then call <code>RunPoller</code>:</p>
-<pre><code class="language-go">err := app.RunPoller(ctx, sdk.PollerConfig{
-	Server:   &quot;https://superflowd.example.com:7443&quot;,
-	CertFile: &quot;w1.crt&quot;, KeyFile: &quot;w1.key&quot;, CAFile: &quot;ca.crt&quot;,
-	Slots:    map[string]int{&quot;cpu&quot;: 4, &quot;gpu&quot;: 0, &quot;sandbox&quot;: 0},
-	MemoryMB: 4096,
-})</code></pre>
+<div class="code"><div class="code-head"><span class="lang">go</span></div><pre><code class="language-go"><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">app</span><span class="p">.</span><span class="nx">RunPoller</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">sdk</span><span class="p">.</span><span class="nx">PollerConfig</span><span class="p">{</span>
+<span class="w">	</span><span class="nx">Server</span><span class="p">:</span><span class="w">   </span><span class="s">&quot;https://superflowd.example.com:7443&quot;</span><span class="p">,</span>
+<span class="w">	</span><span class="nx">CertFile</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;w1.crt&quot;</span><span class="p">,</span><span class="w"> </span><span class="nx">KeyFile</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;w1.key&quot;</span><span class="p">,</span><span class="w"> </span><span class="nx">CAFile</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;ca.crt&quot;</span><span class="p">,</span>
+<span class="w">	</span><span class="nx">Slots</span><span class="p">:</span><span class="w">    </span><span class="kd">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">int</span><span class="p">{</span><span class="s">&quot;cpu&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;gpu&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;sandbox&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">},</span>
+<span class="w">	</span><span class="nx">MemoryMB</span><span class="p">:</span><span class="w"> </span><span class="mi">4096</span><span class="p">,</span>
+<span class="p">})</span></code></pre></div>
 <p><code>RunPoller</code> returns at once on a bad configuration or certificate. It never gives up on a server it can't reach, which it retries with backoff.</p>
 <div class="table"><table><thead><tr><th>Field</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>Slots</code></td><td>required: at least one slot</td><td>How many steps of each class run at once.</td></tr><tr><td><code>MemoryMB</code></td><td>1024</td><td>What its steps may use together.</td></tr><tr><td><code>Wait</code></td><td>25 s</td><td>The long poll, in whole seconds from 1 to 30.</td></tr><tr><td><code>Grace</code></td><td>30 s</td><td>How long running steps may take to finish after <code>ctx</code> ends.</td></tr><tr><td><code>ProgressFlush</code></td><td>1 s</td><td>How soon a progress line is sent.</td></tr></tbody></table></div>
 <p><strong>Slots.</strong> A slot runs only its own class of task. A task's class is <code>gpu</code> when it needs a GPU, <code>sandbox</code> when it requires sandbox or vm isolation, and <code>cpu</code> otherwise. <code>sdk.ParseSlots(&quot;cpu=2,gpu=1&quot;)</code> reads the written form.</p>
@@ -153,28 +153,28 @@ SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=w1.crt SU
 <p><strong>The context API.</strong> <code>ctx.HTTP()</code>, <code>ctx.Models()</code> and <code>ctx.Files()</code> are serve mode's context API, which a polled step doesn't have. They return a <code>*sdk.ContextError</code> saying so. A polled step reaches what it needs itself. The server decides what a worker may run, from its registry row.</p>
 <h2 id="configuration">Configuration <a class="anchor" href="#configuration">#</a></h2>
 <p>In poll mode, the worker's settings are the variables <code>SUPERFLOWD_WORKER_*</code> (<a href="../configuration.html#workers">Configuration</a>). <code>sdk.PollerConfigFromEnv(&quot;SUPERFLOWD_WORKER_&quot;)</code> reads them into a <code>PollerConfig</code>, as the hello worker does:</p>
-<pre><code class="language-go">cfg, err := sdk.PollerConfigFromEnv(&quot;SUPERFLOWD_WORKER_&quot;)</code></pre>
+<div class="code"><div class="code-head"><span class="lang">go</span></div><pre><code class="language-go"><span class="nx">cfg</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">sdk</span><span class="p">.</span><span class="nx">PollerConfigFromEnv</span><span class="p">(</span><span class="s">&quot;SUPERFLOWD_WORKER_&quot;</span><span class="p">)</span></code></pre></div>
 <div class="table"><table><thead><tr><th>Variable</th><th>Default</th></tr></thead><tbody><tr><td><code>SUPERFLOWD_WORKER_SERVER</code>, <code>SUPERFLOWD_WORKER_CERT</code>, <code>SUPERFLOWD_WORKER_KEY</code>, <code>SUPERFLOWD_WORKER_CA</code></td><td>required</td></tr><tr><td><code>SUPERFLOWD_WORKER_SLOTS</code></td><td><code>cpu=4</code></td></tr><tr><td><code>SUPERFLOWD_WORKER_MEMORY_MB</code></td><td><code>1024</code></td></tr><tr><td><code>SUPERFLOWD_WORKER_WAIT</code></td><td><code>25s</code></td></tr><tr><td><code>SUPERFLOWD_WORKER_GRACE</code></td><td><code>30s</code></td></tr></tbody></table></div>
 <p>They are the <code>worker</code> namespace of the server's settings file, as <code>superflowd config env worker</code> prints it. When one of the four required variables is missing, <code>PollerConfigFromEnv</code> returns an error naming it.</p>
 <h2 id="messages-the-control-plane">Messages (the control plane) <a class="anchor" href="#messages-the-control-plane">#</a></h2>
 <p>A step that a polling worker runs reaches its run's messages on <code>ctx</code> (<a href="../control-plane.html">Control plane</a>): what a parent run and its child runs say to each other, and what a step reports of its use.</p>
 <div class="table"><table><thead><tr><th>Call</th><th>What</th></tr></thead><tbody><tr><td><code>ctx.Inbox(wait)</code></td><td>the messages that arrived since the last call, oldest first. With none waiting, a long poll of up to <code>wait</code>. None when nothing came, or as soon as the step is cancelled</td></tr><tr><td><code>ctx.Signal(to, name, body, opts...)</code>, <code>ctx.Update(child, name, body, opts...)</code>, <code>ctx.Query(child, name, body, opts...)</code>, <code>ctx.Request(name, body, opts...)</code>, <code>ctx.Answer(query, body)</code></td><td>send a message; <code>to</code> is a child's run id or <code>sdk.Parent</code>. <code>sdk.Key(k)</code> gives the idempotency key and <code>sdk.ReplyBy(d)</code> says when an answer is due. Each returns <code>Sent{Seq, Outcome, Generation, Reason}</code>; <code>Refused()</code> means the server did not take it. <code>ctx.Send(sdk.Send{...})</code> is the general form</td></tr><tr><td><code>ctx.Observed(generation)</code></td><td>reports that the step has acted on its run's spec up to <code>generation</code>: the updates it covers are answered <code>done</code></td></tr><tr><td><code>ctx.Children()</code></td><td>this run's children's ids (none until one has started)</td></tr><tr><td><code>ctx.Usage(inputTokens, outputTokens)</code>, <code>ctx.UsageCost(inputTokens, outputTokens, cost, calls)</code></td><td>reports what the step just used, such as one model call. The totals are what is sent, so a report sent twice counts once. Returns <code>Used</code>; <code>Over</code> means a budget above the run was passed and that run was cancelled</td></tr></tbody></table></div>
 <p>A step reads its inbox and acts on each message by its class:</p>
-<pre><code class="language-go">messages, err := ctx.Inbox(5 * time.Second)
-if err != nil {
-	return out, err
-}
-for _, m := range messages {
-	switch {
-	case m.Class == sdk.MsgUpdate: // already checked against the child&#x27;s protocol
-		apply(m.Name, m.Fields())
-		_, err = ctx.Observed(m.Generation) // now the update is answered &quot;done&quot;
-	case m.Is(sdk.MsgQuery, &quot;status&quot;):
-		_, err = ctx.Answer(m, status())
-	case m.Class == sdk.MsgExit: // a child run ended
-		ended = fmt.Sprint(m.Fields()[&quot;status&quot;])
-	}
-}</code></pre>
+<div class="code"><div class="code-head"><span class="lang">go</span></div><pre><code class="language-go"><span class="nx">messages</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">Inbox</span><span class="p">(</span><span class="mi">5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Second</span><span class="p">)</span>
+<span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="k">return</span><span class="w"> </span><span class="nx">out</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span>
+<span class="p">}</span>
+<span class="k">for</span><span class="w"> </span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">m</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">range</span><span class="w"> </span><span class="nx">messages</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="k">switch</span><span class="w"> </span><span class="p">{</span>
+<span class="w">	</span><span class="k">case</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">Class</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nx">sdk</span><span class="p">.</span><span class="nx">MsgUpdate</span><span class="p">:</span><span class="w"> </span><span class="c1">// already checked against the child&#39;s protocol</span>
+<span class="w">		</span><span class="nx">apply</span><span class="p">(</span><span class="nx">m</span><span class="p">.</span><span class="nx">Name</span><span class="p">,</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">Fields</span><span class="p">())</span>
+<span class="w">		</span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">Observed</span><span class="p">(</span><span class="nx">m</span><span class="p">.</span><span class="nx">Generation</span><span class="p">)</span><span class="w"> </span><span class="c1">// now the update is answered &quot;done&quot;</span>
+<span class="w">	</span><span class="k">case</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">Is</span><span class="p">(</span><span class="nx">sdk</span><span class="p">.</span><span class="nx">MsgQuery</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;status&quot;</span><span class="p">):</span>
+<span class="w">		</span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">Answer</span><span class="p">(</span><span class="nx">m</span><span class="p">,</span><span class="w"> </span><span class="nx">status</span><span class="p">())</span>
+<span class="w">	</span><span class="k">case</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">Class</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nx">sdk</span><span class="p">.</span><span class="nx">MsgExit</span><span class="p">:</span><span class="w"> </span><span class="c1">// a child run ended</span>
+<span class="w">		</span><span class="nx">ended</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Sprint</span><span class="p">(</span><span class="nx">m</span><span class="p">.</span><span class="nx">Fields</span><span class="p">()[</span><span class="s">&quot;status&quot;</span><span class="p">])</span>
+<span class="w">	</span><span class="p">}</span>
+<span class="p">}</span></code></pre></div>
 <ul><li><code>m.Body</code> is the JSON as it came, <code>m.Fields()</code> the body as a map, and <code>m.Decode(&amp;v)</code> reads it into a struct.</li><li>A cancel ends a wait in <code>Inbox</code> at once, and a send after it returns <code>*Cancelled</code>.</li><li>In serve mode there are no messages: the calls return a <code>*ContextError</code>.</li></ul>
 <p><code>examples/messages/go</code> has five steps that use these calls. <code>scripts/test-messages.sh go</code> runs them on a real server.</p>
 <h2 id="serve-mode">Serve mode <a class="anchor" href="#serve-mode">#</a></h2>

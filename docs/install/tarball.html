@@ -10,7 +10,7 @@
 <h2 id="before-you-start">Before you start <a class="anchor" href="#before-you-start">#</a></h2>
 <ul><li>Linux or macOS 13 or newer, amd64 or arm64. There is one tarball for each: <code>superflowd-1.1.0-dev-&lt;os&gt;-&lt;arch&gt;.tar.gz</code> for <code>linux-amd64</code>, <code>linux-arm64</code>, <code>darwin-amd64</code> and <code>darwin-arm64</code>. They are on superflowd's <a href="https://github.com/revsnai/superflowd/releases">GitHub release</a>, with the release's checksums in <code>SHA256SUMS</code>.</li><li>PostgreSQL 14 or newer. The tarball's own config expects it on <code>127.0.0.1:5432</code>.</li><li>Once, a PostgreSQL superuser, to run the bootstrap SQL.</li></ul>
 <h2 id="what-the-tarball-contains">What the tarball contains <a class="anchor" href="#what-the-tarball-contains">#</a></h2>
-<pre><code class="language-text">superflowd-1.1.0-dev-linux-amd64/
+<div class="code"><div class="code-head"><span class="lang">text</span></div><pre><code class="language-text">superflowd-1.1.0-dev-linux-amd64/
   bin/superflowd           the launcher (POSIX sh)            bin/superflowctl   the client
   lib/                the server&#x27;s jars                   runtime/      Java 26 (Temurin)
   etc/superflowd.yaml      a config for running from here      etc/workflows/ the hello workflows
@@ -19,10 +19,10 @@
                       resumable, a file import that resumes at its acknowledged offset
   etc/db-password     the database password, empty until you set it
   sdk/                the SDK packages                    share/doc/html/  these docs
-  README.md, LICENSE, CHANGELOG.md, VERSION</code></pre>
+  README.md, LICENSE, CHANGELOG.md, VERSION</code></pre></div>
 <h2 id="install-with-the-installer">Install with the installer <a class="anchor" href="#install-with-the-installer">#</a></h2>
 <p>The installer downloads the tarball for your machine, checks it, and unpacks it in your home folder. It needs no root. Run it:</p>
-<pre><code class="language-sh">curl -fsSL https://raw.githubusercontent.com/revsnai/superflowd/main/install.sh | sh</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/revsnai/superflowd/main/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh</code></pre></div>
 <p>The installer:</p>
 <ol><li>Picks the tarball for this machine: Linux or macOS, amd64 or arm64. On an Apple silicon Mac whose shell runs under Rosetta, it still picks arm64.</li><li>Downloads the tarball and the release's <code>SHA256SUMS</code>, checks <code>SHA256SUMS</code>'s signature with the release's key (kept inside the installer), and checks the tarball against <code>SHA256SUMS</code>. It refuses to install when the signature does not verify, or when it cannot be checked (<a href="#the-installers-signature-check">The signature</a>).</li><li>Unpacks the tarball into <code>~/.local/share/superflowd/&lt;version&gt;</code>, and points the link <code>~/.local/share/superflowd/current</code> at that folder.</li><li>Links <code>superflowd</code> and <code>superflowctl</code> into <code>~/.local/bin</code>.</li></ol>
 <p>It changes nothing outside <code>~/.local/share/superflowd</code> and <code>~/.local/bin</code>. It needs <code>curl</code> or <code>wget</code>, <code>sha256sum</code> or <code>shasum</code>, <code>tar</code>, and <code>cosign</code> or <code>openssl</code> (every Linux distribution and macOS have <code>openssl</code>). If <code>~/.local/bin</code> is not on your <code>PATH</code>, the installer says so, and prints a line that adds it in <code>~/.profile</code>.</p>
@@ -32,13 +32,13 @@
 <p>Pass an option on the command line, or set its variable:</p>
 <div class="table"><table><thead><tr><th>Option</th><th>Variable</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>--version VERSION</code></td><td><code>SUPERFLOWD_VERSION</code></td><td>the release the installer was published with</td><td>Installs another release.</td></tr><tr><td><code>--prefix DIR</code></td><td><code>SUPERFLOWD_HOME</code></td><td><code>~/.local/share/superflowd</code></td><td>The folder that holds a folder for each version, and <code>current</code>.</td></tr><tr><td><code>--bin-dir DIR</code></td><td><code>SUPERFLOWD_BIN_DIR</code></td><td><code>~/.local/bin</code></td><td>Where the links <code>superflowd</code> and <code>superflowctl</code> go.</td></tr><tr><td>no option</td><td><code>SUPERFLOWD_DOWNLOAD_URL</code></td><td>the GitHub release</td><td>A mirror to download from: a folder with the release's files, such as <code>https://...</code> or <code>file:///...</code>.</td></tr></tbody></table></div>
 <p>To pass options through the pipe, use <code>sh -s --</code>:</p>
-<pre><code class="language-sh">curl -fsSL https://raw.githubusercontent.com/revsnai/superflowd/main/install.sh | sh -s -- --version 1.1.0-dev</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/revsnai/superflowd/main/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh<span class="w"> </span>-s<span class="w"> </span>--<span class="w"> </span>--version<span class="w"> </span><span class="m">1</span>.1.0-dev</code></pre></div>
 <p>Each release carries its own installer, <code>install.sh</code>, listed in its signed <code>SHA256SUMS</code>. To run the installer of one release, not the newest one on the repository's <code>main</code>, fetch it by the release's tag:</p>
-<pre><code class="language-sh">curl -fsSL https://github.com/revsnai/superflowd/releases/download/v1.1.0-dev/install.sh | sh</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">curl<span class="w"> </span>-fsSL<span class="w"> </span>https://github.com/revsnai/superflowd/releases/download/v1.1.0-dev/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh</code></pre></div>
 <p>To read the installer before you run it, download it first:</p>
-<pre><code class="language-sh">curl -fsSLO https://raw.githubusercontent.com/revsnai/superflowd/main/install.sh
-sh install.sh --help
-sh install.sh</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">curl<span class="w"> </span>-fsSLO<span class="w"> </span>https://raw.githubusercontent.com/revsnai/superflowd/main/install.sh
+sh<span class="w"> </span>install.sh<span class="w"> </span>--help
+sh<span class="w"> </span>install.sh</code></pre></div>
 <h3 id="the-installers-signature-check">The installer's signature check <a class="anchor" href="#the-installers-signature-check">#</a></h3>
 <p>The installer checks <code>SHA256SUMS</code>'s signature before it trusts any SHA-256 in it:</p>
 <ul><li>with <code>cosign</code> when it is installed, from <code>SHA256SUMS.sigstore.json</code>;</li><li>else with <code>openssl</code>, from <code>SHA256SUMS.sig</code> (the same ECDSA signature, as base64 of DER);</li><li>with neither, it refuses to install, and says so.</li></ul>
@@ -46,49 +46,49 @@ sh install.sh</code></pre>
 <blockquote><p><strong>Warning:</strong> <code>SUPERFLOWD_INSECURE_SKIP_SIGNATURE=1</code> makes the installer go on without the signature check when neither <code>cosign</code> nor <code>openssl</code> is installed. The tarball is then checked only against a <code>SHA256SUMS</code> that comes from the same place as the tarball, so a replaced release installs without a word but a warning. Use it only on a mirror you control, and never in <code>curl | sh</code> from the internet. (<code>SUPERFLOWD_REQUIRE_SIGNATURE</code>, which made the check required before 1.1.0-dev, is no longer needed: it is the default.)</p></blockquote>
 <h2 id="download-it-by-hand">Download it by hand <a class="anchor" href="#download-it-by-hand">#</a></h2>
 <p>Download the tarball for your platform and the release's checksums, then check the tarball. The commands are for <code>linux-amd64</code>. Write your platform in its place:</p>
-<pre><code class="language-sh">curl -fsSLO https://github.com/revsnai/superflowd/releases/download/v1.1.0-dev/superflowd-1.1.0-dev-linux-amd64.tar.gz
-curl -fsSLO https://github.com/revsnai/superflowd/releases/download/v1.1.0-dev/SHA256SUMS
-sha256sum -c --ignore-missing SHA256SUMS</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">curl<span class="w"> </span>-fsSLO<span class="w"> </span>https://github.com/revsnai/superflowd/releases/download/v1.1.0-dev/superflowd-1.1.0-dev-linux-amd64.tar.gz
+curl<span class="w"> </span>-fsSLO<span class="w"> </span>https://github.com/revsnai/superflowd/releases/download/v1.1.0-dev/SHA256SUMS
+sha256sum<span class="w"> </span>-c<span class="w"> </span>--ignore-missing<span class="w"> </span>SHA256SUMS</code></pre></div>
 <p>You should see <code>superflowd-1.1.0-dev-linux-amd64.tar.gz: OK</code>. On macOS, check it with <code>shasum -a 256 -c --ignore-missing SHA256SUMS</code> instead.</p>
 <h3 id="unpack-and-check-it">Unpack and check it <a class="anchor" href="#unpack-and-check-it">#</a></h3>
 <p>Unpack the tarball, then check that the launcher runs and reads its config:</p>
-<pre><code class="language-sh">tar -xzf superflowd-1.1.0-dev-linux-amd64.tar.gz
-cd superflowd-1.1.0-dev-linux-amd64
-bin/superflowd version
-bin/superflowd check                     # reads etc/superflowd.yaml: no /etc/superflowd/superflowd.yaml on this machine</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">tar<span class="w"> </span>-xzf<span class="w"> </span>superflowd-1.1.0-dev-linux-amd64.tar.gz
+<span class="nb">cd</span><span class="w"> </span>superflowd-1.1.0-dev-linux-amd64
+bin/superflowd<span class="w"> </span>version
+bin/superflowd<span class="w"> </span>check<span class="w">                     </span>#<span class="w"> </span>reads<span class="w"> </span>etc/superflowd.yaml:<span class="w"> </span>no<span class="w"> </span>/etc/superflowd/superflowd.yaml<span class="w"> </span>on<span class="w"> </span>this<span class="w"> </span>machine</code></pre></div>
 <p><code>bin/superflowd check</code> reads the config and every workflow file, then exits. It reads the folder's own <code>etc/superflowd.yaml</code> when the machine has no <code>/etc/superflowd/superflowd.yaml</code> (<a href="#which-config">Which config</a>).</p>
 <h2 id="verify-a-release">Verify a release <a class="anchor" href="#verify-a-release">#</a></h2>
 <p>Every release is signed with the release's key, an ECDSA P-256 key, using <a href="https://docs.sigstore.dev/cosign/system_config/installation/">cosign</a>. The public key is at https://superflowd.io/cosign.pub and on each release as <code>cosign.pub</code>. The SHA-256 of its DER form, its fingerprint, is <code>3435632a7f3f8ab7908f5a68ad694df10e6aa737591b7ed1b3292b1b327f92eb</code>: check the key you downloaded against it (<code>openssl pkey -pubin -in cosign.pub -outform DER | sha256sum</code>). What is signed:</p>
 <div class="table"><table><thead><tr><th>What</th><th>The signature</th></tr></thead><tbody><tr><td><code>SHA256SUMS</code>, which lists every package, every SBOM and <code>install.sh</code></td><td><code>SHA256SUMS.sigstore.json</code> (cosign) and <code>SHA256SUMS.sig</code> (openssl), on the release</td></tr><tr><td>the images <code>ghcr.io/revsnai/superflowd</code> and <code>ghcr.io/revsnai/superflowd-hello-worker</code></td><td>in the registry, beside each image</td></tr><tr><td>each image's SBOM, for each architecture</td><td>an attestation in the registry (<code>cosign verify-attestation --type spdxjson</code>)</td></tr><tr><td>the chart <code>oci://ghcr.io/revsnai/charts/superflowd</code></td><td>in the registry, beside the chart</td></tr></tbody></table></div>
 <p>To check a package, check <code>SHA256SUMS</code>'s signature, then the package against <code>SHA256SUMS</code>. With cosign:</p>
-<pre><code class="language-sh">v=1.1.0-dev
-u=https://github.com/revsnai/superflowd/releases/download/v$v
-curl -fsSLO https://superflowd.io/cosign.pub
-curl -fsSLO $u/SHA256SUMS
-curl -fsSLO $u/SHA256SUMS.sigstore.json
-cosign verify-blob --key cosign.pub --bundle SHA256SUMS.sigstore.json --insecure-ignore-tlog=true SHA256SUMS
-sha256sum -c --ignore-missing SHA256SUMS</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh"><span class="nv">v</span><span class="o">=</span><span class="m">1</span>.1.0-dev
+<span class="nv">u</span><span class="o">=</span>https://github.com/revsnai/superflowd/releases/download/v<span class="nv">$v</span>
+curl<span class="w"> </span>-fsSLO<span class="w"> </span>https://superflowd.io/cosign.pub
+curl<span class="w"> </span>-fsSLO<span class="w"> </span><span class="nv">$u</span>/SHA256SUMS
+curl<span class="w"> </span>-fsSLO<span class="w"> </span><span class="nv">$u</span>/SHA256SUMS.sigstore.json
+cosign<span class="w"> </span>verify-blob<span class="w"> </span>--key<span class="w"> </span>cosign.pub<span class="w"> </span>--bundle<span class="w"> </span>SHA256SUMS.sigstore.json<span class="w"> </span>--insecure-ignore-tlog<span class="o">=</span><span class="nb">true</span><span class="w"> </span>SHA256SUMS
+sha256sum<span class="w"> </span>-c<span class="w"> </span>--ignore-missing<span class="w"> </span>SHA256SUMS</code></pre></div>
 <p>Without cosign, with openssl:</p>
-<pre><code class="language-sh">curl -fsSLO $u/SHA256SUMS.sig
-openssl base64 -d -A -in SHA256SUMS.sig -out SHA256SUMS.der
-openssl dgst -sha256 -verify cosign.pub -signature SHA256SUMS.der SHA256SUMS
-sha256sum -c --ignore-missing SHA256SUMS</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">curl<span class="w"> </span>-fsSLO<span class="w"> </span><span class="nv">$u</span>/SHA256SUMS.sig
+openssl<span class="w"> </span>base64<span class="w"> </span>-d<span class="w"> </span>-A<span class="w"> </span>-in<span class="w"> </span>SHA256SUMS.sig<span class="w"> </span>-out<span class="w"> </span>SHA256SUMS.der
+openssl<span class="w"> </span>dgst<span class="w"> </span>-sha256<span class="w"> </span>-verify<span class="w"> </span>cosign.pub<span class="w"> </span>-signature<span class="w"> </span>SHA256SUMS.der<span class="w"> </span>SHA256SUMS
+sha256sum<span class="w"> </span>-c<span class="w"> </span>--ignore-missing<span class="w"> </span>SHA256SUMS</code></pre></div>
 <p><code>Verified OK</code> means <code>SHA256SUMS</code> is the one the release's key signed. Then <code>sha256sum -c</code> checks the packages you downloaded against it. On macOS, use <code>shasum -a 256 -c --ignore-missing SHA256SUMS</code>.</p>
 <p>To check an image, its SBOM, or the chart:</p>
-<pre><code class="language-sh">cosign verify --key cosign.pub --insecure-ignore-tlog=true ghcr.io/revsnai/superflowd:1.1.0-dev
-cosign verify-attestation --key cosign.pub --insecure-ignore-tlog=true --type spdxjson ghcr.io/revsnai/superflowd:1.1.0-dev
-cosign verify --key cosign.pub --insecure-ignore-tlog=true ghcr.io/revsnai/charts/superflowd:1.1.0-dev</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">cosign<span class="w"> </span>verify<span class="w"> </span>--key<span class="w"> </span>cosign.pub<span class="w"> </span>--insecure-ignore-tlog<span class="o">=</span><span class="nb">true</span><span class="w"> </span>ghcr.io/revsnai/superflowd:1.1.0-dev
+cosign<span class="w"> </span>verify-attestation<span class="w"> </span>--key<span class="w"> </span>cosign.pub<span class="w"> </span>--insecure-ignore-tlog<span class="o">=</span><span class="nb">true</span><span class="w"> </span>--type<span class="w"> </span>spdxjson<span class="w"> </span>ghcr.io/revsnai/superflowd:1.1.0-dev
+cosign<span class="w"> </span>verify<span class="w"> </span>--key<span class="w"> </span>cosign.pub<span class="w"> </span>--insecure-ignore-tlog<span class="o">=</span><span class="nb">true</span><span class="w"> </span>ghcr.io/revsnai/charts/superflowd:1.1.0-dev</code></pre></div>
 <p><code>--insecure-ignore-tlog=true</code> is there because the signatures are not yet recorded in Sigstore's public transparency log. cosign warns about it; the check of the key is the same. The key's policy, its rotation and what happens if it is compromised: <a href="../security.html#the-release-signing-key">Security, the release signing key</a>.</p>
 <h3 id="sboms">SBOMs <a class="anchor" href="#sboms">#</a></h3>
 <p>Each package has its SBOM on the release, <code>&lt;package&gt;.spdx.json</code>, and each image one for each architecture, <code>superflowd[-hello-worker]-1.1.0-dev-image-linux-&lt;arch&gt;.spdx.json</code> (SPDX 2.3, made with syft). They are listed in <code>SHA256SUMS</code>, so the signature covers them. A published version is never replaced: a fix is a new version.</p>
 <h2 id="create-the-database-and-start-the-server">Create the database and start the server <a class="anchor" href="#create-the-database-and-start-the-server">#</a></h2>
 <p>Run these commands in the unpacked folder. With the installer, that is <code>~/.local/share/superflowd/current</code>.</p>
 <p>The folder's <code>etc/superflowd.yaml</code> expects PostgreSQL on <code>127.0.0.1:5432</code>, a role and a database named <code>superflowd</code>, and the role's password in <code>etc/db-password</code>. That file is empty until you set it, so choose a password first:</p>
-<pre><code class="language-sh">head -c 24 /dev/urandom | base64 | tr -d &#x27;/+=&#x27; &gt; etc/db-password</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">head<span class="w"> </span>-c<span class="w"> </span><span class="m">24</span><span class="w"> </span>/dev/urandom<span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span>-d<span class="w"> </span><span class="s1">&#39;/+=&#39;</span><span class="w"> </span>&gt;<span class="w"> </span>etc/db-password</code></pre></div>
 <p>Have a superuser run the bootstrap SQL once, which creates the role and the database with that password. Then run the migrations and start the server:</p>
-<pre><code class="language-sh">bin/superflowd migrate --print-bootstrap | sudo -u postgres psql -d postgres -v ON_ERROR_STOP=1
-bin/superflowd migrate
-bin/superflowd server</code></pre>
+<div class="code"><div class="code-head"><span class="lang">shell</span></div><pre><code class="language-sh">bin/superflowd<span class="w"> </span>migrate<span class="w"> </span>--print-bootstrap<span class="w"> </span><span class="p">|</span><span class="w"> </span>sudo<span class="w"> </span>-u<span class="w"> </span>postgres<span class="w"> </span>psql<span class="w"> </span>-d<span class="w"> </span>postgres<span class="w"> </span>-v<span class="w"> </span><span class="nv">ON_ERROR_STOP</span><span class="o">=</span><span class="m">1</span>
+bin/superflowd<span class="w"> </span>migrate
+bin/superflowd<span class="w"> </span>server</code></pre></div>
 <p><code>bin/superflowd server</code> runs in the foreground and logs to standard output. To check it, run <code>bin/superflowctl health</code> from another terminal. You should see <code>UP</code>.</p>
 <h2 id="which-config">Which config <a class="anchor" href="#which-config">#</a></h2>
 <p>The launcher takes the first of these that is set or exists:</p>
