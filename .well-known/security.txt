@@ -1,0 +1,7 @@
+# Reporting a security issue in superflowd, its packages, images, chart or this site (RFC 9116)
+Contact: mailto:security@superflowd.io
+Contact: https://github.com/revsnai/superflowd/security/advisories/new
+Expires: 2027-12-12T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://superflowd.io/.well-known/security.txt
+Policy: https://superflowd.io/docs/security.html#reporting-a-vulnerability

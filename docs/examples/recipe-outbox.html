@@ -6,12 +6,11 @@
 <link rel="stylesheet" href="../assets/style.css"></head>
 <body><div class="wrap"><div class="mbar"><a class="brand" href="../../" title="Home">superflowd</a>
 <a class="jump" href="#site-nav">All pages &#8595;</a></div><nav id="site-nav" aria-label="Documentation"><a class="brand" href="../../" title="Home">superflowd</a><div class="ver">1.1.0-dev</div><h4>Start here</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../concepts.html">Concepts</a></li><li><a href="../glossary.html">Glossary</a></li></ul><h4>Quickstarts</h4><ul><li><a href="../quickstart/ubuntu.html">Ubuntu</a></li><li><a href="../quickstart/macos.html">macOS</a></li><li><a href="../quickstart/kubernetes.html">Kubernetes</a></li><li><a href="../quickstart/containers.html">Docker / Podman</a></li></ul><h4>Build</h4><ul><li><a href="../workflows.html">Workflow files</a></li><li><a href="../workers.html">Add a worker</a></li><li><a href="../resumable-steps.html">Resumable steps</a></li><li><a href="../control-plane.html">Child runs and messages</a></li><li><a href="../chaos.html">Chaos dry run</a></li></ul><h4>Best practices</h4><ul><li><a href="../best-practices.html">Modelling steps and child runs</a></li><li><a href="../best-practices-deployment.html">Deploying and versioning</a></li></ul><h4>SDKs</h4><ul><li><a href="../sdk/python.html">Python</a></li><li><a href="../sdk/java.html">Java</a></li><li><a href="../sdk/go.html">Go</a></li><li><a href="../sdk/rust.html">Rust</a></li><li><a href="../worker-protocol.html">Without an SDK</a></li></ul><h4>Workflow Recipes</h4><ul><li class="layer">Simple</li><li><a href="../examples/recipe-one-step.html">One step</a></li><li><a href="../examples/recipe-parallel.html">Steps in parallel</a></li><li><a href="../examples/recipe-passing-data.html">Passing data</a></li><li><a href="../examples/recipe-failures.html">When a step fails</a></li><li><a class="here" href="../examples/recipe-outbox.html">Transactional outbox</a></li><li><a href="../examples/recipe-inbox.html">Transactional inbox</a></li><li><a href="../examples/recipe-approval.html">Waiting for a person</a></li><li><a href="../examples/recipe-each-item.html">One child run per item</a></li><li><a href="../examples/recipe-right-worker.html">The right worker</a></li><li><a href="../examples/recipe-limits.html">Deadlines and budgets</a></li><li><a href="../examples/ci-pipeline.html">A CI pipeline</a></li><li><a href="../examples/resumable-files.html">A resumable file import</a></li><li><a href="../examples/sales-analysis.html">A sales analysis</a></li><li class="layer">Advanced</li><li><a href="../examples/store-order.html">A shop&#x27;s order over UCP</a></li><li><a href="../examples/ci-buildbarn.html">CI with Buildbarn</a></li><li><a href="../examples/llm-training.html">Distributed training</a></li><li><a href="../examples/agent-swarm.html">An agent swarm</a></li><li><a href="../examples/ai-sdlc.html">AI software delivery</a></li></ul><h4>Install</h4><ul><li><a href="../install/ubuntu.html">Ubuntu (.deb)</a></li><li><a href="../install/macos.html">macOS (Homebrew)</a></li><li><a href="../install/kubernetes.html">Kubernetes (Helm)</a></li><li><a href="../install/containers.html">Docker / Podman</a></li><li><a href="../install/tarball.html">Tarball</a></li></ul><h4>Operate</h4><ul><li><a href="../operations.html">Operations</a></li><li><a href="../security.html">Security</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../platforms.html">Platform notes</a></li></ul><h4>Reference</h4><ul><li><a href="../configuration.html">Configuration</a></li><li><a href="../settings.html">Settings</a></li><li><a href="../api.html">HTTP API</a></li><li><a href="../cli.html">CLI</a></li></ul><h4>Design</h4><ul><li><a href="../verification.html">Verified claims</a></li><li><a href="../children-and-deadlines.html">Specification: child runs, deadlines, streams</a></li></ul><h4>Code</h4><ul><li><a href="../classes/server.html">The server</a></li><li><a href="../classes/queue.html">The task queue</a></li><li><a href="../classes/superflowd-sdk.html">The superflowd SDK</a></li><li><a href="../classes/sdk-java.html">The Java SDK</a></li></ul><h4>About</h4><ul><li><a href="../temporal.html">Compared with Temporal</a></li><li><a href="../building.html">Building from source</a></li><li><a href="../release-notes.html">Release notes</a></li><li><a href="../license.html">Licence</a></li></ul></nav><main><h1 id="recipe-transactional-outbox">Recipe: transactional outbox <a class="anchor" href="#recipe-transactional-outbox">#</a></h1><div class="toc">On this page<ul><li><a href="#why-an-outbox">Why an outbox</a></li><li><a href="#set-up-the-database">Set up the database</a></li><li><a href="#the-application">The application</a></li><li><a href="#the-relay">The relay</a></li><li><a href="#run-it">Run it</a></li><li><a href="#when-the-application-dies-after-its-commit">When the application dies after its commit</a></li><li><a href="#try-this">Try this</a></li><li><a href="#next-steps">Next steps</a></li></ul></div>
-<p>This recipe hands a change in your application's database to superflowd without losing it and without handing it over twice. The application writes an order and a message for superflowd in one transaction. A relay run then claims the new messages, starts one child run for each, and marks them delivered.</p>
+<p>This recipe hands a change in your application's database to superflowd without losing it and without handing it over twice. The application writes an order and a message for superflowd in one transaction. A relay then starts one run for each new message, with the message's id as the start's <code>Idempotency-Key</code>, and marks the message delivered.</p>
 <p>It needs the recipes' worker, as <a href="recipe-one-step.html#set-up-the-recipes">Recipe: one step</a> sets it up.</p>
 <h2 id="why-an-outbox">Why an outbox <a class="anchor" href="#why-an-outbox">#</a></h2>
 <p>An application that commits an order and then starts a run writes to two systems. If it dies between the two, the order exists and its run never starts. Starting the run first has the opposite fault.</p>
-<p>The outbox puts the message in the order's own transaction, so there is never one without the other. What is left is to hand each message over once. A start over the <a href="../api.html#start-a-run">HTTP API</a> has no idempotency key: a start sent twice is two runs. So a relay that starts a run and then marks the message would start a second run if it died between the two.</p>
-<p>This recipe's relay is a superflowd run, and it starts each message's run as a <a href="../control-plane.html">child run</a>. A child run's id is made from its parent run, its step and its item. A server that takes the relay over finds the same child, rather than starting a second one.</p>
+<p>The outbox puts the message in the order's own transaction, so there is never one without the other. What is left is to hand each message over once. A relay that starts a run and then marks the message can die between the two, and the next relay starts the message again. With the message's id as the start's <a href="../api.html#start-a-run-once"><code>Idempotency-Key</code></a>, that second start is answered the run the first one made.</p>
 <h2 id="set-up-the-database">Set up the database <a class="anchor" href="#set-up-the-database">#</a></h2>
 <p>The outbox and inbox recipes keep their tables in a database of their own. Make it, add the tables of <code>examples/recipes/sql/recipes.sql</code>, and give the worker's venv a PostgreSQL driver:</p>
 <pre><code class="language-sh">sudo -u postgres psql -c &quot;CREATE ROLE recipes LOGIN PASSWORD &#x27;change-me&#x27;&quot; -c &quot;CREATE DATABASE recipes OWNER recipes&quot;
@@ -19,13 +18,13 @@ export RECIPES_DATABASE_URL=postgresql://recipes:change-me@127.0.0.1/recipes
 psql &quot;$RECIPES_DATABASE_URL&quot; -f examples/recipes/sql/recipes.sql
 ~/recipes/venv/bin/pip install &quot;psycopg[binary]&quot;</code></pre>
 <p>Then stop the worker, and start it again with <code>RECIPES_DATABASE_URL</code> exported in its terminal. Its steps read it.</p>
-<p>The outbox is a table beside the orders. <code>relay</code> is the relay run that claimed a message:</p>
+<p>The outbox is a table beside the orders. <code>run</code> is the run the relay started for a message:</p>
 <pre><code class="language-sql">CREATE TABLE recipes_outbox (
     id           bigserial PRIMARY KEY,
     message_id   text NOT NULL UNIQUE,
     payload      jsonb NOT NULL,           -- the inputs of the run the message becomes
-    relay        text,                     -- the relay run that claimed the message
-    delivered_at timestamptz               -- when that run marked it delivered
+    run          text,                     -- the run the relay started for it
+    delivered_at timestamptz               -- when the relay marked it delivered
 );</code></pre>
 <h2 id="the-application">The application <a class="anchor" href="#the-application">#</a></h2>
 <p><code>examples/recipes/app/place_order.py</code> writes the order and its message in one transaction. It never calls superflowd:</p>
@@ -34,67 +33,54 @@ psql &quot;$RECIPES_DATABASE_URL&quot; -f examples/recipes/sql/recipes.sql
         db.execute(&quot;INSERT INTO recipes_outbox (message_id, payload) VALUES (%s, %s::jsonb)&quot;,
                    (f&quot;order-{order}&quot;, json.dumps(message)))</code></pre>
 <h2 id="the-relay">The relay <a class="anchor" href="#the-relay">#</a></h2>
-<p>This is <code>examples/recipes/workflows/recipe-outbox-relay.json</code>. Start it from a timer, such as cron or a systemd timer, or after each commit. Two relay runs at once are safe, because each claims different messages:</p>
-<pre><code class="language-json">{
-  &quot;id&quot;: &quot;recipe-outbox-relay&quot;,
-  &quot;description&quot;: &quot;Hands the outbox&#x27;s new messages to superflowd once: claims them, starts a child run for each, marks them&quot;,
-  &quot;starts&quot;: [&quot;recipe-ship&quot;],
-  &quot;activities&quot;: [
-    { &quot;id&quot;: &quot;claim&quot;, &quot;type&quot;: &quot;com.example.recipes.claim-outbox&quot;, &quot;idempotency&quot;: &quot;idempotent&quot;,
-      &quot;config&quot;: { &quot;limit&quot;: 20 } },
-    { &quot;id&quot;: &quot;deliver&quot;, &quot;type&quot;: &quot;builtin.child&quot;, &quot;dependsOn&quot;: [&quot;claim&quot;], &quot;timeoutSeconds&quot;: 600,
-      &quot;config&quot;: { &quot;workflow&quot;: &quot;recipe-ship&quot;, &quot;children&quot;: &quot;{{steps.claim.messages}}&quot;, &quot;onChildFailure&quot;: &quot;continue&quot; } },
-    { &quot;id&quot;: &quot;mark&quot;, &quot;type&quot;: &quot;com.example.recipes.mark-delivered&quot;, &quot;dependsOn&quot;: [&quot;deliver&quot;], &quot;idempotency&quot;: &quot;idempotent&quot;,
-      &quot;config&quot;: {} }
-  ]
-}</code></pre>
-<div class="table"><table><thead><tr><th>Step</th><th>What it does</th><th>Why it is safe to run again</th></tr></thead><tbody><tr><td><code>claim</code></td><td>Sets <code>relay</code> to this run's id on up to 20 new messages, and returns every message this run holds.</td><td>An attempt again finds the messages its run claimed before.</td></tr><tr><td><code>deliver</code></td><td>Starts one run of <code>recipe-ship</code> for each message, and waits for them.</td><td>Each child's id comes from the relay run, the step and the item.</td></tr><tr><td><code>mark</code></td><td>Sets <code>delivered_at</code> on this run's messages.</td><td>It sets only what is not set yet.</td></tr></tbody></table></div>
-<p><code>claim</code> keys its claim by the run's id, <code>ctx.execution</code>, which every attempt shares:</p>
-<pre><code class="language-python">@app.activity(&quot;claim-outbox&quot;, description=&quot;Claims the outbox&#x27;s new messages for this relay run&quot;)
-async def claim_outbox(inp: ClaimIn, ctx: Ctx) -&gt; ClaimOut:
-    async with await recipes_db() as db:
-        await db.execute(
-            &quot;UPDATE recipes_outbox SET relay = %s WHERE id IN (SELECT id FROM recipes_outbox WHERE relay IS NULL&quot;
-            &quot; ORDER BY id LIMIT %s FOR UPDATE SKIP LOCKED)&quot;, (ctx.execution, inp.limit))
-        cur = await db.execute(      # every message of this run: an attempt again finds the ones claimed before
-            &quot;SELECT message_id, payload FROM recipes_outbox WHERE relay = %s ORDER BY id&quot;, (ctx.execution,))
-        rows = await cur.fetchall()
-    return ClaimOut(messages=[{&quot;message&quot;: message, **payload} for message, payload in rows])</code></pre>
-<p>Each message's payload becomes its child's inputs. <code>recipe-ship</code> packs for 3 s, then echoes what it shipped.</p>
+<p>This is <code>examples/recipes/app/relay.py</code>. Run it from a timer, such as cron or a systemd timer, or after each commit. It needs <code>SUPERFLOWD_ADDRESS</code> and <code>SUPERFLOWD_API_KEY</code>, as <code>superflowctl</code> does:</p>
+<pre><code class="language-python">def start(message: str, inputs: dict) -&gt; tuple[str, int]:
+    &quot;&quot;&quot;Starts the message&#x27;s run, once: 202 if this start made it, 200 if a start with its key made it before.&quot;&quot;&quot;
+    request = urllib.request.Request(
+        os.environ[&quot;SUPERFLOWD_ADDRESS&quot;] + &quot;/workflows/recipe-ship/executions&quot;, method=&quot;POST&quot;,
+        data=json.dumps({&quot;configuration&quot;: inputs}).encode(),
+        headers={&quot;Content-Type&quot;: &quot;application/json&quot;, &quot;Authorization&quot;: &quot;Bearer &quot; + os.environ[&quot;SUPERFLOWD_API_KEY&quot;],
+                 &quot;Idempotency-Key&quot;: message})
+    with urllib.request.urlopen(request, timeout=30) as answer:
+        return json.load(answer)[&quot;executionId&quot;], answer.status
+
+
+def main() -&gt; None:
+    with psycopg.connect(os.environ[&quot;RECIPES_DATABASE_URL&quot;], autocommit=True) as db:
+        new = db.execute(&quot;SELECT message_id, payload FROM recipes_outbox WHERE delivered_at IS NULL ORDER BY id&quot;).fetchall()
+        for message, payload in new:
+            run, status = start(message, {&quot;message&quot;: message, **payload})
+            if &quot;--crash&quot; in sys.argv:
+                os._exit(1)                                             # dies before the mark: the message stays new
+            db.execute(&quot;UPDATE recipes_outbox SET run = %s, delivered_at = now() WHERE message_id = %s&quot;, (run, message))
+            print(f&quot;{message}: {&#x27;started&#x27; if status == 202 else &#x27;started before&#x27;} recipe-ship {run}&quot;)</code></pre>
+<p>Each message's payload becomes its run's inputs. <code>recipe-ship</code> packs for 3 s, then echoes what it shipped. Two relays at once are safe too: both send the same key for a message, and both are answered its one run.</p>
+<p>The server keeps a key for <code>runs.idempotencyKeyRetention</code>, a week by default. A message left new for longer than that would be started again, so run the relay more often than that.</p>
 <h2 id="run-it">Run it <a class="anchor" href="#run-it">#</a></h2>
-<p>Place an order, then start a relay run:</p>
+<p>Place an order, then run the relay:</p>
 <pre><code class="language-sh">python3 examples/recipes/app/place_order.py A-1001 mug 3
-sudo superflowctl start recipe-outbox-relay --wait</code></pre>
-<p>You should see this (some progress lines left out):</p>
+python3 examples/recipes/app/relay.py</code></pre>
+<p>You should see this:</p>
 <pre><code class="language-text">order A-1001 placed, and its message order-A-1001 is in the outbox
-started recipe-outbox-relay c875c00d-074a-4b1e-8393-9f102316c9c9
-   7 00:12:11.420  activity_completed   claim  completed {&quot;messages&quot;:[{&quot;item&quot;:&quot;mug&quot;,&quot;message&quot;:&quot;order-A-1001&quot;,&quot;order&quot;:&quot;A-1001&quot;,&quot;quantity&quot;:&quot;3&quot;}],&quot;node&quot;:&quot;node-r&quot;}
-  ...
-  12 00:12:11.467  activity_progress    deliver  started child ca297bf0-c23a-55ba-b138-09cb15cb6474 (recipe-ship)
-  13 00:12:14.908  activity_progress    deliver  child ca297bf0-c23a-55ba-b138-09cb15cb6474 (item 0) completed: 1 of 1 ended
-  ...
-  22 00:12:14.942  activity_completed   mark  completed {&quot;delivered&quot;:1,&quot;node&quot;:&quot;node-r&quot;}
-  23 00:12:14.943  batch_completed      batch 2 completed
-  24 00:12:14.945  execution_completed  COMPLETED</code></pre>
+order-A-1001: started recipe-ship a71a1618-5674-4e8b-ad53-9ccb2d0b3272</code></pre>
 <h2 id="when-the-application-dies-after-its-commit">When the application dies after its commit <a class="anchor" href="#when-the-application-dies-after-its-commit">#</a></h2>
 <p>Place an order with <code>--crash</code>. The process dies right after its commit, where an application without an outbox would start a run. It exits with status 1 and prints nothing. The message waits in the outbox:</p>
 <pre><code class="language-sh">python3 examples/recipes/app/place_order.py A-1002 poster 1 --crash
-psql &quot;$RECIPES_DATABASE_URL&quot; -c &quot;SELECT message_id, relay, delivered_at FROM recipes_outbox ORDER BY id&quot;</code></pre>
-<pre><code class="language-text">  message_id  |                relay                 |         delivered_at
+psql &quot;$RECIPES_DATABASE_URL&quot; -c &quot;SELECT message_id, run, delivered_at FROM recipes_outbox ORDER BY id&quot;</code></pre>
+<pre><code class="language-text">  message_id  |                 run                  |         delivered_at
 --------------+--------------------------------------+-------------------------------
- order-A-1001 | c875c00d-074a-4b1e-8393-9f102316c9c9 | 2026-12-11 18:42:14.933033+00
+ order-A-1001 | a71a1618-5674-4e8b-ad53-9ccb2d0b3272 | 2026-12-12 03:50:25.548308+00
  order-A-1002 |                                      |
 (2 rows)</code></pre>
-<p>The next relay run claims <code>order-A-1002</code>, starts its child run and marks it delivered. A relay run that finds no new message completes with <code>{&quot;messages&quot;:[]}</code> and starts no child run.</p>
+<p>The next relay starts its run and marks it delivered. A relay that finds no new message starts nothing.</p>
 <h2 id="try-this">Try this <a class="anchor" href="#try-this">#</a></h2>
-<p>Kill the server while a relay run waits for its child. Place an order, start a relay run without <code>--wait</code>, and kill the server while <code>sudo superflowctl children &lt;id&gt;</code> lists the child as <code>running</code>:</p>
-<pre><code class="language-sh">sudo systemctl kill --signal=KILL superflowd</code></pre>
-<p>systemd starts the server again after 3 s (<code>Restart=on-failure</code>). Once the dead server's run lease lapses, <code>deliver</code> gets attempt 2. It starts no second child. It waits for the one it started before, and the relay completes. The test killed the server at 00:12:19.542 and started it again at once:</p>
-<pre><code class="language-text">  12 00:12:19.309  activity_progress    deliver  started child b5d17ef4-9ab3-55f9-9c3e-203df7ace1e2 (recipe-ship)
-  13 00:12:29.546  activity_requested   deliver  attempt 2
-  14 00:12:29.605  activity_progress    deliver  1 children of recipe-ship, at most 1 at a time (continue)
-  15 00:12:33.071  activity_progress    deliver  child b5d17ef4-9ab3-55f9-9c3e-203df7ace1e2 (item 0) completed: 1 of 1 ended</code></pre>
+<p>Kill the relay between a start and its mark. Place an order, and run the relay with <code>--crash</code>: it dies right after its start. The message's run has started, but the message is still new:</p>
+<pre><code class="language-sh">python3 examples/recipes/app/place_order.py A-1003 t-shirt 2
+python3 examples/recipes/app/relay.py --crash
+python3 examples/recipes/app/relay.py</code></pre>
+<p>The second relay sends the start again, with the same key. It is answered the run the first one started (in the test, <code>9a0facfa-...</code>, which <code>superflowctl list</code> showed running before the second relay ran):</p>
+<pre><code class="language-text">order-A-1003: started before recipe-ship 9a0facfa-170b-4564-829f-4f947bba43dc</code></pre>
 <p><code>sudo superflowctl list --workflow recipe-ship</code> lists one run for each message.</p>
 <h2 id="next-steps">Next steps <a class="anchor" href="#next-steps">#</a></h2>
-<ul><li><a href="recipe-inbox.html">Recipe: transactional inbox</a>: the receiving side, a step that applies each message once.</li><li><a href="../workflows.html#child-runs">Child runs</a>: the <code>builtin.child</code> step, and how its children are told apart.</li><li><a href="../concepts.html#idempotency">Idempotency</a>: which steps run again after a worker or a server dies.</li></ul>
+<ul><li><a href="recipe-inbox.html">Recipe: transactional inbox</a>: the receiving side, a step that applies each message once.</li><li><a href="../api.html#start-a-run-once">Start a run once</a>: the <code>Idempotency-Key</code> header, its answers and its retention.</li><li><a href="../concepts.html#idempotency">Idempotency</a>: which steps run again after a worker or a server dies.</li></ul>
 <footer>superflowd 1.1.0-dev documentation.</footer></main></div></body></html>
