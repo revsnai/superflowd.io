@@ -11,131 +11,175 @@
 <link rel="icon" href="data:,">
 <script type="module" src="js/app.js"></script>
 </head>
-<body>
-<a class="skip" href="#main">Skip to the playground</a>
-<header class="top">
-  <div class="wrap">
-    <p class="eyebrow">superflowd · playground</p>
-    <h1>Run a workflow <em>in your browser</em></h1>
-    <p class="label" id="label">A playground: superflowd's real database schema and SQL in your browser, the real workflow
-      parser, and a small in-page run loop; not the production server.</p>
-    <details class="diffs">
-      <summary>Differences from the server</summary>
-      <ul>
-        <li>The run loop is a small JavaScript port of the engine's (flowd-v2's <code>run.rs</code>), not the server's Java or
-          Rust engine. It writes the same events, through the same SQL functions, in the same order; timings differ.</li>
-        <li>The database is PGlite 0.6.0 (PostgreSQL 19 in WebAssembly) with superflowd's 33 migrations, unchanged. It has
-          one session: every statement goes through one queue, so claims never run side by side (the outcome is the
-          same), and advisory locks and <code>SKIP LOCKED</code> never wait.</li>
-        <li>One tab is one node that owns every shard. There is no takeover by another server; a run whose tab was
-          closed is resumed when its snapshot is restored.</li>
-        <li>The workers are in the page: JavaScript versions of the recipes' Python worker steps, calling the same SQL
-          functions the poll API calls (signed claims, <code>wf.claim_tasks</code>, heartbeats, <code>wf.finish_task</code>),
-          without HTTP, TLS or certificates.</li>
-        <li>Idempotency keys and "outcome unknown" are mostly moot in one tab: nothing else can run a step at the same
-          time, and a step is lost only when you crash its worker or close the tab mid-step.</li>
-        <li>Deadlines, step limits, leases and heartbeats use the tab's timers. A background tab's timers are slowed
-          (to once a second, later once a minute), so a hidden tab can let a lease expire: its step is retried, or its
-          run's lease is taken again.</li>
-        <li>Steps you write in Python or Go run in your browser: Python in Pyodide, Go in yaegi (an interpreter), each
-          in its own Web Worker with no network. The SDK and pydantic there are small stand-ins with the same calls,
-          and a step's module-level state (the payment stand-in's payments) lasts for one call only.</li>
-        <li>No API keys, tenants' limits, the control plane's admin API, metrics, the auditor or the outbox and inbox
-          recipes (they need a database of your own).</li>
-      </ul>
-    </details>
+<body data-mpane="editor">
+<a class="skip" href="#editor-host">Skip to the editor</a>
+<header class="topbar">
+  <span class="brand" translate="no">superflowd<span class="brand-sub">playground</span></span>
+  <label class="tb-field tb-recipe"><span class="tb-label">Recipe</span>
+    <select id="recipe-select" aria-describedby="recipe-summary"></select></label>
+  <div class="tb-run" role="group" aria-label="Run">
+    <button type="button" id="run" class="btn-run" disabled aria-keyshortcuts="Control+Enter Meta+Enter"
+      title="Run the recipe (Ctrl+Enter, or Cmd+Enter)"><span class="ico-play" aria-hidden="true"></span>Run<kbd class="kbd" id="run-kbd">Ctrl+Enter</kbd></button>
+    <button type="button" id="stop" class="btn-tb" disabled title="Cancel the selected run (superflowctl cancel)"><span class="ico-stop" aria-hidden="true"></span>Stop</button>
+    <button type="button" id="reset-file" class="btn-tb" title="Put the recipe's files and steps back as they were">Reset</button>
   </div>
+  <label class="tb-field tb-lang"><span class="tb-label">Steps in</span>
+    <select id="lang-default" title="The language every worker step of this recipe runs in">
+      <option value="javascript">JavaScript (built in)</option>
+      <option value="python">Python (Pyodide)</option>
+      <option value="go">Go (yaegi)</option>
+      <option value="mixed" disabled hidden>Mixed</option>
+    </select></label>
+  <span class="tb-gap"></span>
+  <a class="tb-link" id="docs-link" href="../docs/index.html" target="_blank" rel="noopener">Docs<span class="sr"> for this recipe (opens in a new tab)</span> <span aria-hidden="true">↗</span></a>
+  <button type="button" class="btn-tb" id="about-btn">About</button>
 </header>
-<main id="main" class="wrap">
-  <div class="status" id="boot" role="status" aria-live="polite">Loading PostgreSQL (PGlite) and superflowd's migrations…</div>
-  <div class="layout">
-    <nav class="recipes" aria-label="Recipes">
-      <h2 class="h">Recipes</h2>
-      <ul id="recipe-list"></ul>
-    </nav>
-    <section class="recipe" aria-labelledby="recipe-title">
-      <h2 id="recipe-title" class="h">…</h2>
-      <p id="recipe-summary" class="summary"></p>
-      <p class="fine">Its page: <code id="recipe-page"></code></p>
-      <form id="start-form" class="inputs" novalidate>
-        <fieldset>
-          <legend>Inputs</legend>
-          <div id="inputs"></div>
-          <label class="field"><span>Start key <small>(optional, one run per key)</small></span>
-            <input id="start-key" name="start-key" autocomplete="off" spellcheck="false"></label>
-        </fieldset>
-        <div class="buttons">
-          <button type="submit" id="start" class="primary" disabled>Start</button>
-          <span id="variants"></span>
-        </div>
-        <output id="start-out" class="out" aria-live="polite"></output>
-      </form>
-      <div class="actions" id="actions" aria-label="Run actions" role="group"></div>
-      <details class="editor" id="editor-box">
-        <summary>The workflow file <code id="file-name"></code> (editable, checked as you type)</summary>
-        <label class="sr" for="editor">Workflow JSON</label>
-        <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" rows="18" aria-describedby="check"></textarea>
-        <output id="check" class="check" aria-live="polite"></output>
-        <div class="buttons"><button type="button" id="revert">Revert to the recipe's file</button></div>
-      </details>
+<div class="banner" id="banner" role="note">
+  <span class="banner-tag">Playground</span>
+  <p class="label" id="label">Real schema, SQL and parser in your browser; a small in-page run loop; not the production server.</p>
+  <button type="button" class="link" id="banner-more">What differs</button>
+  <button type="button" class="icon-btn" id="banner-close" aria-label="Dismiss this note (it stays in About)"><span aria-hidden="true">×</span></button>
+</div>
+<nav class="mtabs" aria-label="Panes">
+  <div role="tablist" id="mtabs" aria-label="Panes">
+    <button type="button" role="tab" id="m-files" data-pane="files" aria-selected="false" tabindex="-1">Files</button>
+    <button type="button" role="tab" id="m-editor" data-pane="editor" aria-selected="true">Editor</button>
+    <button type="button" role="tab" id="m-run" data-pane="run" aria-selected="false" tabindex="-1">Run</button>
+    <button type="button" role="tab" id="m-events" data-pane="events" aria-selected="false" tabindex="-1">Events</button>
+  </div>
+</nav>
+<main class="workbench" id="main">
+  <aside class="explorer pane" id="pane-files" aria-labelledby="explorer-h">
+    <div class="pane-h"><h2 id="explorer-h">Explorer</h2></div>
+    <p class="recipe-summary" id="recipe-summary"></p>
+    <ul class="tree" role="tree" id="tree" aria-labelledby="explorer-h"></ul>
+  </aside>
+  <div class="split split-x" id="split-explorer" aria-label="Resize the explorer"></div>
+  <div class="center">
+    <section class="editor-area pane" id="pane-editor" aria-label="Editor">
+      <div class="etabs" role="tablist" id="etabs" aria-label="Open files"></div>
+      <div class="crumbs" id="crumbs"></div>
+      <div class="editor-host" id="editor-host" tabindex="-1"></div>
+    </section>
+    <div class="split split-y" id="split-bottom" aria-label="Resize the bottom panel"></div>
+    <section class="bottom pane" id="pane-events" aria-label="Panel">
+      <div class="ptabs" role="tablist" id="ptabs" aria-label="Panel">
+        <button type="button" role="tab" id="tab-events" aria-controls="panel-events" aria-selected="true">Events</button>
+        <button type="button" role="tab" id="tab-output" aria-controls="panel-output" aria-selected="false" tabindex="-1">Output</button>
+        <button type="button" role="tab" id="tab-problems" aria-controls="panel-problems" aria-selected="false" tabindex="-1">Problems <span class="count" id="problem-count">0</span></button>
+        <button type="button" role="tab" id="tab-queue" aria-controls="panel-queue" aria-selected="false" tabindex="-1">Queue</button>
+      </div>
+      <div role="tabpanel" id="panel-events" aria-labelledby="tab-events" class="ppanel" tabindex="0">
+        <table class="events" id="events"><caption class="sr">The selected run's events, as superflowctl events prints them</caption><thead><tr><th scope="col">#</th><th scope="col">time</th><th scope="col">type</th><th scope="col">what</th></tr></thead><tbody></tbody></table>
+        <p class="empty" id="events-empty">No run yet: press Run.</p>
+      </div>
+      <div role="tabpanel" id="panel-output" aria-labelledby="tab-output" class="ppanel" tabindex="0" hidden>
+        <ol class="log" id="log" aria-label="Messages"></ol>
+        <div id="step-output"></div>
+      </div>
+      <div role="tabpanel" id="panel-problems" aria-labelledby="tab-problems" class="ppanel" tabindex="0" hidden>
+        <ul class="problems" id="problems"></ul>
+        <pre class="check" id="check" aria-label="superflowd check"></pre>
+      </div>
+      <div role="tabpanel" id="panel-queue" aria-labelledby="tab-queue" class="ppanel" tabindex="0" hidden>
+        <table id="queue"><caption>Tasks of the run in <code>wf.tasks</code>: the pools that may claim each, and who holds it</caption><thead><tr><th scope="col">task</th><th scope="col">step</th><th scope="col">attempt</th><th scope="col">state</th><th scope="col">pools</th><th scope="col">held by</th><th scope="col">outcome</th></tr></thead><tbody></tbody></table>
+        <table id="workers"><caption>The in-page workers, in the registry as <code>examples/recipes/superflowd.yaml</code> has them</caption><thead><tr><th scope="col">worker</th><th scope="col">pool</th><th scope="col">namespaces</th><th scope="col">memory</th><th scope="col">state</th><th scope="col">claims</th><th scope="col"><span class="sr">actions</span></th></tr></thead><tbody></tbody></table>
+      </div>
     </section>
   </div>
-  <section class="run" aria-labelledby="run-title">
-    <div class="runbar">
-      <h2 id="run-title" class="h">Runs</h2>
-      <label class="field inline"><span>Run</span><select id="run-select"></select></label>
-      <span id="run-status" class="pill" aria-live="polite"></span>
+  <div class="split split-x" id="split-run" aria-label="Resize the run panel"></div>
+  <aside class="runpanel pane" id="pane-run" aria-labelledby="run-title">
+    <div class="pane-h">
+      <h2 id="run-title">Run</h2>
+      <button type="button" class="icon-btn" id="run-collapse" aria-expanded="true" aria-controls="run-body" title="Hide the run panel"><span aria-hidden="true" class="chev"></span><span class="sr">Show or hide the run panel</span></button>
     </div>
-    <figure class="dag" aria-labelledby="dag-cap">
-      <figcaption id="dag-cap">Steps, level by level (a step starts when its own dependencies complete)</figcaption>
-      <div id="dag"></div>
-    </figure>
-    <div class="tabs" role="tablist" aria-label="What the run did">
-      <button role="tab" id="tab-events" aria-controls="panel-events" aria-selected="true">Events</button>
-      <button role="tab" id="tab-queue" aria-controls="panel-queue" aria-selected="false" tabindex="-1">Queue</button>
-      <button role="tab" id="tab-children" aria-controls="panel-children" aria-selected="false" tabindex="-1">Child runs</button>
-      <button role="tab" id="tab-workers" aria-controls="panel-workers" aria-selected="false" tabindex="-1">Workers</button>
-      <button role="tab" id="tab-code" aria-controls="panel-code" aria-selected="false" tabindex="-1">Step code (Python, Go…)</button>
+    <div class="run-body" id="run-body">
+      <div class="run-head">
+        <label class="field"><span>Run</span><select id="run-select"></select></label>
+        <span id="run-status" class="pill" aria-live="polite">no run yet</span>
+      </div>
+      <div class="actions" id="actions" role="group" aria-label="Run actions"></div>
+      <figure class="dag">
+        <figcaption>Steps: each starts when its own dependencies complete</figcaption>
+        <div id="dag"></div>
+      </figure>
+      <form id="start-form" class="inputs" novalidate>
+        <h3 class="sub-h">Inputs</h3>
+        <div id="inputs"></div>
+        <label class="field"><span>Start key <small>(optional: one run per key)</small></span>
+          <input id="start-key" name="start-key" autocomplete="off" spellcheck="false"></label>
+        <div class="buttons">
+          <button type="submit" id="start" class="primary" disabled>Start with these inputs</button>
+        </div>
+        <div class="variants" id="variants-box"><h3 class="sub-h">Other runs its page shows</h3><div id="variants"></div></div>
+        <output id="start-out" class="out" aria-live="polite"></output>
+      </form>
+      <div class="children-box">
+        <h3 class="sub-h">Child runs</h3>
+        <table id="children"><thead><tr><th scope="col">child</th><th scope="col">item</th><th scope="col">status</th></tr></thead><tbody></tbody></table>
+        <p class="empty" id="children-empty">None: this run started no child runs.</p>
+      </div>
     </div>
-    <div role="tabpanel" id="panel-events" aria-labelledby="tab-events" class="panel">
-      <p class="fine">As <code>superflowctl events &lt;id&gt;</code> prints them: offset, time, type, what.</p>
-      <div class="scroll"><table class="events" id="events"><thead><tr><th scope="col">#</th><th scope="col">time</th><th scope="col">type</th><th scope="col">what</th></tr></thead><tbody></tbody></table></div>
-    </div>
-    <div role="tabpanel" id="panel-queue" aria-labelledby="tab-queue" class="panel" hidden>
-      <p class="fine">The run's tasks in <code>wf.tasks</code>: the pools that may claim each, and who holds it.</p>
-      <div class="scroll"><table id="queue"><thead><tr><th scope="col">task</th><th scope="col">step</th><th scope="col">attempt</th><th scope="col">state</th><th scope="col">pools</th><th scope="col">held by</th><th scope="col">outcome</th></tr></thead><tbody></tbody></table></div>
-    </div>
-    <div role="tabpanel" id="panel-children" aria-labelledby="tab-children" class="panel" hidden>
-      <p class="fine"><code>wf.run_children</code>: select one to see its events.</p>
-      <div class="scroll"><table id="children"><thead><tr><th scope="col">child</th><th scope="col">workflow</th><th scope="col">item</th><th scope="col">round</th><th scope="col">status</th></tr></thead><tbody></tbody></table></div>
-    </div>
-    <div role="tabpanel" id="panel-workers" aria-labelledby="tab-workers" class="panel" hidden>
-      <p class="fine">The in-page workers, in the registry as <code>examples/recipes/superflowd.yaml</code> has them.</p>
-      <div class="scroll"><table id="workers"><thead><tr><th scope="col">worker</th><th scope="col">pool</th><th scope="col">namespaces</th><th scope="col">memory</th><th scope="col">state</th><th scope="col">claims</th><th scope="col"><span class="sr">actions</span></th></tr></thead><tbody></tbody></table></div>
-    </div>
-    <div role="tabpanel" id="panel-code" aria-labelledby="tab-code" class="panel" hidden>
-      <p class="fine">Each worker step of this recipe, in the language you pick. Python and Go run in your browser, each in
-        a Web Worker of its own (loaded only when you pick it): change the code, then "Run with my code". JavaScript is
-        the built-in step; Java and Rust are the recipes' own code, for reference. Your edits stay in this tab.</p>
-      <div id="code"></div>
-    </div>
-  </section>
+  </aside>
 </main>
-<footer class="foot">
-  <div class="wrap">
+<footer class="statusbar" aria-label="Status">
+  <span class="sb-item sb-run" id="sb-run"><span class="dot" aria-hidden="true"></span><span id="sb-run-text">no run</span></span>
+  <button type="button" class="sb-item sb-btn" id="sb-db" title="Where the database is kept (About)">PGlite</button>
+  <span class="sb-item sb-boot" id="boot" role="status" aria-live="polite">Loading PostgreSQL (PGlite) and superflowd's migrations…</span>
+  <span class="tb-gap"></span>
+  <span class="sb-item" id="sb-pos">Ln 1, Col 1</span>
+  <span class="sb-item" id="sb-lang">JSON</span>
+  <span class="sb-item" id="sb-csp" title="Content-Security-Policy violations seen by the page">CSP 0</span>
+</footer>
+<template id="about-tpl">
+  <article class="about" aria-labelledby="about-h">
+    <h2 id="about-h">About this playground</h2>
+    <p class="label-box">A playground: superflowd's real database schema and SQL in your browser, the real workflow parser,
+      and a small in-page run loop; not the production server.</p>
+    <h3>Differences from the server</h3>
+    <ul>
+      <li>The run loop is a small JavaScript port of the engine's (flowd-v2's <code>run.rs</code>), not the server's Java or
+        Rust engine. It writes the same events, through the same SQL functions, in the same order; timings differ.</li>
+      <li>The database is PGlite 0.6.0 (PostgreSQL 19 in WebAssembly) with superflowd's 33 migrations, unchanged. It has
+        one session: every statement goes through one queue, so claims never run side by side (the outcome is the
+        same), and advisory locks and <code>SKIP LOCKED</code> never wait.</li>
+      <li>One tab is one node that owns every shard. There is no takeover by another server; a run whose tab was
+        closed is resumed when its snapshot is restored.</li>
+      <li>The workers are in the page: JavaScript versions of the recipes' Python worker steps, calling the same SQL
+        functions the poll API calls (signed claims, <code>wf.claim_tasks</code>, heartbeats, <code>wf.finish_task</code>),
+        without HTTP, TLS or certificates.</li>
+      <li>Idempotency keys and "outcome unknown" are mostly moot in one tab: nothing else can run a step at the same
+        time, and a step is lost only when you crash its worker or close the tab mid-step.</li>
+      <li>Deadlines, step limits, leases and heartbeats use the tab's timers. A background tab's timers are slowed
+        (to once a second, later once a minute), so a hidden tab can let a lease expire: its step is retried, or its
+        run's lease is taken again.</li>
+      <li>Steps you write in Python or Go run in your browser: Python in Pyodide, Go in yaegi (an interpreter), each
+        in its own Web Worker with no network. The SDK and pydantic there are small stand-ins with the same calls,
+        and a step's module-level state (the payment stand-in's payments) lasts for one call only.</li>
+      <li>No API keys, tenants' limits, the control plane's admin API, metrics, the auditor or the outbox and inbox
+        recipes (they need a database of your own).</li>
+    </ul>
+    <h3>Keyboard</h3>
+    <ul>
+      <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd>) runs the recipe; with a step's Python, Go or
+        JavaScript file open, the step runs in that language.</li>
+      <li>In the editor, <kbd>Tab</kbd> indents; press <kbd>Escape</kbd>, then <kbd>Tab</kbd>, to move on.</li>
+      <li>The explorer is a tree: the arrow keys move, <kbd>Enter</kbd> opens. Tabs: the arrow keys; <kbd>Delete</kbd> closes a file's tab.</li>
+      <li>The drag handles between panes are separators: focus one and use the arrow keys (<kbd>Shift</kbd>: further).</li>
+    </ul>
     <fieldset class="persist">
       <legend>Keep the database</legend>
       <label><input type="radio" name="persist" value="session" checked> In this tab only (sessionStorage snapshot)</label>
       <label><input type="radio" name="persist" value="idb"> In this browser (IndexedDB)</label>
-      <p class="fine" id="persist-note">The snapshot lives in this tab's sessionStorage: a reload keeps it, another tab
-        or a closed tab does not.</p>
+      <p class="fine" data-persist-note></p>
       <div class="buttons">
-        <button type="button" id="save">Save now</button>
-        <button type="button" id="reset" class="danger">Reset (a fresh database)</button>
+        <button type="button" data-act="save">Save now</button>
+        <button type="button" data-act="reset-db" class="danger">Reset (a fresh database)</button>
       </div>
     </fieldset>
-    <dl class="stats" id="stats"></dl>
-  </div>
-</footer>
+    <h3>This tab</h3>
+    <dl class="stats" data-stats></dl>
+  </article>
+</template>
 </body>
 </html>

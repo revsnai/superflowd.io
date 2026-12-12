@@ -1,21 +1,24 @@
 # The browser playground, vendored by scripts/vendor-playground.sh from superflowd-wasm. Do not edit: run it again.
-# superflowd-wasm revision: eca3ce8d87e468f932f910ab7920098fb8af29c9
+# superflowd-wasm revision: 39827b6f27ed9d4bbdd0b303041b0f15e0dc13e6
 # PGlite 0.6.0 (@electric-sql/pglite, sha512-g3tAPFjRLEdN1g5FvawTl4ETo9LtmVwBRUJYnH6Erl6mhlKFRGB2mYhPABffIuXMYxki64mX0Al8U4UFUhuYDQ==), Apache-2.0
 # Pyodide 314.0.8 (pyodide, sha512-74Wq1kXOC+CCEzAfxuRAO701nAcCMLjf8NrwvWpu8S41dVMXwXmLQ05dYB+F4e46AdnGo0oq7YHSVUpHsoarLQ==), MPL-2.0: the core only
 # yaegi v0.16.3 (github.com/traefik/yaegi, Apache-2.0), in langs/go/stepvm.wasm: go1.27.5, GOOS=js GOARCH=wasm
 # index.html: its fonts link rewritten to the site's (../fonts/fonts.css)
-26091a22ea94ad281fa1edaec0fdca84c565fce62e821ba4b294e32b86a11d69  css/playground.css
-d4a0ce5469a1406c52557c3960cf86ac58a8e904abdf440f3b24f16eadaa9c2e  index.html
-abe30b143a3e2d922122745b47c71d4f83c46e30421c8827c8b0d0f9fa1a1633  js/app.js
+b1905859869a5f50deb1f11b8255a48124343c1d0bfbcc4a77250f42c9e44f68  css/playground.css
+ba19b2148ad6061fc1aba6296e28e599edb86ae29ff638fd8663720efc2f7019  index.html
+d0cfba82c3f87199ba6da437f7fa413e122860a4f81cd6f52bb09177bc539a13  js/app.js
 67ccf6abc331f92137ce756cd95cbbd23c7a4e2a11afc33f1e44042446a359fa  js/bus.js
 a5a59a6ea73f173e4c2af733f4222f307501cb0c661192c8c232b582de3bb991  js/children.js
 30cb9958d5330c2c609ada61d81157c5d2aad034e0e11718e2e63962b7979ebc  js/db.js
+a9a33dc83226ae68a4c0fd66be71d68b7ae66bc2f92b1c9babc6260ba1a266de  js/editor.js
 ac124dd3f6d5512fefe1da09809614d64e599d2905a682c0b6afbd8d0e6205a3  js/embed.js
 30fa0d11a3ead1bcc92f52e925f8acbac5f7082dcf675eb1f99f23bbe6cb6752  js/engine.js
 db64acd2f0476cb0f4462cc02e7f0e81a1afbb3e298d9f851818906552d55dc6  js/fold.js
+30ccc4ef3a2c6537083a6696c80f86cc03a07e7d36441f75bcaa58aece2358a6  js/highlight.js
 5300185d7013ca9750afe028565c972ee5bbfcf99ed6dbb42f7954b948d2051f  js/lang-go.js
 5bb22ff3dac5c9cd77a7b7ce2b02d8614bfff920ad57d3e0ff63acf65d264cd8  js/lang-python.js
 547498b4e3fcba6022db983b5c2a95b96bf2b56eb57a7b46750b212323a98562  js/langs.js
+27f74b8b2f6a5933a9b8dba22b0417ac0dfebbbea1f2db49faed3322497b9d68  js/layout.js
 67f34636f1128e4ec10308434a45c0b8025bcdd8667c7b49b40cfe943f6a46f8  js/lockdown.js
 a7371721d401281d8bef00c5ad1ef9a60102f9ac86add158b76887ee5df0de30  js/migrate.js
 6395170d50cadc72e2017984e0e714bb256e088fab2dbac046677d2be3ab2c51  js/platform.js
