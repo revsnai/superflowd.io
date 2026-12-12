@@ -237,7 +237,7 @@
     </div>
 
     <details class="eng" id="code">
-      <summary><span class="eng-tag">For engineers</span> A workflow file, a worker, and a run</summary>
+      <summary><span class="eng-tag">For engineers</span> A workflow file, a worker in Python, Java, Go or Rust, and a run</summary>
       <div class="eng-body">
         <p class="eng-lede">A workflow is a JSON file: a graph of steps the server runs level by level, steps of one
           level together. Workers poll the servers over HTTPS with a client certificate; the server hands each step
@@ -246,6 +246,9 @@
           <div class="tabs" role="tablist" aria-label="A workflow, a worker, a run">
             <button role="tab" id="ct-wf" aria-controls="cp-wf" aria-selected="true">hello.json</button>
             <button role="tab" id="ct-py" aria-controls="cp-py" aria-selected="false" tabindex="-1">worker.py</button>
+            <button role="tab" id="ct-java" aria-controls="cp-java" aria-selected="false" tabindex="-1">Hello.java</button>
+            <button role="tab" id="ct-go" aria-controls="cp-go" aria-selected="false" tabindex="-1">main.go</button>
+            <button role="tab" id="ct-rust" aria-controls="cp-rust" aria-selected="false" tabindex="-1">main.rs</button>
             <button role="tab" id="ct-run" aria-controls="cp-run" aria-selected="false" tabindex="-1">Run it</button>
             <button class="copy" type="button" data-copy="code">Copy</button>
           </div>
@@ -284,6 +287,52 @@ app = PlatformApp(namespace=<i class="s">"com.example.hello"</i>)
 <i class="w">async def</i> greet(inp: GreetIn, ctx: Ctx) -> GreetOut:
     ctx.progress(<i class="s">f"greeting {inp.name}"</i>)          <i class="c"># streamed into the run's log</i>
     <i class="w">return</i> GreetOut(greeting=<i class="s">f"Hello, {inp.name}!"</i>, by=<i class="s">"python"</i>)</code></pre>
+          <pre role="tabpanel" id="cp-java" aria-labelledby="ct-java" tabindex="0" hidden><code><i class="w">import</i> com.example.superflowd.sdk.*;
+
+<i class="w">public final class</i> Hello {
+    <i class="w">public record</i> GreetIn(String name) {
+        <i class="w">public</i> GreetIn { Check.maxLength(name, <i class="n">100</i>, <i class="s">"name is at most 100 characters"</i>); }
+    }
+
+    <i class="w">public record</i> Greeting(String greeting, String by) { }
+
+    <i class="w">static</i> Greeting greet(GreetIn in, StepContext step) {
+        step.progress(<i class="s">"greeting "</i> + in.name());          <i class="c">// streamed into the run's log</i>
+        <i class="w">return new</i> Greeting(<i class="s">"Hello, "</i> + in.name() + <i class="s">"!"</i>, <i class="s">"java"</i>);
+    }
+
+    <i class="w">public static</i> Worker worker() {
+        <i class="w">return</i> Worker.of(<i class="s">"com.example.hello"</i>).step(<i class="s">"greet"</i>, <i class="s">"Says hello to someone"</i>, Hello::greet);
+    }
+}</code></pre>
+          <pre role="tabpanel" id="cp-go" aria-labelledby="ct-go" tabindex="0" hidden><code><i class="w">type</i> GreetIn <i class="w">struct</i> {
+    Name string <i class="s">`json:"name" maxLength:"100"`</i>
+}
+
+<i class="w">type</i> GreetOut <i class="w">struct</i> {
+    Greeting string <i class="s">`json:"greeting"`</i>
+    By       string <i class="s">`json:"by"`</i>
+}
+
+app := sdk.NewApp(<i class="s">"com.example.hello"</i>)
+sdk.Register(app, sdk.Activity[GreetIn, GreetOut]{
+    Name: <i class="s">"greet"</i>, Description: <i class="s">"Says hello to someone"</i>,
+    Run: <i class="w">func</i>(ctx *sdk.Ctx, in GreetIn) (GreetOut, error) {
+        ctx.Progress(<i class="s">"greeting "</i> + in.Name)              <i class="c">// streamed into the run's log</i>
+        <i class="w">return</i> GreetOut{Greeting: <i class="s">"Hello, "</i> + in.Name + <i class="s">"!"</i>, By: <i class="s">"go"</i>}, <i class="w">nil</i>
+    },
+})</code></pre>
+          <pre role="tabpanel" id="cp-rust" aria-labelledby="ct-rust" tabindex="0" hidden><code><i class="d">#[derive(Deserialize)]</i>
+<i class="w">struct</i> GreetIn { name: String }
+
+<i class="d">#[derive(Serialize)]</i>
+<i class="w">struct</i> GreetOut { greeting: String, by: &amp;<i class="w">'static</i> str }
+
+<i class="w">let mut</i> app = App::new(<i class="s">"com.example.hello"</i>);
+app.step(<i class="s">"greet"</i>, <i class="s">"Says hello to someone"</i>, |i: GreetIn, ctx: &amp;Ctx| -&gt; Result&lt;GreetOut, StepError&gt; {
+    ctx.progress(format!(<i class="s">"greeting {}"</i>, i.name));        <i class="c">// streamed into the run's log</i>
+    Ok(GreetOut { greeting: format!(<i class="s">"Hello, {}!"</i>, i.name), by: <i class="s">"rust"</i> })
+});</code></pre>
           <pre role="tabpanel" id="cp-run" aria-labelledby="ct-run" tabindex="0" hidden><code><i class="p">$</i> superflowctl start hello --input name=Ada --wait
 started hello 42d576c8-d895-4731-9493-1099e68cdf4a
    0 17:59:53.010  execution_started    started hello
