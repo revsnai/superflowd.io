@@ -7,6 +7,7 @@ import { Engine } from './engine.js';
 import { Worker } from './worker.js';
 import { HANDLERS, hello, recipes } from './steps.js';
 import * as wf from './wf.js';
+import { Langs } from './langs.js';
 
 /** The playground's two step namespaces' workers: as examples/recipes/superflowd.yaml and the packaged hello-1. */
 export const WORKERS = [
@@ -15,8 +16,15 @@ export const WORKERS = [
   { id: 'recipes-big', pool: 'recipes-big', namespaces: ['com.example.recipes'], memoryMb: 8192, slots: 4, handlers: 'recipes', starts: false },
 ];
 
-const handlersOf = (which) => Object.fromEntries(Object.entries(which === 'hello' ? hello : recipes)
-  .map(([k, f]) => [`com.example.${which}.${k}`, f]));
+// Each step type's handler: the built-in JavaScript step, or the visitor's own code for it in Python or Go
+// (platform.code: type -> {lang, code}), run in that language's Web Worker (js/langs.js).
+const handlersOf = (which, p) => Object.fromEntries(Object.entries(which === 'hello' ? hello : recipes).map(([k, f]) => {
+  const type = `com.example.${which}.${k}`;
+  return [type, (inp, ctx) => {
+    const own = p.code.get(type);
+    return own && own.lang !== 'javascript' ? p.langs.run(own.lang, own.code, type, inp, ctx) : f(inp, ctx);
+  }];
+}));
 
 export class Platform {
   /**
@@ -44,7 +52,11 @@ export class Platform {
     this.workers = new Map();
     this.files = o.files;
     this.log = o.log || (() => {});
+    this.code = new Map();
   }
+
+  /** The Python and Go steps' workers, made the first time a step needs one. */
+  get langs() { return (this._langs ??= new Langs()); }
 
   /** The workflow files checked and loaded, the node started, the workers registered and polling. */
   async start() {
@@ -54,7 +66,7 @@ export class Platform {
     const seen = new Set((await this.db.rows(`SELECT worker_id FROM wf.registry_snapshot() WHERE last_seen > now() - interval '15 seconds'`)).map((x) => x.worker_id));
     await this.engine.init();
     for (const w of WORKERS) {
-      const worker = new Worker(this.db, w, handlersOf(w.handlers), { leaseSeconds: this.leaseSeconds, engine: this.engine, log: this.log });
+      const worker = new Worker(this.db, w, handlersOf(w.handlers, this), { leaseSeconds: this.leaseSeconds, engine: this.engine, log: this.log });
       await worker.register();
       this.workers.set(w.id, worker);
       if (w.starts || seen.has(w.id)) worker.start();
@@ -66,7 +78,7 @@ export class Platform {
   restartWorker(id) {
     const old = this.workers.get(id);
     const w = WORKERS.find((x) => x.id === id);
-    const fresh = new Worker(this.db, w, handlersOf(w.handlers), { leaseSeconds: this.leaseSeconds, engine: this.engine, log: this.log });
+    const fresh = new Worker(this.db, w, handlersOf(w.handlers, this), { leaseSeconds: this.leaseSeconds, engine: this.engine, log: this.log });
     fresh.key = old?.key;
     this.workers.set(id, fresh);
     fresh.start();

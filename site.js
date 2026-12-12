@@ -1,6 +1,6 @@
 // The site's behaviours: the small-screen menu, the top bar's mark on the section being read, links that open the
-// "For engineers" panel they point into, tabs with copy buttons, the timeline of the recorded swarm run, the hero's
-// live panel (the real playground, loaded when the visitor starts it), and the playground framed in "Try it live".
+// "For engineers" panel they point into, tabs with copy buttons, and the timeline of the recorded swarm run. The
+// playground is not run here: its links open playground/ in a new tab.
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -125,105 +125,5 @@
     marks.append(el('span', '', '0 s'), el('span', '', '25 s'), el('span', '', '50 s'));
     axis.append(el('span'), marks);
     gantt.append(axis);
-  }
-
-  // ---- the live panel: the real playground, loaded only when the visitor starts it --------------------------------
-  // playground/js/embed.js brings PGlite (PostgreSQL in WebAssembly), superflowd's migrations, its workflow parser
-  // (WebAssembly), the in-page run loop and workers. The panel shows the run's steps and its events as recorded.
-  const start = $('#pg-start');
-  if (start) {
-    const pick = $('#pg-workflow'), input = $('#pg-input'), nameField = $('#pg-name-field');
-    const log = $('#pg-log'), chain = $('#pg-chain'), kidsBox = $('#pg-kids'), count = $('#pg-count');
-    const dot = $('#pg-dot'), title = $('#pg-name'), runId = $('#pg-id');
-    const INPUTS = { hello: () => ({ name: input.value }), 'recipe-order': () => ({ order: 'A-1001', item: 'mug', quantity: '3', express: 'true' }) };
-    let pg = null, booting = null, run = null, drawing = false, again = false;
-    const stamp = (d) => [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
-    const note = (text) => { const li = el('li', 'note in'); li.append(el('span', 'o', '◆'), el('span', 'd', text)); log.replaceChildren(li); };
-    const steps = (w) => w.levels.flat().map((id) => w.steps.find((x) => x.id === id));
-    const showSteps = (w, st) => chain.replaceChildren(...steps(w).map((s) => {
-      const r = st && st.record(s.id);
-      const cls = !r ? '' : r.status === 'COMPLETED' ? 'done' : r.status === 'FAILED' ? 'bad' : 'now';
-      const li = el('li', cls, s.id);
-      li.title = `${s.id}: ${s.type}${r ? `, ${r.status.toLowerCase()}` : ''}`;
-      return li;
-    }));
-    pick.addEventListener('change', () => {
-      nameField.hidden = pick.value !== 'hello';
-      title.textContent = pick.value;
-      if (pg) showSteps(pg.engine.workflow(pick.value), null);
-    });
-    const draw = async () => {
-      if (!run || !pg) return;
-      if (drawing) { again = true; return; }
-      drawing = true;
-      try {
-        const recs = await pg.engine.records(run.id), st = await pg.engine.state(run.id);
-        showSteps(pg.engine.workflow(run.workflow), st);
-        log.replaceChildren(...recs.slice(-11).map((r) => {
-          const li = el('li');
-          const tone = /completed$/.test(r.type) ? 'e ok' : /failed$|cancelled$/.test(r.type) ? 'e bad' : 'e';
-          li.append(el('span', 'o', String(r.offset)), el('span', 't', stamp(new Date(r.at))), el('span', tone, r.type), el('span', 'd', pg.what(r.payload)));
-          return li;
-        }));
-        count.textContent = recs.length.toLocaleString('en');
-        const kids = await pg.db.rows('SELECT child_id, item, status FROM wf.run_children($1)', [run.id]);
-        kidsBox.hidden = !kids.length;
-        kidsBox.replaceChildren(...kids.map((k) => {
-          const c = el('span', `kid ${k.status === 'completed' ? 'done' : k.status === 'running' ? 'run' : k.status === 'failed' || k.status === 'cancelled' ? 'cancelled' : ''}`, `child ${k.item}`);
-          c.title = `${k.child_id}: ${k.status}`;
-          return c;
-        }));
-        dot.className = `dot ${st.terminal ? (st.status === 'COMPLETED' ? 'ok' : 'bad') : 'run'}`;
-        if (st.terminal) { start.disabled = false; start.textContent = 'Run again'; }
-      } finally {
-        drawing = false;
-        if (again) { again = false; setTimeout(draw, 60); }
-      }
-    };
-    start.addEventListener('click', async () => {
-      start.disabled = true;
-      try {
-        if (!pg) {
-          booting = booting || import('./playground/js/embed.js').then(async (m) => {
-            const p = await m.boot({ status: note });
-            p.what = m.what;
-            p.on((key) => { if (run && (key === `events:${run.id}` || key.startsWith('ended:') || key === 'runs')) draw(); });
-            return p;
-          });
-          pg = await booting;
-        }
-        const id = pick.value;
-        const r = await pg.engine.start(id, (INPUTS[id] || (() => ({})))());
-        if (r.error) { note(`refused: ${r.error}`); start.disabled = false; return; }
-        run = { id: r.id, workflow: id };
-        runId.textContent = r.id.slice(0, 8);
-        title.textContent = id;
-        draw();
-      } catch (e) {
-        note(`The playground could not start here: ${e.message}`);
-        start.disabled = false;
-      }
-    });
-    window.__livePanel = { state: () => run && pg && pg.engine.state(run.id), cold: () => pg && pg.cold };
-  }
-
-  // ---- "Try it live": the playground page, framed only once the visitor opens it --------------------------------
-  const open = $('#playground-open');
-  if (open) {
-    open.addEventListener('click', () => {
-      const box = $('#playground-box');
-      const frame = el('iframe');
-      frame.id = 'playground-frame';
-      frame.title = 'The superflowd playground';
-      frame.src = 'playground/?embed';
-      box.replaceChildren(frame);
-      const fit = () => {
-        try { frame.style.height = Math.max(900, Math.ceil(frame.contentDocument.documentElement.scrollHeight)) + 'px'; } catch (e) { /* fixed height */ }
-      };
-      frame.addEventListener('load', () => {
-        fit();
-        try { new frame.contentWindow.ResizeObserver(fit).observe(frame.contentDocument.body); } catch (e) { /* fixed height */ }
-      });
-    });
   }
 })();

@@ -66,13 +66,3 @@ export const RECIPES = [
     actions: ['crash'],
   },
 ];
-
-/** The Python function of a step type in the recipes' (or hello's) worker.py, as the file has it. */
-export function pythonOf(source, type) {
-  const name = type.split('.').pop().replace(/-/g, '_');
-  const at = source.search(new RegExp(`^@app\\.activity\\(.*\\n(async )?def ${name}\\(`, 'm'));
-  if (at < 0) return null;
-  const rest = source.slice(at);
-  const end = rest.slice(1).search(/\n(\n\n|# -{5,}|class |@app|if __name__)/);
-  return (end < 0 ? rest : rest.slice(0, end + 1)).trimEnd();
-}

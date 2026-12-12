@@ -6,11 +6,13 @@
 import { PGlite } from '../vendor/pglite/index.js';
 import { Platform, WORKERS } from './platform.js';
 import { loadBundle } from './migrate.js';
-import { RECIPES, FILES, pythonOf } from './recipes.js';
+import { RECIPES, FILES } from './recipes.js';
+import { stepCode, FILES as SOURCES, ORIGIN } from './sources.js';
 import { bus } from './bus.js';
 import * as wf from './wf.js';
 import * as snapshot from './snapshot.js';
 import { hello, recipes } from './steps.js';
+import { BUSY_MS, WALL_MS } from './langs.js';
 import { what } from './what.js';
 
 const $ = (id) => document.getElementById(id);
@@ -19,7 +21,7 @@ const t0 = performance.now();
 const EMBED = new URLSearchParams(location.search).has('embed');
 const SHOWN = EMBED ? RECIPES.filter((r) => r.id !== 'failures') : RECIPES;
 if (EMBED) document.documentElement.classList.add('embed');
-const ui = { recipe: SHOWN[0], run: null, files: {}, original: {}, python: {}, csp: [], runs: [] };
+const ui = { recipe: SHOWN[0], run: null, files: {}, original: {}, sources: {}, steps: {}, csp: [], runs: [] };
 document.addEventListener('securitypolicyviolation', (e) => ui.csp.push(`${e.violatedDirective} ${e.blockedURI}`));
 
 function h(tag, attrs = {}, ...kids) {
@@ -48,13 +50,13 @@ const pref = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } cat
 async function boot() {
   const persistence = EMBED ? 'memory' : pref.get('superflowd-playground/persist', 'session');
   if (!EMBED) { document.querySelector(`input[name=persist][value=${persistence}]`).checked = true; noteFor(persistence); }
-  const [bundle, texts, py, helloPy] = await Promise.all([
+  const [bundle, texts, sources] = await Promise.all([
     loadBundle(new URL('../migrations/migrations.json', import.meta.url)),
     Promise.all(FILES.map(async (f) => [f, await (await fetch(new URL(`../recipes/${f}`, import.meta.url))).text()])),
-    fetch(new URL('../recipes/worker.py', import.meta.url)).then((r) => r.text()),
-    fetch(new URL('../recipes/hello-worker.py', import.meta.url)).then((r) => r.text()),
+    Promise.all(Object.entries(SOURCES).flatMap(([which, byLang]) => Object.entries(byLang).map(async ([lang, f]) =>
+      [which, lang, await (await fetch(new URL(`../recipes/${f}`, import.meta.url))).text()]))),
   ]);
-  ui.python = { recipes: py, hello: helloPy };
+  for (const [which, lang, text] of sources) (ui.sources[which] ??= {})[lang] = text;
   for (const [f, t] of texts) { ui.files[f] = t; ui.original[f] = t; }
   const say = (s) => { $('boot').textContent = s; };
   say(`Migrating: ${bundle.list.length} migrations of superflowd v1 (${bundle.v1_commit.slice(0, 7)})…`);
@@ -63,6 +65,7 @@ async function boot() {
     dataDir: persistence === 'idb' ? `idb://${snapshot.IDB_NAME}` : undefined,
   });
   ui.platform = p;
+  loadSteps();
   let restored = null;
   const kept = persistence === 'session' ? snapshot.stored() : null;
   if (kept) {
@@ -80,6 +83,7 @@ async function boot() {
     (persistence === 'idb' && resumed ? ` ${resumed} open run(s) resumed from IndexedDB.` : ''));
   $('start').disabled = false;
   bus.on((key) => { if (key.startsWith('events') || key === 'runs' || key.startsWith('task') || key === 'worker' || key === 'queue') redraw(); });
+  bus.on((key) => { if (key === 'langs') drawStepOutcomes(); });
   setInterval(redraw, 1000);
   ui.runs = await listRuns();
   if (ui.runs.length) ui.run = ui.runs[0].id;
@@ -162,23 +166,186 @@ function renderActions() {
   $('actions').replaceChildren(...kids);
 }
 
-function renderCode() {
+// ------------------------------------------------------------------------------------------------ the steps' code
+// Each worker step of the recipe, in the language the visitor picks: Python or Go (editable, run in the browser by
+// Pyodide or yaegi, each in a Web Worker of its own: js/langs.js), the built-in JavaScript (js/steps.js), or the
+// recipes' Java or Rust (read only: they run on a real superflowd worker). The default code is the recipes' own
+// (js/sources.js cuts it from the vendored worker sources). ui.steps: type -> {lang (it runs in), view (shown),
+// edits: {python, go}}, kept in this tab's sessionStorage (in memory only when embedded).
+
+const LANG_LABEL = { python: 'Python', go: 'Go', javascript: 'JavaScript', java: 'Java', rust: 'Rust' };
+const LANG_HINT = { javascript: ' (built in)', java: ' (read only)', rust: ' (read only)' };
+const RUNS_HERE = ['python', 'go', 'javascript'];
+const EDITABLE = ['python', 'go'];
+const STEPS_KEY = 'superflowd-playground/steps';
+const whichOf = (type) => (type.startsWith('com.example.hello.') ? 'hello' : 'recipes');
+const stepOf = (type) => type.split('.').pop();
+
+function loadSteps() {
+  ui.steps = {};
+  if (EMBED) return;
+  let kept = {};
+  try { kept = JSON.parse(sessionStorage.getItem(STEPS_KEY) || '{}') || {}; } catch { kept = {}; }
+  for (const [type, st] of Object.entries(kept)) {
+    if (!/^com\.example\.(hello|recipes)\.[\w-]+$/.test(type) || !st || typeof st !== 'object') continue;
+    const edits = {};
+    for (const l of EDITABLE) if (typeof st.edits?.[l] === 'string') edits[l] = st.edits[l].slice(0, 100000);
+    ui.steps[type] = { lang: RUNS_HERE.includes(st.lang) ? st.lang : 'javascript', view: LANG_LABEL[st.view] ? st.view : 'javascript', edits };
+    apply(type);
+  }
+}
+
+function saveSteps() {
+  if (EMBED) return;
+  try { sessionStorage.setItem(STEPS_KEY, JSON.stringify(ui.steps)); } catch { /* storage refused: kept in memory */ }
+}
+
+const dedent = (text) => {
+  const ind = Math.min(...text.split('\n').filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length));
+  return text.split('\n').map((l) => l.slice(ind)).join('\n');
+};
+
+/** The recipe's code of a step type in a language (null when its file has none). */
+function stepDefault(type, lang) {
+  if (lang === 'javascript') {
+    const fn = (whichOf(type) === 'hello' ? hello : recipes)[stepOf(type)];
+    return fn ? fn.toString() : null;
+  }
+  const c = stepCode(lang, ui.sources[whichOf(type)]?.[lang], stepOf(type));
+  return c && (lang === 'java' ? dedent(c) : c);
+}
+
+const stepState = (type) => (ui.steps[type] ??= { lang: 'javascript', view: 'javascript', edits: {} });
+const codeOf = (type, lang) => stepState(type).edits[lang] ?? stepDefault(type, lang);
+
+/** The step's language, for the platform's workers: its code runs there from the step's next call on. */
+function apply(type) {
+  const st = stepState(type);
+  if (EDITABLE.includes(st.lang)) ui.platform.code.set(type, { lang: st.lang, code: codeOf(type, st.lang) });
+  else ui.platform.code.delete(type);
+}
+
+/** Shows (and, for Python, Go or JavaScript, runs) a step in a language; code replaces its edit. Answers the load. */
+function setStep(type, lang, code) {
+  const st = stepState(type);
+  if (RUNS_HERE.includes(lang)) st.lang = lang;
+  st.view = lang;
+  if (code !== undefined && EDITABLE.includes(lang)) st.edits[lang] = code;
+  if (code === null) delete st.edits[lang];
+  apply(type);
+  saveSteps();
+  return EDITABLE.includes(lang) ? ui.platform.langs.warm(lang) : null;
+}
+
+/** The current recipe's worker steps (its child workflow's too): [{id, type}]. */
+function stepTypes() {
   const w = current();
-  const box = $('code');
-  if (!w) { box.replaceChildren(); return; }
+  if (!w) return [];
   const steps = w.steps.filter((s) => s.queued);
-  const childFile = w.steps.find((s) => s.type === 'builtin.child') ? ui.platform.engine.workflow('recipe-photo') : null;
-  if (childFile) steps.push(...childFile.steps.filter((s) => s.queued));
+  if (w.steps.find((s) => s.type === 'builtin.child')) steps.push(...ui.platform.engine.workflow('recipe-photo').steps.filter((s) => s.queued));
+  return steps.map((s) => ({ id: s.id, type: s.type }));
+}
+
+/** "Run with my code": the step's code as it is now, then a run of the recipe with the form's inputs. */
+async function runWithCode(type) {
+  apply(type);
+  const r = await startRun(inputsOf());
+  const card = document.querySelector(`.step[data-type="${type}"] .stepout`);
+  if (card && r && !r.error) { card.className = 'out stepout'; card.textContent = `run ${r.id.slice(0, 8)} started: ${stepOf(type)} runs in ${LANG_LABEL[stepState(type).lang]}…`; }
+  return r;
+}
+
+function note(type, lang) {
+  const st = stepState(type);
+  const where = ORIGIN[whichOf(type)][lang];
+  if (lang === 'python') return `Runs in your browser: CPython 3.14 in Pyodide 314.0.8 (loaded when you pick Python: about 13 MB, once), in a Web Worker of its own with no network, storage or page access. platform_sdk and pydantic are small stand-ins with the API the recipe uses. Limits: ${BUSY_MS / 1000} s busy without yielding, ${WALL_MS / 1000} s in all, 512 MiB. From ${where}.`;
+  if (lang === 'go') return `Runs in your browser: yaegi, the Go interpreter, built with Go 1.27.5 for WebAssembly (loaded when you pick Go, once), in a Web Worker of its own with no network, storage or page access. It can import fmt, strings, strconv, math, time, sort, errors, bytes, context, sync and unicode, and example.com/platform/sdk/sdk (a stand-in). Limits: ${BUSY_MS / 1000} s busy, ${WALL_MS / 1000} s in all, 512 MiB. From ${where}.`;
+  if (lang === 'javascript') return 'The built-in step (js/steps.js), on the page\'s own thread: shown, not editable. Pick Python or Go to change the step.';
+  return `Reference — runs on a real superflowd worker, not in the browser. From ${where}. In the browser this step runs in ${LANG_LABEL[st.lang]}.`;
+}
+
+function stepCard(s, n) {
+  const type = s.type;
+  const st = stepState(type);
+  const name = `lang-${n}`;
+  const radios = Object.keys(LANG_LABEL).map((lang) => h('label', { class: 'lang' },
+    h('input', { type: 'radio', name, value: lang, checked: st.view === lang ? true : null, onchange: () => choose(lang) }),
+    `${LANG_LABEL[lang]}${LANG_HINT[lang] || ''}`));
+  const gutter = h('div', { class: 'gutter', 'aria-hidden': 'true' });
+  const ta = h('textarea', { class: 'stepcode', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', wrap: 'off', id: `code-${n}` });
+  const label = h('label', { class: 'sr', for: `code-${n}` });
+  const ed = h('div', { class: 'ed' }, gutter, ta);
+  const ro = h('pre', { class: 'ro', tabindex: '0' }, h('code'));
+  const info = h('p', { class: 'fine note', id: `note-${n}` });
+  const out = h('output', { class: 'out stepout', 'aria-live': 'polite', for: `code-${n}` });
+  const runB = h('button', { type: 'button', class: 'primary', text: 'Run with my code', onclick: () => runWithCode(type) });
+  const resetB = h('button', { type: 'button', text: 'Reset to recipe code', onclick: () => { setStep(type, st.view, null); fill(); } });
+  ta.setAttribute('aria-describedby', `note-${n}`);
+  const card = h('article', { class: 'code step', 'data-type': type, 'data-step': s.id },
+    h('h3', { text: `${s.id}: ${type}` }),
+    h('fieldset', { class: 'langs' }, h('legend', { text: 'Language' }), ...radios),
+    info, label, ed, ro, h('div', { class: 'buttons' }, runB, resetB), out);
+  const lines = () => {
+    const count = ta.value.split('\n').length;
+    const bad = Number(card.dataset.errLine || 0);
+    gutter.replaceChildren(...Array.from({ length: count }, (_, i) => h('span', { class: i + 1 === bad ? 'err' : null, text: String(i + 1) })));
+    ta.rows = Math.min(30, Math.max(8, count + 1));
+    gutter.scrollTop = ta.scrollTop;
+  };
+  card.redrawLines = lines;
+  function fill() {
+    const v = st.view;
+    const editable = EDITABLE.includes(v);
+    ed.hidden = !editable;
+    label.hidden = !editable;
+    ro.hidden = editable;
+    resetB.hidden = !editable;
+    info.textContent = note(type, v);
+    label.textContent = `${LANG_LABEL[v]} code of the step ${s.id}`;
+    ro.setAttribute('aria-label', `${LANG_LABEL[v]} code of the step ${s.id}`);
+    if (editable) { ta.value = codeOf(type, v); lines(); } else ro.firstChild.textContent = stepDefault(type, v) || '(this step is not in that file)';
+  }
+  function choose(lang) {
+    const p = setStep(type, lang);
+    fill();
+    if (p) {
+      out.className = 'out stepout';
+      out.textContent = `loading ${lang === 'python' ? 'Python (Pyodide 314.0.8)' : 'Go (yaegi)'} in its Web Worker…`;
+      p.then((m) => { if (stepState(type).view === lang) out.textContent = `${LANG_LABEL[lang]} is ready (${m.version}, ${(m.ms / 1000).toFixed(1)} s): Run with my code`; },
+        (e) => { out.className = 'out stepout bad'; out.textContent = `${LANG_LABEL[lang]} could not load: ${e.message}`; });
+    }
+  }
+  ta.addEventListener('input', () => { st.edits[st.view] = ta.value; apply(type); lines(); clearTimeout(card.saveTimer); card.saveTimer = setTimeout(saveSteps, 300); });
+  ta.addEventListener('scroll', () => { gutter.scrollTop = ta.scrollTop; });
+  fill();
+  return card;
+}
+
+/** Each card's last call in Python or Go: the result, or the failure with its line, and what the code printed. */
+function drawStepOutcomes() {
+  const langs = ui.platform?._langs;
+  if (!langs) return;
+  for (const card of document.querySelectorAll('#code .step')) {
+    const last = langs.last.get(card.dataset.type);
+    if (!last) continue;
+    const out = card.querySelector('.stepout');
+    const line = last.line && !String(last.error).includes(`line ${last.line}`) ? ` (line ${last.line})` : '';
+    out.className = `out stepout ${last.ok ? 'ok' : 'bad'}`;
+    out.textContent = last.ok
+      ? `last call (${LANG_LABEL[last.lang]}, ${last.activity}): completed${last.output ? `\nprinted:\n${last.output.slice(0, 2000)}` : ''}`
+      : `last call (${LANG_LABEL[last.lang]}, ${last.activity}): ${last.kind}${line}: ${last.error}${last.output ? `\nprinted:\n${last.output.slice(0, 2000)}` : ''}`;
+    card.dataset.errLine = last.ok ? '' : String(last.line || '');
+    card.redrawLines?.();
+  }
+}
+
+function renderCode() {
+  const box = $('code');
+  if (!current()) { box.replaceChildren(); return; }
+  const steps = stepTypes();
   if (!steps.length) { box.replaceChildren(h('p', { class: 'fine', text: 'Every step of this workflow is a built-in the server runs (builtin.echo, builtin.sleep, builtin.child).' })); return; }
-  box.replaceChildren(...steps.map((s) => {
-    const which = s.type.startsWith('com.example.hello.') ? 'hello' : 'recipes';
-    const fn = (which === 'hello' ? hello : recipes)[s.type.split('.').pop()];
-    return h('article', { class: 'code' }, h('h3', { text: `${s.id}: ${s.type}` }),
-      h('div', { class: 'pair' },
-        h('figure', {}, h('figcaption', { text: 'In the page (JavaScript, js/steps.js)' }), h('pre', {}, h('code', { text: fn ? fn.toString() : '(none)' }))),
-        h('figure', {}, h('figcaption', { text: `The recipe's worker (Python, ${which === 'hello' ? 'examples/hello/python/worker.py' : 'examples/recipes/python/worker.py'})` }),
-          h('pre', {}, h('code', { text: pythonOf(ui.python[which], s.type) || '(not found)' })))));
-  }));
+  box.replaceChildren(...steps.map((s, i) => stepCard(s, i)));
+  drawStepOutcomes();
 }
 
 // ------------------------------------------------------------------------------------------------ the editor
@@ -423,6 +590,8 @@ window.__playground = {
   resolve: () => resolveReady(),
   ui,
   pick, startRun, startVariant, approve, cancel, retry, crash, startWorker, what, saveSoon, reset,
+  setStep, stepDefault, stepTypes, runWithCode,
+  langs: () => ui.platform.langs,
   state: (run = ui.run) => ui.platform.engine.state(run),
   records: (run = ui.run) => ui.platform.engine.records(run),
   save: () => snapshot.save(ui.platform.db),

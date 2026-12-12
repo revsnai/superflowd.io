@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>superflowd: the last tool for enterprise background work automation</title>
 <meta name="description" content="superflowd is the last tool for enterprise background work automation. It runs the background work your business depends on (orders, payments, data imports, reports, AI agents) step by step, and records every step before it happens. When a server fails halfway, another carries on from the last recorded step. It runs on your own machines, and needs only PostgreSQL.">
 <link rel="icon" href="favicon.svg?v=d0aeb3301a" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="site.css?v=6901cd8b2b">
+<link rel="stylesheet" href="site.css?v=6a622333bf">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
@@ -60,48 +60,22 @@
         runs on. superflowd runs each one step by step, and records every step before it happens. If a machine fails halfway, another picks up from the last recorded
         step. Nothing is lost, and nothing is quietly done twice.</p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="#console">Try it live</a>
+        <a class="btn btn-primary" id="hero-playground" href="playground/" target="_blank" rel="noopener">Open the playground <span aria-hidden="true">↗</span><span class="sr"> (opens in a new tab)</span></a>
         <a class="btn btn-ghost" href="#how">See how it works <span aria-hidden="true">→</span></a>
       </div>
-      <p class="fine try-it"><b>Try the live panel:</b> press <span class="kbd">Start</span> and a real workflow runs in
-        your browser: superflowd's own database schema and SQL on PostgreSQL compiled to WebAssembly, its own workflow
-        parser, and a small in-page run loop with in-page workers. Every row is an event as it is recorded.</p>
+      <p class="fine try-it"><b>The playground</b> opens in a new tab: superflowd's real database schema and SQL on
+        PostgreSQL compiled to WebAssembly, its real workflow parser, and a small in-page run loop with in-page workers,
+        all in your browser. It is a playground, not the production server.</p>
     </div>
 
-    <div class="demo" id="demo" aria-label="The playground: a real run of a workflow in your browser, its steps and its event log">
-      <div class="demo-bar">
-        <span class="demo-title"><span class="dot" id="pg-dot"></span><span id="pg-name">hello</span> <span class="demo-id" id="pg-id">not started</span></span>
-        <span class="tag">in your browser</span>
-      </div>
-      <div class="pg-pick">
-        <label><span>Workflow</span>
-          <select id="pg-workflow">
-            <option value="hello">hello: greet on a worker, then echo</option>
-            <option value="recipe-parallel">recipe-parallel: two steps side by side</option>
-            <option value="recipe-order">recipe-order: a result passed on</option>
-            <option value="recipe-photos">recipe-photos: one child run per photo</option>
-            <option value="recipe-limits">recipe-limits: a token budget and a time limit</option>
-          </select></label>
-        <label id="pg-name-field"><span>name</span><input id="pg-input" value="Ada" maxlength="100" autocomplete="off" spellcheck="false"></label>
-      </div>
-      <div class="round">
-        <ol class="chain" id="pg-chain" aria-label="The workflow's steps, level by level">
-          <li data-step="greet">greet</li>
-          <li data-step="reply">reply</li>
-        </ol>
-        <div class="kids" id="pg-kids" role="group" aria-label="The run's child runs" hidden></div>
-      </div>
-      <ol class="log" id="pg-log" aria-live="polite">
-        <li class="note"><span class="o">◆</span><span class="d">Press Start: PostgreSQL in WebAssembly (PGlite, about 4 MB
-          compressed) loads only now, superflowd's 33 migrations run on it, then the workflow runs.</span></li>
-      </ol>
-      <div class="demo-foot">
-        <span class="pg"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="3.6" rx="5.5" ry="2.1"/><path d="M2.5 3.6v8.8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1V3.6M2.5 8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1"/></svg><span><span class="pg-name">PostgreSQL · </span><b id="pg-count">0</b> entries on record</span></span>
-        <button class="btn btn-primary btn-sm" id="pg-start" type="button">Start</button>
-      </div>
-      <p class="pg-label">A playground: real schema, SQL and parser in your browser; a small in-page run loop; not the
-        production server. <a href="playground/">The full playground</a></p>
-    </div>
+    <figure class="preview">
+      <img class="preview-shot" src="playground-preview.png" width="1200" height="760" decoding="async"
+        alt="A screenshot of the superflowd playground: the list of recipes, the recipe Steps in parallel with its inputs and Start button, and below it a finished run, COMPLETED, its four steps (receive, pack, invoice, ship) drawn level by level">
+      <figcaption>
+        <span class="preview-note">The playground, as it looks once a run has finished. It opens in its own tab.</span>
+        <a class="btn btn-primary btn-sm" href="playground/" target="_blank" rel="noopener">Open the playground <span aria-hidden="true">↗</span><span class="sr"> (opens in a new tab)</span></a>
+      </figcaption>
+    </figure>
   </div>
 </section>
 
@@ -392,14 +366,17 @@ started hello 42d576c8-d895-4731-9493-1099e68cdf4a
       functions the server's engine calls, with workers in the page that claim their tasks as real workers do. See each
       run's events, steps, queue and child runs; approve a waiting run, cancel one, crash a worker and watch the retry.
       It is not the production server: one tab is one node, and nothing leaves your browser.</p>
-    <div class="consoleframe playframe" id="playground-box">
-      <div class="play-start">
-        <button class="btn btn-primary" id="playground-open" type="button">Open the playground here</button>
-        <p class="fine">It loads about 17 MB (about 5 MB compressed) only when you open it: PostgreSQL in WebAssembly,
-          superflowd's migrations and its workflow parser. Every run stays in this tab.</p>
+    <div class="playopen">
+      <img class="preview-shot" src="playground-preview.png" width="1200" height="760" loading="lazy" decoding="async"
+        alt="A screenshot of the superflowd playground: the list of recipes, the recipe Steps in parallel with its inputs and Start button, and below it a finished run, COMPLETED, its four steps (receive, pack, invoice, ship) drawn level by level">
+      <div class="playopen-copy">
+        <a class="btn btn-primary" id="console-playground" href="playground/" target="_blank" rel="noopener">Open the playground <span aria-hidden="true">↗</span><span class="sr"> (opens in a new tab)</span></a>
+        <p class="fine">A playground: real schema, SQL and parser in your browser; a small in-page run loop; not the
+          production server. It opens in a new tab and loads about 17 MB there (about 5 MB compressed): PostgreSQL in
+          WebAssembly, superflowd's migrations and its workflow parser. You can also write a step in Python or Go and run it
+          in your browser. Every run stays in that tab.</p>
       </div>
     </div>
-    <p class="console-alt"><a class="more" href="playground/">Open the playground on its own page <span aria-hidden="true">→</span></a></p>
     <h3 class="tries-title">Things to try</h3>
     <ul class="tries">
       <li><b>Wait for a person.</b> Pick <code>Waiting for a person</code> and start it: its step waits for the signal
@@ -891,6 +868,6 @@ sudo superflowctl events "$id" --follow --timeout 120s</code></pre>
   </div>
 </footer>
 
-<script src="site.js?v=9f07ce4cd4"></script>
+<script src="site.js?v=2fb17da750"></script>
 </body>
 </html>

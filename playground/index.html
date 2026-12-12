@@ -37,6 +37,9 @@
         <li>Deadlines, step limits, leases and heartbeats use the tab's timers. A background tab's timers are slowed
           (to once a second, later once a minute), so a hidden tab can let a lease expire: its step is retried, or its
           run's lease is taken again.</li>
+        <li>Steps you write in Python or Go run in your browser: Python in Pyodide, Go in yaegi (an interpreter), each
+          in its own Web Worker with no network. The SDK and pydantic there are small stand-ins with the same calls,
+          and a step's module-level state (the payment stand-in's payments) lasts for one call only.</li>
         <li>No API keys, tenants' limits, the control plane's admin API, metrics, the auditor or the outbox and inbox
           recipes (they need a database of your own).</li>
       </ul>
@@ -92,7 +95,7 @@
       <button role="tab" id="tab-queue" aria-controls="panel-queue" aria-selected="false" tabindex="-1">Queue</button>
       <button role="tab" id="tab-children" aria-controls="panel-children" aria-selected="false" tabindex="-1">Child runs</button>
       <button role="tab" id="tab-workers" aria-controls="panel-workers" aria-selected="false" tabindex="-1">Workers</button>
-      <button role="tab" id="tab-code" aria-controls="panel-code" aria-selected="false" tabindex="-1">Step code</button>
+      <button role="tab" id="tab-code" aria-controls="panel-code" aria-selected="false" tabindex="-1">Step code (Python, Go…)</button>
     </div>
     <div role="tabpanel" id="panel-events" aria-labelledby="tab-events" class="panel">
       <p class="fine">As <code>superflowctl events &lt;id&gt;</code> prints them: offset, time, type, what.</p>
@@ -111,7 +114,9 @@
       <div class="scroll"><table id="workers"><thead><tr><th scope="col">worker</th><th scope="col">pool</th><th scope="col">namespaces</th><th scope="col">memory</th><th scope="col">state</th><th scope="col">claims</th><th scope="col"><span class="sr">actions</span></th></tr></thead><tbody></tbody></table></div>
     </div>
     <div role="tabpanel" id="panel-code" aria-labelledby="tab-code" class="panel" hidden>
-      <p class="fine">Each worker step of this recipe: the in-page JavaScript that runs here, beside the recipe's Python.</p>
+      <p class="fine">Each worker step of this recipe, in the language you pick. Python and Go run in your browser, each in
+        a Web Worker of its own (loaded only when you pick it): change the code, then "Run with my code". JavaScript is
+        the built-in step; Java and Rust are the recipes' own code, for reference. Your edits stay in this tab.</p>
       <div id="code"></div>
     </div>
   </section>

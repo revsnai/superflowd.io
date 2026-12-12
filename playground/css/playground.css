@@ -132,6 +132,21 @@ table.events, #queue, #workers { min-width: 680px; }
 .pair figcaption { font-size: 12.5px; color: var(--muted); margin-bottom: 4px; }
 pre { margin: 0; background: var(--code-bg); color: var(--code-fg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; }
 pre code { background: none; border: 0; padding: 0; font-size: inherit; color: inherit; }
+/* a step's code: the language picker, the editor with its line numbers, the reference code, the last call */
+.step { border-top: 1px solid var(--line); padding-top: 4px; margin-top: 10px; }
+.step:first-child { border-top: 0; margin-top: 0; }
+.langs { border: 0; padding: 0; margin: 4px 0 6px; display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.langs legend { padding: 0; margin-bottom: 2px; }
+.lang { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--fg-2); cursor: pointer; }
+.step .note { margin: 2px 0 8px; max-width: 72em; }
+.ed { display: grid; grid-template-columns: max-content minmax(0, 1fr); }
+.gutter { font: 14px/1.5 var(--font-mono); padding: 8px 6px 8px 8px; text-align: right; color: var(--code-dim); background: var(--code-bg);
+  border: 1px solid var(--line); border-right: 0; border-radius: 8px 0 0 8px; overflow: hidden; user-select: none; min-width: 3ch; }
+.gutter span { display: block; }
+.gutter span.err { color: var(--bad); background: var(--bad-soft); font-weight: 600; }
+.ed textarea { min-height: 0; border-radius: 0 8px 8px 0; tab-size: 4; line-height: 1.5; overflow: auto; }
+.step .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.stepout:empty { display: none; }
 
 /* ---- footer ---- */
 .foot { border-top: 1px solid var(--line); padding: 16px 0 28px; background: var(--bg-alt); }

@@ -112,6 +112,7 @@ export class Worker {
     } catch (e) {
       if (e instanceof Cancelled) outcome = { error: { kind: 'cancelled', message: e.message || 'the step was cancelled' } };
       else if (e instanceof PermanentFailure) outcome = { error: { kind: 'permanent', message: e.message } };
+      else if (e.stepMessage) outcome = { error: { kind: 'failed', message: e.stepMessage } };      // a Python or Go step's own text
       else outcome = { error: { kind: 'failed', message: `${e.name || 'Error'}: ${e.message}` } };
     } finally {
       clearInterval(beat);
