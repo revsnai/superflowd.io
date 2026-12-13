@@ -52,7 +52,7 @@
   <div class="loader-card">
     <span class="loader-spin" aria-hidden="true"></span>
     <p class="loader-title">Starting the playground</p>
-    <p class="loader-msg" id="loader-msg">Loading PostgreSQL (PGlite) and superflowd's migrations…</p>
+    <p class="loader-msg" id="loader-msg">Loading PostgreSQL (PGlite) and superflowd's schema…</p>
     <p class="loader-note">The first visit downloads PostgreSQL and the workflow parser; later visits are quicker.</p>
     <button type="button" class="primary loader-reload" id="loader-reload" hidden>Reload</button>
   </div>
@@ -134,7 +134,7 @@
 <footer class="statusbar" aria-label="Status">
   <span class="sb-item sb-run" id="sb-run"><span class="dot" aria-hidden="true"></span><span id="sb-run-text">no run</span></span>
   <button type="button" class="sb-item sb-btn" id="sb-db" title="Where the database is kept (About)">PGlite</button>
-  <span class="sb-item sb-boot" id="boot">Loading PostgreSQL (PGlite) and superflowd's migrations…</span>
+  <span class="sb-item sb-boot" id="boot">Loading PostgreSQL (PGlite) and superflowd's schema…</span>
   <span class="tb-gap"></span>
   <span class="sb-item" id="sb-pos">Ln 1, Col 1</span>
   <span class="sb-item" id="sb-lang">JSON</span>
@@ -149,8 +149,9 @@
     <ul>
       <li>The run loop is a small JavaScript port of the engine's (flowd-v2's <code>run.rs</code>), not the server's Java or
         Rust engine. It writes the same events, through the same SQL functions, in the same order; timings differ.</li>
-      <li>The database is PGlite 0.6.0 (PostgreSQL 19 in WebAssembly) with superflowd's 33 migrations, unchanged. It has
-        one session: every statement goes through one queue, so claims never run side by side (the outcome is the
+      <li>The database is PGlite 0.6.0 (PostgreSQL 19 in WebAssembly) with superflowd's schema, reduced to what the
+        playground uses: derived from superflowd's migrations, comments stripped. It has one session: every
+        statement goes through one queue, so claims never run side by side (the outcome is the
         same), and advisory locks and <code>SKIP LOCKED</code> never wait.</li>
       <li>One tab is one node that owns every shard. There is no takeover by another server; a run whose tab was
         closed is resumed when its snapshot is restored.</li>

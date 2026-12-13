@@ -74,7 +74,7 @@ async function boot() {
   ]);
   for (const [which, lang, text] of sources) (ui.sources[which] ??= {})[lang] = text;
   for (const [f, t] of texts) { ui.files[f] = t; ui.original[f] = t; }
-  say(`Migrating: ${bundle.list.length} migrations of superflowd v1 (${bundle.v1_commit.slice(0, 7)})…`);
+  say(`Applying superflowd v1's schema (${bundle.v1_commit.slice(0, 7)}), reduced to what the playground uses…`);
   const p = await Platform.open({
     PGlite, migrations: bundle.list, files: files(), log: (m) => console.log(m),
     dataDir: mode === 'idb' ? `idb://${snapshot.IDB_NAME}` : undefined,
@@ -95,7 +95,7 @@ async function boot() {
   ui.cold = { ...p.timings, total_ms: performance.now() - t0 };
   ui.version = (await p.db.one('SHOW server_version')).server_version;
   say(`Ready in ${(ui.cold.total_ms / 1000).toFixed(2)} s: PostgreSQL ${ui.version} (PGlite 0.6.0), ` +
-    `${bundle.list.length} migrations, superflowd's workflow parser (WebAssembly).` +
+    `superflowd's schema (reduced to what the playground uses), superflowd's workflow parser (WebAssembly).` +
     (restored ? ` Restored this tab's snapshot of ${restored.at}; ${resumed} open run(s) resumed.` : '') +
     (mode === 'idb' && resumed ? ` ${resumed} open run(s) resumed from IndexedDB.` : ''));
   document.body.classList.add('ready');
@@ -1105,7 +1105,7 @@ function drawStats() {
   const dl = document.querySelector('[data-stats]');
   if (!dl) return;
   const s = [];
-  if (ui.cold) s.push(['cold start', `${(ui.cold.total_ms / 1000).toFixed(2)} s (wasm ${ui.cold.wasm_ms.toFixed(0)} ms, PGlite ${ui.cold.pglite_ms.toFixed(0)} ms, migrations ${ui.cold.migrate_ms.toFixed(0)} ms)`]);
+  if (ui.cold) s.push(['cold start', `${(ui.cold.total_ms / 1000).toFixed(2)} s (wasm ${ui.cold.wasm_ms.toFixed(0)} ms, PGlite ${ui.cold.pglite_ms.toFixed(0)} ms, schema ${ui.cold.migrate_ms.toFixed(0)} ms)`]);
   s.push(['statements', `${ui.platform.db.statements.toLocaleString()} (${(ui.platform.db.busyMs / 1000).toFixed(1)} s in the database)`]);
   if (ui.snapshot) s.push(['tab snapshot', `${ui.snapshot.chars.toLocaleString()} characters`]);
   if (performance.memory) s.push(['JS heap', `${(performance.memory.usedJSHeapSize / 1048576).toFixed(0)} MB`]);

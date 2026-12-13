@@ -1,6 +1,8 @@
 // superflowd migrate, as v1's Migrator does it: public.schema_migrations, the advisory lock "migrat", as a superuser
-// the queue's roles made when missing (checkQueueRoles), then each pending file in version order in its own
-// transaction, recorded by file name. The files are v1's, byte for byte (playground/migrations/MANIFEST).
+// the roles the bundle needs made when missing (checkQueueRoles), then each pending file in version order in its own
+// transaction, recorded by file name. The playground's bundle is one file: superflowd v1's schema reduced to what the
+// playground uses (tools/27-reduce-schema.py; its sources' sha256 in playground/migrations/MANIFEST). A database that
+// already has every v1 migration it was derived from (one kept in IndexedDB by an earlier playground) has it all.
 
 const LOCK = 0x6d6967726174;
 
@@ -9,10 +11,13 @@ export async function migrate(db, list, log = () => {}) {
   await db.exec(`SELECT pg_advisory_lock(${LOCK})`);
   try {
     const done = new Set((await db.rows('SELECT version FROM public.schema_migrations')).map((r) => r.version));
-    const pending = list.filter((m) => !done.has(m.file)).sort((a, b) => a.version - b.version);
+    const covered = (m) => Array.isArray(m.replaces) && m.replaces.length > 0 && m.replaces.every((f) => done.has(f));
+    const pending = list.filter((m) => !done.has(m.file) && !covered(m)).sort((a, b) => a.version - b.version);
     const su = (await db.one('SELECT rolsuper FROM pg_roles WHERE rolname = current_user')).rolsuper;
-    if (su && pending.some((m) => m.version === 1001)) {
-      for (const role of ['wf_queue', 'wf_matcher']) {
+    const roles = [...new Set(pending.flatMap((m) => m.roles || (m.version === 1001 ? ['wf_queue', 'wf_matcher'] : [])))];
+    if (su) {
+      for (const role of roles) {
+        if (!/^[a-z_]+$/.test(role)) throw new Error(`not a role name: ${role}`);
         await db.exec(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${role}') THEN CREATE ROLE ${role} NOLOGIN; END IF; END $$`);
       }
     }

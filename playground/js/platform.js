@@ -1,4 +1,4 @@
-// The whole playground "server" in one object: PGlite with superflowd's migrations, the wasm workflow parser, the
+// The whole playground "server" in one object: PGlite with superflowd's schema, the wasm workflow parser, the
 // run loop, and the in-page workers. Used by the page (app.js) and by the run loop's tests (tools/30-test-engine.mjs).
 
 import { Db } from './db.js';

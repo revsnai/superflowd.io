@@ -1,7 +1,8 @@
 # playground/wasm, built by tools/10-build-wasm.sh. Do not edit: run the script again.
 # rustc 1.93.0 (254b59607 2026-01-19)
 # wasm-bindgen 0.2.129
-# flowd-v2 revision: fbf3a1c75c663d32e46e9ae25bce4311e31d22b7
-# raw module: bebb5e812da72bb7a4cc7a4bbb7c517625b33cc64619c46f0f49bd4a7938ed99  1669819 bytes
-ec7ad935d34acbf2a3bf6be1efe21e99b232f2f732910c6848f5d15ba6ad872b  superflowd_playground_wasm.js  10383 bytes
-c7ea79b447951d81c40a08acd0655bbe66fa4117b3d0e065e96abcb7b59d06e0  superflowd_playground_wasm_bg.wasm  1542161 bytes
+# flowd-v2 revision: 3d62e4a7edb3e565a03504bdba5c900f1f2c5f18
+# raw module: d83d75a8782c05e6caf0dd5beb2862816c06702142c978fd2c65a5a4512427c9  1422094 bytes
+# stripped: cargo profile debug = false, strip = true; wasm-bindgen --remove-name-section --remove-producers-section
+c69ff1323db2f634fbe6f3e7891b94883b5133047d2dcc031b6af2aadb0494a8  superflowd_playground_wasm.js  11596 bytes
+233df0880df2b0833c47555acf82ff355168b934ee9354b9985028064be7ad21  superflowd_playground_wasm_bg.wasm  1334146 bytes

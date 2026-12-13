@@ -1,5 +1,5 @@
 // The playground for another page to embed (the website's landing page): the same platform as the playground page
-// (PGlite with superflowd's migrations, the wasm parser, the run loop, the in-page workers), in memory only, nothing
+// (PGlite with superflowd's schema, the wasm parser, the run loop, the in-page workers), in memory only, nothing
 // kept. Loaded with import() when the visitor asks for it, so the page that embeds it stays light until then.
 //
 //   const pg = await (await import('./playground/js/embed.js')).boot({ status: (text) => ... });
@@ -20,7 +20,7 @@ export const STATELESS = ['hello', 'recipe-echo', 'recipe-greet', 'recipe-parall
 
 export async function boot({ status = () => {} } = {}) {
   const t0 = performance.now();
-  status('Loading PostgreSQL (PGlite 0.6.0) and superflowd’s migrations…');
+  status('Loading PostgreSQL (PGlite 0.6.0) and superflowd’s schema…');
   const base = new URL('../', import.meta.url);
   const [bundle, files] = await Promise.all([
     loadBundle(new URL('migrations/migrations.json', base)),
@@ -31,6 +31,6 @@ export async function boot({ status = () => {} } = {}) {
   const version = (await p.db.one('SHOW server_version')).server_version;
   p.cold = { ...p.timings, total_ms: performance.now() - t0, version, migrations: bundle.list.length };
   p.on = (fn) => bus.on(fn);
-  status(`Ready in ${(p.cold.total_ms / 1000).toFixed(1)} s: PostgreSQL ${version} in your browser, ${bundle.list.length} migrations.`);
+  status(`Ready in ${(p.cold.total_ms / 1000).toFixed(1)} s: PostgreSQL ${version} in your browser, with superflowd’s schema.`);
   return p;
 }

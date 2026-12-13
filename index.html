@@ -402,11 +402,11 @@ started hello 42d576c8-d895-4731-9493-1099e68cdf4a
   <div class="wrap">
     <p class="eyebrow">Try it live</p>
     <h2 class="wide">Run the recipes in your browser, on superflowd's own database.</h2>
-    <p class="sub">The playground runs the user guide's recipes for real: superflowd's 33 database migrations, unchanged, on
-      PostgreSQL compiled to WebAssembly, its workflow parser, and a small run loop in the page that drives the same SQL
-      functions the server's engine calls, with workers in the page that claim their tasks as real workers do. See each
-      run's events, steps, queue and child runs; approve a waiting run, cancel one, crash a worker and watch the retry.
-      It is not the production server: one tab is one node, and nothing leaves your browser.</p>
+    <p class="sub">The playground runs the user guide's recipes for real: superflowd's database schema (reduced to
+      what the playground uses) on PostgreSQL compiled to WebAssembly, its workflow parser, and a small run loop in the
+      page that drives the same SQL functions the server's engine calls, with workers in the page that claim their
+      tasks as real workers do. See each run's events, steps, queue and child runs; approve a waiting run, cancel one,
+      crash a worker and watch the retry. It is not the production server: one tab is one node, and nothing leaves your browser.</p>
     <div class="playopen">
       <img class="preview-shot" src="playground-preview.png" width="1200" height="760" loading="lazy" decoding="async"
         alt="A screenshot of the superflowd playground, laid out as a code editor: on the left the files of the recipe Passing data (its workflow, the settings, and its step price in Python, Go, JavaScript, Java and Rust); in the middle the step price in Python, open in the editor, and below it the finished run's events; on the right the run, COMPLETED, its two steps price and confirm, and its inputs">
