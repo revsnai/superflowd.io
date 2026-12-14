@@ -1,0 +1,21 @@
+# superflowd
+
+> superflowd 1.1.0-dev is a durable workflow engine: workflows are JSON files of steps, one or more servers share
+> one PostgreSQL, and workers poll for the steps that need your code. A run's event log makes every run survive a
+> server or a worker that dies.
+
+To write workflow files, give a language model the whole of llms-workflows.txt: every rule as MUST or MUST NOT, the
+file grammar, a pre-flight checklist, and examples checked with `superflowd check`.
+
+## Context for language models
+
+- [Workflow file rules](https://superflowd.io/llms-workflows.txt): the grammar, numbered rules, design rules, a checklist, valid and invalid examples with the checker's errors
+
+## Documentation
+
+- [Workflow files](https://superflowd.io/docs/workflows.html): every field of a workflow file, with examples
+- [Concepts](https://superflowd.io/docs/concepts.html): runs, the event log, leases, retries, idempotency and deadlines
+- [Child runs and messages](https://superflowd.io/docs/control-plane.html): child runs, fan-out, supervision, messages and budgets
+- [Modelling steps and child runs](https://superflowd.io/docs/best-practices.html): how to cut a process into steps
+- [Worker protocol](https://superflowd.io/docs/worker-protocol.html): what a worker sends and receives
+- [CLI](https://superflowd.io/docs/cli.html): `superflowd check` and the other commands

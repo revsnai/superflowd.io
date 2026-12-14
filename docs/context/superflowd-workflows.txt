@@ -1,0 +1,1253 @@
+SUPERFLOWD WORKFLOW FILES: RULES FOR LANGUAGE MODELS
+Product: superflowd, a durable workflow engine (one or more servers, one PostgreSQL, workers that poll).
+Version: 1.1.0-dev
+Purpose: everything needed to write correct superflowd workflow files, from one step to a supervised tree of child
+runs. Give this whole file to a model as context. Docs: https://superflowd.io/docs/workflows.html
+
+Every rule in this file is binary: it says MUST or MUST NOT, and a workflow file either keeps it or breaks it.
+Every fact (F-) is a true statement about the engine. Nothing in this file is a suggestion.
+
+==================================================================================================================
+0. HOW TO READ THIS FILE
+==================================================================================================================
+
+Tags on rules:
+  [check]   `superflowd check` refuses a file that breaks the rule. The server refuses to start with it.
+  [run]     The file loads; a run that reaches the broken part fails, or the server refuses the start.
+  [design]  Nothing refuses it. A file that breaks it is a defect that shows only under failure or load.
+
+Words:
+  run        one execution of a workflow (the HTTP API and the events call it an "execution").
+  step       one entry of "activities" (the events call it an "activity").
+  attempt    one try of a step. A step has 1 or more attempts.
+  polled     a step whose type a namespace without a url serves: a task in the queue, claimed by a polling worker.
+  serve-mode a step whose type a namespace with a url serves: the server pushes it to that step server.
+  builtin    a step whose type starts with "builtin.": the server runs it itself.
+  the check  `superflowd check --config FILE` (reads the settings and every workflow file the way the server does).
+
+Order of truth: the server's loader source, then the docs. Where this file says [check], the released checker of
+this version was run against the examples in sections 8, 9 and 10.
+
+==================================================================================================================
+1. MENTAL MODEL (FACTS)
+==================================================================================================================
+
+F-01  A workflow is one JSON file in a folder listed in the settings' workflows.dirs. The server reads every
+      *.json file in those folders once, when it starts. A changed file takes effect only after a restart.
+F-02  Every run has an append-only event log in PostgreSQL. The server writes activity_requested durably before a
+      step's attempt starts, and writes the step's outcome (activity_completed or activity_failed) after it ends.
+F-03  A step's result is a JSON object. It is stored in the run's log. Later steps read it through templates.
+F-04  A step that completed is never run again in that run: not after a takeover, not after a retry in place.
+F-05  Each run has one owner at a time: the server that holds its run lease (runs.lease, default 10 s). Every append
+      carries the lease's epoch. PostgreSQL refuses an append from an older epoch or under an expired lease.
+F-06  When a run's lease expires, another server takes the run over (about 10 to 25 s after its server died),
+      folds the log, and continues: completed steps stay done, steps never started start.
+F-07  Execution is at least once. A step's code can run more than once for one step of one run: after a failed
+      attempt, a timed-out attempt, a lost worker, a takeover, or a server that paused through a takeover (for at
+      most a third of a lease). Only an idempotency key makes an effect happen once.
+F-08  Every attempt of a step has the same identity: the run id ("execution"), the step id ("activity"), and under
+      forEach the element number ("item", from 0). That identity is the step's idempotency key.
+F-09  "idempotency": "idempotent" means: after a lost worker, a timeout or a takeover, the server runs the step
+      again. "idempotency": "none" (the default) means: the server records the outcome as unknown, the run fails,
+      and nothing retries it until a person runs `superflowctl retry`.
+F-10  A server that dies while a polling worker runs a step loses nothing: the server that takes the run over adopts
+      the task, or takes the result it finished with. The step is not run again for that reason.
+F-11  Durable (in PostgreSQL): the event log, the task queue, child-run lineage, child specs, messages, each
+      builtin.await wait, and start idempotency keys. Not durable: a worker's memory and local disk, and the last
+      moment of progress lines when PostgreSQL itself crashes.
+F-12  Polling workers connect to the server (HTTPS, client certificate). The server never connects to a polling
+      worker. A serve-mode worker (a namespace with a url) is called by the server.
+F-13  A step starts as soon as every step in its dependsOn has completed. Steps with no path between them run in
+      parallel. Levels ("batches") only number steps for the log; they are not barriers.
+F-14  A step that fails for good starts nothing new; attempts already running end; then the run fails.
+F-15  A retry in place (`superflowctl retry <run>`, only for a FAILED run) keeps every completed step's result, gives
+      each failed step a fresh set of attempts, and gives the run a fresh deadline.
+F-16  A cancel (`superflowctl cancel <run>`) is recorded first; nothing new starts; builtins stop at once; a queued
+      task is withdrawn; a worker hears it on its next heartbeat.
+F-17  A run records a digest of its workflow's structure (steps and edges) when it starts. A server that resumes it
+      under a different structure logs the drift and continues with the file as it is now.
+F-18  A start's inputs ("configuration") are a map of strings. A start may carry an Idempotency-Key header: a second
+      start with the same key, tenant and workflow answers the first run and starts nothing.
+
+==================================================================================================================
+2. FILE GRAMMAR
+==================================================================================================================
+
+Notation: name: type, REQUIRED or optional (default), allowed values. "ws" = whole number (a JSON integer).
+
+2.1 Top level (one JSON object per file)
+  id              string  REQUIRED  ^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}(:[A-Za-z0-9._-]{1,32})?$
+                                    "name" or "name:version" (daily-digest, daily-digest:3). Unique across all
+                                    workflow folders of the server.
+  name            string  optional (the id)          display name
+  description     string  optional                   for people
+  defaults        object of string -> string  optional ({})   value of {{input.<key>}} when a start omits <key>
+  inputs          object of string -> Input   optional ({})   what a start may set (2.2)
+  activities      array of Step  REQUIRED, 1 or more         the steps (2.3)
+  timeoutMinutes  ws > 0, at most 527040 (366 days)  optional (runs.timeout, 24 h)   the run's deadline
+  retry           Retry   optional (settings steps.retry)    default retry policy of every step (2.4)
+  starts          array of non-empty string  optional ([])   workflow ids its builtin.child steps may start
+  budget          Budget  optional (none)                    cap on tokens and cost of the run tree (2.6)
+  protocol        Protocol optional (none)                   messages a run of it accepts and emits as a child (2.7)
+  limitGroup      string  optional (none)  ^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$   running-limit unit (R-GROUP)
+  $schema         any     optional                           ignored (for editors)
+  No other key exists. Any other key fails the check.
+
+2.2 Input (one entry of "inputs")
+  type       string  optional ("string")  "string" | "number" | "boolean" | "date" | "url"
+             boolean: true or false. date: YYYY-MM-DD. url: https, no credentials.
+  maxLength  ws      optional (2000)      longest value in characters
+  pattern    string  optional             Java regular expression the WHOLE value must match
+  values     array of string  optional    the only values allowed
+  A start key that is neither in inputs nor in defaults is dropped. A value that breaks its Input refuses the
+  start with 400. A key in defaults and not in inputs is a string of at most 2000 characters.
+
+2.3 Step (one entry of "activities")
+  id              string  REQUIRED   unique in the file; use only A-Z a-z 0-9 _ - (R-STEP-02)
+  type            string  REQUIRED   "builtin.echo" | "builtin.sleep" | "builtin.child" | "builtin.await" |
+                                     "<namespace>.<name>" of a namespace in the settings' steps.namespaces
+  description     string  optional
+  dependsOn       array of step id  optional ([])
+  forEach         string (a template that yields a list)  optional   run once per element (2.5)
+  config          object  optional ({})   the step's input; every string in it is a template
+  idempotency     "idempotent" | "none"  optional ("none"; builtin.child and builtin.await: always idempotent)
+  timeoutSeconds  ws > 0, at most 31622400 (366 days)  optional (steps.timeout, 60 s; builtin.await: its wait + 60)
+  retry           Retry   optional (the file's retry, else steps.retry)
+  requires        Requires optional   polled steps only (2.8)
+  render          "server" | "worker"  optional ("server")   "worker": polled steps only
+  placement, needs, untrusted, whenDeclined, isolationWaiver: read for compatibility, no effect. Do not write them.
+  No other key exists. Any other key fails the check.
+
+2.4 Retry (top level or on a step)
+  attempts    ws 1..100                        attempts in all; 1 = never retried
+  firstDelay  duration text, 0s..24h           wait before the 2nd attempt
+  factor      number 1..100                    each wait = previous wait * factor
+  maxDelay    duration text, 0s..24h           longest wait
+  Every field optional. Defaults (steps.retry): attempts 3, firstDelay "500ms", factor 2, maxDelay "10s".
+  Resolution per field: the step's block, else the file's block, else steps.retry.
+  Duration text: "<integer>ms" | "<integer>s" | "<integer>m" | "<integer>h" (or ISO-8601 "PT30S").
+  Wait after attempt n = min(firstDelay * factor^(n-1), maxDelay).
+
+2.5 forEach
+  "forEach": "{{<path that yields a list>}}". The step's handler runs once per element, in order, inside ONE attempt.
+  {{item}} is the element; {{index}} is its position from 1. The step's result is {"items": [r1, r2, ...],
+  "count": n}. For a polled step each element is its own task (task "item" from 0); a later attempt reuses the
+  result of an element that already completed with the same input.
+
+2.6 Budget (top level)
+  tokens  ws > 0               input plus output tokens, summed over the run and every run below it
+  cost    number > 0, <= 1e9   in the deployment's unit, kept in millionths
+  At least one of the two. No other key.
+
+2.7 Protocol (top level, for a workflow that runs as a child)
+  name, version, description   string, optional
+  accepts   object, optional: {"updates": M, "queries": M, "signals": M}   (any subset)
+  emits     object, optional: {"signals": M, "requests": M}               (any subset)
+  M = object of message name -> JSON Schema object ({} accepts any body). Schema keywords honoured: type, enum,
+  minimum, maximum, exclusiveMinimum, exclusiveMaximum, minLength, maxLength, required, properties,
+  additionalProperties: false, items.
+  A run with no accepts.updates accepts no update. A class present in accepts or emits allows only its names.
+
+2.8 Requires (on a polled step)
+  os, arch, accelerator  string ^[a-z0-9_-]{1,32}$ (lower-cased)   worker's value must be equal; absent: any
+  isolation              "process" < "container" < "sandbox" < "vm"  the least isolation; absent: process
+  memory_mb, gpu         ws >= 0                                     demand; the worker must have it free
+  capabilities           array of string ^[A-Za-z0-9:._=/@+*-]{1,200}$  each must be in the worker's registry entry
+  No other key.
+
+2.9 Templates
+  Syntax:   {{path}}  or  {{path | filter}}   filter: json | flatten | entries
+  Path:     names joined by "." with [n] (index from 0) or [*] (map the rest of the path over a list).
+  Roots:    input.<key>           start's configuration over defaults (always a string)
+            steps.<id>[.<field>]  result of a step in dependsOn
+            execution.id          the run's id
+            execution.workflow    the workflow's id
+            item, index           only in a step with forEach
+  Filters:  | json      the value as JSON text
+            | flatten   a list of lists as one list
+            | entries   an object as a list of {"key": k, "value": v}
+  Where:    every string inside config, and forEach. Nowhere else (not in type, id, dependsOn, retry,
+            timeoutSeconds, requires, idempotency, or any top-level field).
+  Value:    a string that is exactly one template becomes the value itself (a list stays a list, a number a
+            number, an object an object). Any other string gets each template's text (objects and lists as JSON).
+  Missing:  a path with no value fails the attempt (it is never an empty string).
+
+2.10 Built-in step types
+  builtin.echo   config: anything.  Result: the rendered config.
+  builtin.sleep  config: {"seconds": number, default 1, clamped to 0..86400}.  Result: {"slept": seconds}.
+  builtin.child  config: see 2.11.  Result: one child {execution, status, output}; many children
+                 {children: [{item, execution, status, output, error}], count, completed, failed}.
+  builtin.await  config: see 2.12.  Result: the deciding signal's "result" object ({} when it has none).
+  Every result also carries "node": the id of the server or worker that ran the step.
+
+2.11 builtin.child config
+  workflow        string REQUIRED   the child's workflow id (written out; a template is resolved at run time)
+  input           object optional   the child's start configuration (non-string values are sent as JSON text)
+  spec            object optional   the child's desired state at generation 1
+  item            string optional ("0")   tells apart several children of one step (one-child form)
+  children        list or template optional   one child per element: the fan-out form
+  as              string optional   the input name that a non-object element goes to
+  maxParallel     number optional (all)       most children open at once
+  onChildFailure  "one_for_one" | "one_for_all" | "continue"  optional ("one_for_one")
+  intensity       number optional (3)         one_for_one: most restarts in periodSeconds, over the whole step
+  periodSeconds   number optional (300)
+  A child's status is "completed", "failed" or "cancelled". "output" is the child's last step's result.
+  Fan-out child "item" is its position as text: "0", "1", ...
+
+2.12 builtin.await config
+  signal          string REQUIRED, written out   ^[a-z0-9._-]{1,64}$
+  timeoutSeconds  ws REQUIRED, written out        1..604800 (7 days): how long each attempt waits
+  announce        any optional   rendered as config; at most 64 KiB rendered; shown to deciders in the event feed
+  acceptFrom      array of non-empty string (each <= 200 chars), non-empty, optional   API key names that may decide
+  No other key.
+  Signal body that completes it:  {"outcome": "complete", "result": {...}, "attempt": n}   (attempt optional)
+  Signal body that fails it:      {"outcome": "fail", "kind": "permanent" | "failed", "message": "..."}
+  Send it: POST /executions/{run}/messages {"class": "signal", "name": <signal>, "body": {...}}
+
+==================================================================================================================
+3. RULES
+==================================================================================================================
+
+--- 3.1 Files and loading --------------------------------------------------------------------------------------
+R-FILE-01 [check]  A workflow file MUST be one JSON object (strict JSON: no comments, no trailing commas).
+R-FILE-02 [check]  A file MUST NOT contain a key that section 2 does not list, at any level of 2.1, 2.2, 2.3, 2.4,
+                   2.6, 2.7, 2.8, 2.12.
+R-FILE-03 [check]  The id MUST match ^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}(:[A-Za-z0-9._-]{1,32})?$.
+R-FILE-04 [check]  Two files of one server MUST NOT have the same id.
+R-FILE-05 [design] A file MUST have at least one step (the check accepts an empty "activities").
+R-FILE-06 [design] The file name MUST be <id>.json, with ":" in a versioned id written as "-" (daily-digest-3.json).
+R-FILE-07 [design] Every value in defaults MUST be a JSON string (the check coerces a number; write "3", not 3).
+R-FILE-08 [design] A file MUST NOT hold secrets (keys, passwords, tokens), and neither MUST its inputs: a step reads
+                   its secrets on its worker.
+R-FILE-09 [design] A file MUST pass `superflowd check` and `superflowd check --lint=strict` before it is deployed.
+
+--- 3.2 Steps and dependencies ---------------------------------------------------------------------------------
+R-STEP-01 [check]  Every step MUST have an id and a type.
+R-STEP-02 [design] A step id MUST match ^[A-Za-z0-9_-]{1,64}$. A "." in a step id breaks {{steps.<id>}} references.
+R-STEP-03 [check]  Step ids MUST be unique within the file.
+R-STEP-04 [check]  Every id in dependsOn MUST be a step of the same file.
+R-STEP-05 [check]  The dependsOn graph MUST have no cycle; a step MUST NOT depend on itself.
+R-STEP-06 [design] A step MUST list in dependsOn every step whose effect it requires, and no step it does not need.
+R-STEP-07 [design] A step MUST have at most one effect on the outside world (one charge, one email, one write).
+R-STEP-08 [design] A step's result MUST be small (a summary, count, id or storage path; not the data itself).
+R-STEP-09 [design] A step MUST NOT return a result field named "node" (the server sets it).
+R-STEP-10 [design] Every step MUST set "idempotency" explicitly, except builtin.child and builtin.await.
+R-STEP-11 [design] A step MUST be "idempotent" only if running it twice has the effect of running it once.
+R-STEP-12 [design] A step that is not safe to run twice MUST be "none", and MUST have "retry": {"attempts": 1}.
+R-STEP-13 [design] builtin.echo and builtin.sleep steps MUST be "idempotent".
+
+--- 3.3 Templates ----------------------------------------------------------------------------------------------
+R-TPL-01 [check]   A config or forEach string that contains "steps.<id>" MUST name a step in dependsOn. This holds
+                   for plain text too: "see steps.load" in a literal string without "load" in dependsOn fails.
+R-TPL-02 [run]     A template root MUST be one of input, steps, execution, item, index (the check parses roots only
+                   for "render": "worker"; any other step fails its attempt at run time).
+R-TPL-03 [run]     {{item}} and {{index}} MUST appear only in a step that has forEach.
+R-TPL-04 [run]     {{execution.<x>}} MUST use x = id or workflow.
+R-TPL-05 [run]     Every template path MUST resolve: a missing field or index fails the attempt.
+R-TPL-06 [design]  {{input.<key>}} MUST name a key in inputs or in defaults (a start drops any other key).
+R-TPL-07 [design]  A step MUST parse numbers and booleans it reads from {{input.*}}: inputs are always strings.
+R-TPL-08 [check]   A filter MUST be json, flatten or entries (checked for "render": "worker"; [run] otherwise).
+R-TPL-09 [design]  Templates MUST NOT be written outside config and forEach (they are not rendered there).
+R-TPL-10 [run]     forEach MUST yield a list.
+
+--- 3.4 Step types and where they run --------------------------------------------------------------------------
+R-TYPE-01 [check]  A step's type MUST be a builtin listed in 2.10, or start with "<namespace>." for a namespace in
+                   the settings' steps.namespaces.
+R-TYPE-02 [design] A namespace MUST be two or more lower-case words joined by ".", each word letters, digits and
+                   "-", beginning with a letter (com.acme.billing). The type's last part MUST be lower case too.
+R-TYPE-03 [design] A type MUST be written out, never a template.
+R-TYPE-04 [design] The namespace com.example MUST be used only in examples.
+R-TYPE-05 [check]  "render": "worker" MUST be set only on a polled step (not a builtin, not serve-mode).
+R-TYPE-06 [check]  A step with "render": "worker" MUST have templates that parse (roots, paths, filters, steps in
+                   dependsOn).
+R-TYPE-07 [design] "render": "worker" MUST be used only when the worker renders the templates itself; its input is
+                   {"render": "worker", "config", "forEach", "scope": {input, steps, execution}}, one task per attempt.
+R-TYPE-08 [design] A step MUST NOT carry placement, needs, untrusted, whenDeclined or isolationWaiver (no effect
+                   here; a partial "placement" object fails the check).
+
+--- 3.5 requires -----------------------------------------------------------------------------------------------
+R-REQ-01 [check]   requires MUST be set only on a polled step (not on any builtin, not on a serve-mode step).
+R-REQ-02 [check]   requires MUST use only os, arch, accelerator, isolation, memory_mb, gpu, capabilities.
+R-REQ-03 [check]   memory_mb and gpu MUST be whole numbers >= 0; isolation MUST be process, container, sandbox or vm;
+                   capabilities MUST be a list of strings matching ^[A-Za-z0-9:._=/@+*-]{1,200}$.
+R-REQ-04 [run]     A step's requires MUST be met by at least one registered, enabled worker of its namespace and
+                   tenant. A step that no worker meets stays queued (unmatched) until its limit passes.
+R-REQ-05 [design]  A step that needs a GPU, more than the default memory, or isolation MUST say so in requires.
+R-REQ-06 [run]     The registry entry of every worker that runs a step MUST list the step's namespace exactly
+                   (com.acme.billing). Registry namespaces are matched whole, not by prefix; the check prints a
+                   "note:" line for a namespace no registry entry in the settings file serves.
+R-REQ-07 [run]     A child run's tasks MUST be isolated at least as strongly as the parent's strongest
+                   requires.isolation; a child whose workflow has serve-mode steps is refused under a floor above
+                   process.
+
+--- 3.6 Retries ------------------------------------------------------------------------------------------------
+R-RETRY-01 [check] retry MUST be an object with only attempts, firstDelay, factor, maxDelay.
+R-RETRY-02 [check] attempts MUST be a JSON whole number 1..100; factor a JSON number 1..100.
+R-RETRY-03 [check] firstDelay and maxDelay MUST be JSON strings with a duration 0s..24h ("500ms", "2s", "1m", "1h").
+R-RETRY-04 [check] retry fields MUST NOT be templates.
+F-RETRY-05         These failures are never retried, whatever retry says: kind input, kind permanent, outcome
+                   unknown, an attempt that would start after the run's deadline, a builtin.child whose child failed
+                   or was cancelled, a builtin.await that timed out.
+R-RETRY-06 [design] A step whose upstream can be down for minutes MUST have a retry block whose total wait covers
+                   that outage (attempts, firstDelay, maxDelay).
+
+--- 3.7 Limits: timeoutSeconds and timeoutMinutes --------------------------------------------------------------
+R-LIM-01 [check]   timeoutSeconds and timeoutMinutes MUST be JSON whole numbers > 0 and at most 366 days.
+R-LIM-02 [design]  timeoutSeconds and timeoutMinutes MUST NOT exceed runs.maxTimeout (default 168 h). The check
+                   accepts more; the server caps the run's deadline at runs.maxTimeout.
+R-LIM-03 [design]  Every step whose type is not builtin.echo or builtin.await MUST set timeoutSeconds (the default
+                   is 60 s).
+R-LIM-04 [design]  Every workflow MUST set timeoutMinutes.
+R-LIM-05 [design]  A step's timeoutSeconds MUST NOT exceed 60 * its workflow's timeoutMinutes.
+R-LIM-06 [design]  60 * timeoutMinutes MUST be at least the largest sum, over any dependsOn path, of the steps'
+                   timeoutSeconds (a builtin.await counted at its config.timeoutSeconds + 60).
+R-LIM-07 [design]  timeoutSeconds of a polled step MUST include the time its task can wait in the queue (the limit
+                   counts from when the attempt starts, unless the settings say steps.timeoutFrom: claimed).
+R-LIM-08 [design]  A builtin.sleep step's timeoutSeconds MUST be greater than its config.seconds.
+
+--- 3.8 limitGroup ---------------------------------------------------------------------------------------------
+R-GROUP-01 [check] limitGroup MUST be a JSON string matching ^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$.
+F-GROUP-02         With limitGroup, every polled step's task of the workflow counts in that group's running limit
+                   (PUT /admin/v1/limits/<group>) instead of its type's namespace. Builtin and serve-mode steps count
+                   in no limit.
+R-GROUP-03 [design] Workflows of one product that use several namespaces MUST share one limitGroup.
+R-GROUP-04 [design] limitGroup MUST NOT be used to choose workers: routing still goes by namespace and requires.
+R-GROUP-05 [run]    limitGroup needs database migration V1021 (`superflowd migrate`).
+
+--- 3.9 Child runs: builtin.child ------------------------------------------------------------------------------
+R-CHILD-01 [check] config.workflow, when written out, MUST be the id of a workflow file of the same server.
+R-CHILD-02 [check] The parent file MUST list every written-out child workflow in its top-level "starts" (or the
+                   settings MUST list it under children.allowed.<parent id>).
+R-CHILD-03 [check] A builtin.child step MUST NOT have "idempotency": "none" (it is always idempotent).
+R-CHILD-04 [check] A builtin.child step MUST NOT have requires or "render": "worker".
+R-CHILD-05 [design] config.workflow MUST be written out, never a template (a template skips R-CHILD-01/02 until run).
+R-CHILD-06 [design] Every builtin.child step MUST set timeoutSeconds; it is the child's deadline cap (default 60 s).
+R-CHILD-07 [design] A builtin.child step's timeoutSeconds MUST be >= 60 * the child workflow's timeoutMinutes, times
+                   the number of children that run one after another (ceil(children / maxParallel)).
+R-CHILD-08 [run]   Every key of the child's input MUST be declared in the child's inputs or defaults; each value MUST
+                   satisfy the child's Input (else the step fails before any child starts).
+R-CHILD-09 [design] A child workflow MUST declare inputs for everything it reads from {{input.*}} and MUST make sense
+                   when started on its own.
+R-CHILD-10 [run]   A run tree MUST NOT be deeper than the root plus 4 levels of children.
+R-CHILD-11 [run]   A run MUST NOT start more than children.limits.perRun children (default 100), counted per item.
+R-CHILD-12 [design] A workflow MUST NOT start itself, directly or through another workflow.
+R-CHILD-13 [design] A parent MUST read a child's output only through the child step's result
+                   ({{steps.<child step>.output...}} or {{steps.<child step>.children[n].output...}}).
+R-CHILD-14 [design] A workflow that runs as a child MUST have exactly one step that no other step depends on: the
+                   child's output is the result of the step that completed last.
+F-CHILD-15         A child that fails or is cancelled fails the one-child step, and that step is not retried. A retry
+                   in place of the parent retries a failed child in place and starts a cancelled child anew.
+F-CHILD-16         The child runs in the parent's tenant, with the parent's user. A parent's cancel cancels its
+                   children. Every 60 s each server cancels the children of runs that ended.
+F-CHILD-17         Waiting for a child holds no worker (the step runs in the server on a virtual thread).
+
+--- 3.10 Fan-out and supervision: children, onChildFailure ------------------------------------------------------
+R-FAN-01 [run]     config.children MUST yield a list. Each element MUST be an object (laid over config.input) or, when
+                   config.as is set, any value (it becomes input <as>).
+R-FAN-02 [run]     onChildFailure MUST be one_for_one, one_for_all or continue (any other value fails the step at
+                   run time; the check accepts it).
+R-FAN-03 [design]  Every fan-out MUST set maxParallel to what the children's workers and downstream systems bear.
+R-FAN-04 [design]  Every fan-out MUST set onChildFailure explicitly.
+R-FAN-05 [design]  A fan-out whose children are independent and whose failures pass MUST use one_for_one: a failed
+                   child is retried in place, a cancelled one started anew, at most intensity restarts in
+                   periodSeconds over the step; past that the others are cancelled and the step fails.
+R-FAN-06 [design]  A fan-out that is all or nothing MUST use one_for_all: one failure cancels the running siblings
+                   and fails the step.
+R-FAN-07 [design]  A best-effort fan-out MUST use continue: failures are recorded in the result (status, error), the
+                   step completes, and a later step MUST read "failed" and decide.
+F-FAN-08           one_for_one never restarts a child whose outcome is unknown: it starts no more children, waits for
+                   the running ones, and fails naming the child a person must check.
+R-FAN-09 [design]  A step that runs in parallel with a builtin.child step (same dependencies) MUST end by itself when
+                   the children end (a failed run waits for every attempt in flight).
+R-FAN-10 [design]  A later step MUST read counts (count, completed, failed) or single fields from a fan-out result,
+                   not the whole children list.
+R-FAN-11 [design]  Under forEach, a builtin.child step starts children per element (child item "<element>/<item>");
+                   a list decided at run time MUST use config.children, not forEach, when children must run at once.
+
+--- 3.11 Budgets -----------------------------------------------------------------------------------------------
+R-BUD-01 [check]   budget MUST be an object with tokens (whole number > 0), cost (number > 0, <= 1e9), or both,
+                   and no other key.
+F-BUD-02           A run over its budget is cancelled ("budget exceeded"), with every run below it. The budget is
+                   checked against what steps report with ctx.usage(...); a step that reports nothing counts zero.
+R-BUD-03 [design]  Every workflow whose run tree calls a model MUST set budget at the root of the tree.
+R-BUD-04 [design]  Every step that calls a model MUST report usage after each call.
+
+--- 3.12 Messages: protocol ------------------------------------------------------------------------------------
+R-PROTO-01 [check] protocol MUST use only name, version, description, accepts, emits; accepts only updates,
+                   queries, signals; emits only signals, requests; every message maps to a schema object.
+R-PROTO-02 [design] A workflow that receives updates from its parent MUST declare each in protocol.accepts.updates.
+R-PROTO-03 [run]   An update MUST match its schema; an update not declared or not matching is refused and changes
+                   nothing.
+F-PROTO-04         Control flows down (update, query, signal to a child); news flows up (signal, request, answer).
+                   An API key may send only signal and query to a run. A run keeps the protocol it started with.
+F-PROTO-05         A message is at most 64 KB. A run's channel takes children.limits.messagesPerSecond (20) a second
+                   each way, and stops taking signals and requests after children.limits.messagesPerRun (10000).
+
+--- 3.13 builtin.await and signals -----------------------------------------------------------------------------
+R-AWAIT-01 [check] config MUST have only signal, timeoutSeconds, announce, acceptFrom.
+R-AWAIT-02 [check] config.signal MUST be written out and match ^[a-z0-9._-]{1,64}$.
+R-AWAIT-03 [check] config.timeoutSeconds MUST be a written-out whole number 1..604800.
+R-AWAIT-04 [check] config.acceptFrom, when present, MUST be a non-empty list of key names.
+R-AWAIT-05 [check] A builtin.await step MUST NOT have forEach.
+R-AWAIT-06 [check] A builtin.await step MUST NOT have "idempotency": "none".
+R-AWAIT-07 [check] A builtin.await step's own timeoutSeconds, when set, MUST be >= config.timeoutSeconds.
+R-AWAIT-08 [design] A builtin.await step MUST NOT set its own timeoutSeconds (the default is the wait + 60 s).
+R-AWAIT-09 [design] The workflow's timeoutMinutes MUST hold every wait on its longest path (R-LIM-06): a run's
+                   deadline (default 24 h) ends a wait that is longer.
+R-AWAIT-10 [design] A builtin.await step MUST set "retry": {"attempts": 1} unless a decision of kind "failed" must
+                   open a new wait.
+R-AWAIT-11 [design] A wait for a person, a webhook or an approval MUST be a builtin.await step, not a worker step that
+                   polls (a worker step holds a worker slot while it waits).
+R-AWAIT-12 [design] A step that acts on the decision MUST depend on the await step and read its result
+                   ({{steps.<await>.<field>}}).
+F-AWAIT-13         Signals sent before the attempt began do not count. A signal from a key not in acceptFrom, for
+                   another attempt, or with another body is answered final: refused and changes nothing. No decision
+                   by the wait's end: the attempt fails with kind timeout and is not retried. A takeover keeps the
+                   wait, its deadline and the signals sent meanwhile.
+
+--- 3.14 Built-in steps ----------------------------------------------------------------------------------------
+R-BUILTIN-01 [check] A type beginning "builtin." MUST be one of builtin.echo, builtin.sleep, builtin.child,
+                     builtin.await.
+R-BUILTIN-02 [design] builtin.echo MUST be used only to shape data for later steps or the run's output; it has no
+                     effect.
+R-BUILTIN-03 [design] builtin.sleep MUST NOT be used to wait for an outside event (use builtin.await).
+R-BUILTIN-04 [design] builtin.echo MUST be the final step of a child workflow whose parent needs fields from several
+                     steps, so the child's output holds them all (R-CHILD-14).
+
+--- 3.15 Resumable steps ---------------------------------------------------------------------------------------
+R-RES-01 [design]  A step that works through a long input in batches MUST be "idempotent", MUST set a timeoutSeconds
+                   that fits one whole attempt, and MUST keep its acknowledged offset outside the worker (in the
+                   source product or a ledger every worker reaches, keyed by the step's idempotency key).
+R-RES-02 [design]  It MUST fix its bounds (file size and fingerprint, key range, stream end) on the first attempt,
+                   and every later attempt MUST keep them.
+R-RES-03 [design]  It MUST acknowledge a position only with or after the output it covers, as an upsert or an
+                   append committed in the same transaction as the acknowledgement.
+R-RES-04 [design]  It MUST fail as permanent when the source's fingerprint changed.
+R-RES-05 [design]  It MUST NOT keep its state on a worker's local disk or in superflowd's database.
+R-RES-06 [design]  A job too large for one attempt MUST be split into ranges, one child run per range.
+
+--- 3.16 Changing a workflow and versioning --------------------------------------------------------------------
+R-VER-01 [design]  A change that adds, removes or renames a step, or changes dependsOn, MUST be saved under a new id
+                   ("order-v2" beside "order", or "order:2"), while runs of the old id may be open.
+R-VER-02 [design]  A change that keeps the id MUST be safe for a run halfway through (timeouts, retry, a config fix).
+R-VER-03 [design]  An old workflow file MUST stay deployed until no run of it is open (a run whose file no server
+                   has fails after runs.recovery.giveUpAfter, 10 min).
+R-VER-04 [design]  An incompatible change to a step's input or result MUST get a new step type
+                   (com.acme.billing.charge-v2); both MUST be served until no run uses the old one.
+R-VER-05 [design]  Deploy in this order: migrate, workers, workflow files and servers (one at a time), switch the
+                   starts to the new id, then remove the old file, then the old step type.
+R-VER-06 [design]  An idempotency key's construction MUST NOT change between versions of a step.
+
+--- 3.17 Workers: contract, idempotency, progress, results -----------------------------------------------------
+R-WORK-01 [design] A worker MUST return a JSON object as a step's result.
+R-WORK-02 [design] A worker MUST use execution + activity (+ item under forEach) as the idempotency key of every
+                   effect it causes (SDKs: Python ctx.execution/ctx.activity/ctx.item, Java step.key(),
+                   Go ctx.Execution/ctx.Activity/ctx.Item, Rust ctx.idempotency_key()).
+R-WORK-03 [design] A worker MUST heartbeat every task it holds at least every lease_seconds / 3, and MUST stop the
+                   step when a heartbeat answers "cancel": true (then report fail with kind cancelled) or 409 (report
+                   nothing).
+R-WORK-04 [design] A worker MUST fail a wrong input with kind "input" and a failure that would repeat (a declined
+                   card) with kind "permanent"; every other failure MUST be kind "failed" (retried by policy).
+R-WORK-05 [design] A worker MUST validate the step's input before its effect.
+R-WORK-06 [design] A long step MUST send progress lines and check for cancel between units of work.
+R-WORK-07 [design] A worker MUST NOT read a previous attempt's state from its local disk or memory.
+R-WORK-08 [design] A worker MUST claim only tasks it can start at once (an attempt's limit counts queue time).
+F-WORK-09          A task carries: id, fencing, lease_seconds, type, class, execution, activity, attempt, item,
+                   workflow, tenant, requestedBy, input (the rendered config), demand. Only the holder of the current
+                   fencing token is heard; a stale token is answered 409.
+F-WORK-10          Error kinds: input (final), permanent (final), cancelled, refused (retried), failed (retried). Any
+                   other kind is read as failed.
+F-WORK-11          A worker that stops heartbeating loses its task when the task lease (queue.lease, 30 s) expires:
+                   an idempotent step gets its next attempt (on another worker when one asks); a "none" step is
+                   recorded as outcome unknown.
+
+--- 3.18 Deadlines ---------------------------------------------------------------------------------------------
+F-DL-01  A run's deadline = when it began (start or latest retry in place) + timeoutMinutes (else runs.timeout,
+         24 h), capped at runs.maxTimeout (168 h).
+F-DL-02  An attempt's limit = the earlier of its start + timeoutSeconds (else steps.timeout, 60 s) and the run's
+         deadline. Queue wait counts in it (steps.timeoutFrom: queued, the default).
+F-DL-03  An attempt past its limit fails as timed out: retried when the step is idempotent; outcome unknown, not
+         retried, when it is "none".
+F-DL-04  No attempt starts after the run's deadline: it fails "deadline passed", not retried, and the run ends FAILED.
+F-DL-05  Every server cancels a run still open one minute past its deadline (the backstop). A run cancelled so cannot
+         be retried in place.
+F-DL-06  A child run's deadline is capped by its parent step's attempt limit, written each time the step waits.
+R-DL-07 [design] Deadlines MUST nest: step limit <= run deadline; child run deadline <= parent child-step limit.
+
+==================================================================================================================
+4. DESIGN RULES FOR COMPLEX WORKFLOWS
+==================================================================================================================
+
+D-01  Item lists: a short list, quick items, one at a time, where one failure stops the rest MUST use forEach on one
+      step. A list decided at run time whose items run at once or take several steps each MUST use builtin.child
+      with config.children. A process useful on its own or owned by another team MUST be its own workflow started
+      as a child. One huge job MUST be split into child runs over ranges.
+D-02  Child workflows MUST be files of their own, each with inputs, timeoutMinutes, and steps that keep sections 3.2
+      to 3.7. The parent lists each in "starts".
+D-03  Supervision MUST be chosen per level for the business rule: one_for_all where the level is all or nothing,
+      one_for_one where items are independent and failures pass, continue where a later step judges the failures.
+D-04  A tree MUST put its budget at the root; every level MUST set timeoutMinutes, and every builtin.child step
+      MUST set timeoutSeconds that holds its children (R-CHILD-07).
+D-05  Transactional outbox: the application MUST write the business row and an outbox row in one database
+      transaction; a relay MUST start one run per outbox row with the row's id as the Idempotency-Key header, and
+      mark the row delivered after the start answers 202 or 200. The workflow it starts MUST take the message id
+      as an input.
+D-06  Transactional inbox: a step that applies a message MUST insert the message id into an inbox table (primary key
+      on the id, ON CONFLICT DO NOTHING) in the same transaction as its effect, MUST skip the effect when the insert
+      added no row, and MUST then be "idempotent".
+D-07  Approval: the step before the wait MUST prepare everything the decider sees (announce reads it); the wait MUST
+      be builtin.await with acceptFrom set; the step after MUST depend on both and do the effect.
+D-08  Money and other effects that must not repeat: the step MUST pass the idempotency key to the provider and be
+      "idempotent"; only when no key is possible MUST it be "none" with retry attempts 1.
+D-09  Fan-out from data: the step that lists the items MUST return the list as one field (a list of objects whose
+      keys are the child's input names, or a list of values with config.as). The list MUST have at most
+      children.limits.perRun elements; split it otherwise.
+D-10  Run output: the last step of a workflow MUST return what the caller or parent reads; use builtin.echo to shape it.
+D-11  Every external call that can be slow MUST have its own step with its own timeoutSeconds and retry.
+D-12  Heavy or untrusted work MUST declare requires (gpu, memory_mb, isolation) so it runs only on workers built for it.
+
+==================================================================================================================
+5. PRE-FLIGHT CHECKLIST (every answer MUST be yes)
+==================================================================================================================
+
+C-01  Is the file one JSON object, strict JSON, with only keys from section 2?
+C-02  Does the id match R-FILE-03, and is it unique on the server?
+C-03  Does every step have an id matching ^[A-Za-z0-9_-]{1,64}$, unique in the file, and a type?
+C-04  Is every type a builtin of 2.10 or "<namespace>.<name>" of a namespace the server serves?
+C-05  Is every dependsOn entry a step of the file, with no cycle?
+C-06  Does every "steps.<id>" in config or forEach name a step in that step's dependsOn?
+C-07  Is every template root input, steps, execution, item or index, with item/index only under forEach?
+C-08  Is every {{input.<key>}} declared in inputs or defaults, and every defaults value a JSON string?
+C-09  Does every step set idempotency truthfully (builtin.child and builtin.await excepted)?
+C-10  Does every "none" step have retry attempts 1?
+C-11  Does every step but builtin.echo and builtin.await set timeoutSeconds, and the workflow set timeoutMinutes,
+      with limits nested (R-LIM-05, R-CHILD-07)?
+C-12  Is every retry field a JSON whole number or number, and every delay a string duration?
+C-13  Is requires set only on polled steps, with only its 7 keys?
+C-14  Does every written-out child workflow exist and appear in "starts"?
+C-15  Does every builtin.child step set timeoutSeconds large enough for its children?
+C-16  Does every fan-out set maxParallel and onChildFailure?
+C-17  Does each child workflow declare inputs for every key the parent sends, and have exactly one final step?
+C-18  Is the tree at most root + 4 levels, with no workflow starting itself?
+C-19  Does every builtin.await have a written-out signal (lower case) and timeoutSeconds 1..604800, and no forEach?
+C-20  Does a tree that calls models set budget at its root?
+C-21  Is every structural change saved under a new workflow id?
+C-22  Do `superflowd check` and `superflowd check --lint=strict` exit 0?
+
+Commands:
+  superflowd check --config /etc/superflowd/superflowd.yaml               reads the settings and every workflow file
+  superflowd check --lint=strict --config FILE PATH...                     also compares step policies; exit 4 on drift
+  Exit status 0: every file loaded. Any other status: a problem, printed on stderr as
+  "superflowd check: <file>: <reason>".
+
+==================================================================================================================
+6. SETTINGS THE EXAMPLES ASSUME
+==================================================================================================================
+
+The examples in sections 8 to 10 were checked with this settings file (polling workers serve com.example.*; a
+serve-mode worker serves net.example.legacy.*):
+
+  superflowd:
+    database: {url: "jdbc:postgresql://127.0.0.1:5432/superflowd", username: superflowd, passwordFile: db-password}
+    workflows: {dirs: [workflows]}
+    steps:
+      namespaces:
+        - {name: example, namespace: com.example}
+        - {name: legacy, namespace: net.example.legacy, url: "http://legacy.example.com:7701"}
+    queue:
+      registry:
+        - {worker: example-1, pool: example, tenants: ["*"], memoryMb: 16384, gpus: 1, slots: 4,
+           isolation: sandbox, accelerator: nvidia,
+           namespaces: [com.example.hello, com.example.reports, com.example.orders, com.example.billing,
+                        com.example.photos, com.example.shop, com.example.research, com.example.fleet,
+                        com.example.stories, com.example.etl]}
+        - {worker: example-2, ...the same, worker: example-2}
+
+steps.namespaces matches a type by prefix (com.example covers com.example.fleet.drain). A registry entry's
+namespaces are matched whole: a worker that lists com.example does NOT serve com.example.fleet.
+
+==================================================================================================================
+7. FORMAT OF THE EXAMPLES
+==================================================================================================================
+
+Each example file is between a line "----- file: <case>/<file name> -----" and a line "----- end -----".
+The files of one case are one workflows folder. A case named V.. passes `superflowd check` with no "note:" line,
+and all V cases load together in one folder. A case named K.. passes `superflowd check` and is still wrong (it breaks a [run]
+or [design] rule). A case named X.. fails `superflowd check`; its line "expect: exit <n>: <first line of stderr>"
+is what the check prints, with the case's folder written as <dir>.
+
+==================================================================================================================
+8. VALID EXAMPLES, SIMPLE TO COMPLEX
+==================================================================================================================
+
+V01: one worker step.
+----- file: V01/greet.json -----
+{
+  "id": "greet",
+  "description": "Greets someone on a worker",
+  "timeoutMinutes": 10,
+  "defaults": { "name": "world" },
+  "inputs": { "name": { "type": "string", "maxLength": 100 } },
+  "activities": [
+    { "id": "greet", "type": "com.example.hello.greet", "idempotency": "idempotent", "timeoutSeconds": 30,
+      "config": { "name": "{{input.name}}" } }
+  ]
+}
+----- end -----
+
+V02: steps in parallel, then a step that waits for both.
+----- file: V02/daily-report.json -----
+{
+  "id": "daily-report",
+  "description": "Totals one day's sales and refunds side by side, then merges them",
+  "timeoutMinutes": 30,
+  "inputs": { "day": { "type": "date" } },
+  "activities": [
+    { "id": "sales", "type": "com.example.reports.sales", "idempotency": "idempotent", "timeoutSeconds": 300,
+      "config": { "day": "{{input.day}}" } },
+    { "id": "refunds", "type": "com.example.reports.refunds", "idempotency": "idempotent", "timeoutSeconds": 300,
+      "config": { "day": "{{input.day}}" } },
+    { "id": "merge", "type": "com.example.reports.merge", "dependsOn": ["sales", "refunds"],
+      "idempotency": "idempotent", "timeoutSeconds": 60,
+      "config": { "day": "{{input.day}}", "salesMinor": "{{steps.sales.totalMinor}}",
+                  "refundsMinor": "{{steps.refunds.totalMinor}}" } }
+  ]
+}
+----- end -----
+
+V03: passing data: typed inputs, a forEach over an earlier result, list paths, a filter, the run's id.
+----- file: V03/invoice.json -----
+{
+  "id": "invoice",
+  "description": "Prices each line of an order, then shapes a summary",
+  "timeoutMinutes": 20,
+  "defaults": { "currency": "EUR" },
+  "inputs": {
+    "order": { "type": "string", "pattern": "A-[0-9]{4}" },
+    "currency": { "type": "string", "values": ["EUR", "GBP", "USD"] }
+  },
+  "activities": [
+    { "id": "load", "type": "com.example.orders.load", "idempotency": "idempotent", "timeoutSeconds": 30,
+      "config": { "order": "{{input.order}}" } },
+    { "id": "price", "type": "com.example.orders.price-line", "dependsOn": ["load"], "idempotency": "idempotent",
+      "timeoutSeconds": 120, "forEach": "{{steps.load.lines}}",
+      "config": { "sku": "{{item.sku}}", "quantity": "{{item.quantity}}", "position": "{{index}}",
+                  "currency": "{{input.currency}}" } },
+    { "id": "summary", "type": "builtin.echo", "dependsOn": ["load", "price"], "idempotency": "idempotent",
+      "config": { "order": "{{input.order}}", "lines": "{{steps.price.count}}",
+                  "prices": "{{steps.price.items[*].priceMinor}}", "customer": "{{steps.load.customer | json}}",
+                  "run": "{{execution.id}}", "text": "Order {{input.order}} has {{steps.price.count}} lines" } }
+  ]
+}
+----- end -----
+
+V04: failure handling: a file-wide retry policy, a step's own policy, and an effect that must not repeat.
+----- file: V04/charge-order.json -----
+{
+  "id": "charge-order",
+  "description": "Fetches a rate, charges with an idempotency key, then sends one receipt",
+  "timeoutMinutes": 60,
+  "retry": { "attempts": 5, "firstDelay": "2s", "maxDelay": "30s" },
+  "inputs": {
+    "order": { "type": "string", "pattern": "A-[0-9]{4}" },
+    "amountMinor": { "type": "number" }
+  },
+  "activities": [
+    { "id": "rate", "type": "com.example.billing.fetch-rate", "idempotency": "idempotent", "timeoutSeconds": 20,
+      "config": { "order": "{{input.order}}" } },
+    { "id": "charge", "type": "com.example.billing.charge", "dependsOn": ["rate"], "idempotency": "idempotent",
+      "timeoutSeconds": 60, "retry": { "attempts": 3, "factor": 3 },
+      "config": { "order": "{{input.order}}", "amountMinor": "{{input.amountMinor}}", "rate": "{{steps.rate.rate}}" } },
+    { "id": "receipt", "type": "com.example.billing.send-receipt", "dependsOn": ["charge"], "idempotency": "none",
+      "timeoutSeconds": 30, "retry": { "attempts": 1 },
+      "config": { "payment": "{{steps.charge.payment}}" } }
+  ]
+}
+----- end -----
+
+V05: one child run per item, decided at run time, best effort. The album holds at most 40 photos: 10 rounds of 4
+children of at most 10 minutes each = 6000 s, the resize step's timeoutSeconds (R-CHILD-07).
+----- file: V05/thumbnail.json -----
+{
+  "id": "thumbnail",
+  "description": "Makes one thumbnail: the child run of thumbnails",
+  "timeoutMinutes": 10,
+  "inputs": {
+    "photo": { "type": "string", "maxLength": 200 },
+    "width": { "type": "number" }
+  },
+  "activities": [
+    { "id": "resize", "type": "com.example.photos.resize", "idempotency": "idempotent", "timeoutSeconds": 120,
+      "config": { "photo": "{{input.photo}}", "width": "{{input.width}}" } }
+  ]
+}
+----- end -----
+----- file: V05/thumbnails.json -----
+{
+  "id": "thumbnails",
+  "description": "Starts one thumbnail child run per photo of an album, four at a time",
+  "timeoutMinutes": 120,
+  "starts": ["thumbnail"],
+  "defaults": { "width": "320" },
+  "inputs": {
+    "album": { "type": "string", "maxLength": 100 },
+    "width": { "type": "number" }
+  },
+  "activities": [
+    { "id": "list", "type": "com.example.photos.list", "idempotency": "idempotent", "timeoutSeconds": 60,
+      "config": { "album": "{{input.album}}" } },
+    { "id": "resize", "type": "builtin.child", "dependsOn": ["list"], "timeoutSeconds": 6000,
+      "config": { "workflow": "thumbnail", "children": "{{steps.list.photos}}", "as": "photo",
+                  "input": { "width": "{{input.width}}" }, "maxParallel": 4, "onChildFailure": "continue" } },
+    { "id": "report", "type": "builtin.echo", "dependsOn": ["resize"], "idempotency": "idempotent",
+      "config": { "album": "{{input.album}}", "photos": "{{steps.resize.count}}",
+                  "completed": "{{steps.resize.completed}}", "failed": "{{steps.resize.failed}}" } }
+  ]
+}
+----- end -----
+
+V06: waiting for a person: prepare, wait for an approval signal, then act.
+----- file: V06/publish-listing.json -----
+{
+  "id": "publish-listing",
+  "description": "Prepares a listing, waits up to two days for an approval, then publishes it",
+  "timeoutMinutes": 3000,
+  "inputs": { "listing": { "type": "string", "maxLength": 80 } },
+  "activities": [
+    { "id": "prepare", "type": "com.example.shop.prepare-listing", "idempotency": "idempotent", "timeoutSeconds": 120,
+      "config": { "listing": "{{input.listing}}" } },
+    { "id": "approve", "type": "builtin.await", "dependsOn": ["prepare"], "retry": { "attempts": 1 },
+      "config": { "signal": "listing.approval", "timeoutSeconds": 172800,
+                  "announce": { "subject": "Publish {{input.listing}}", "preview": "{{steps.prepare.preview}}" },
+                  "acceptFrom": ["approvals"] } },
+    { "id": "publish", "type": "com.example.shop.publish-listing", "dependsOn": ["prepare", "approve"],
+      "idempotency": "idempotent", "timeoutSeconds": 120,
+      "config": { "listing": "{{input.listing}}", "draft": "{{steps.prepare.draft}}",
+                  "approvedBy": "{{steps.approve.approvedBy}}" } }
+  ]
+}
+----- end -----
+The decider sends: POST /executions/<run>/messages with an API key named "approvals" and the body
+{"class": "signal", "name": "listing.approval", "body": {"outcome": "complete", "result": {"approvedBy": "a person"}}}
+
+V07: limits: a run deadline, a token and cost budget, a limit group, and worker requirements.
+----- file: V07/summarize-docs.json -----
+{
+  "id": "summarize-docs",
+  "description": "Fetches a folder's documents and summarizes them with a model on a GPU worker",
+  "timeoutMinutes": 90,
+  "limitGroup": "com.example.research",
+  "budget": { "tokens": 2000000, "cost": 25 },
+  "inputs": { "folder": { "type": "url" } },
+  "activities": [
+    { "id": "fetch", "type": "com.example.research.fetch", "idempotency": "idempotent", "timeoutSeconds": 300,
+      "requires": { "memory_mb": 2048 },
+      "config": { "folder": "{{input.folder}}" } },
+    { "id": "summarize", "type": "com.example.research.summarize", "dependsOn": ["fetch"], "idempotency": "idempotent",
+      "timeoutSeconds": 1200, "retry": { "attempts": 2, "firstDelay": "30s" },
+      "requires": { "os": "linux", "arch": "amd64", "accelerator": "nvidia", "gpu": 1, "memory_mb": 8192,
+                    "isolation": "sandbox" },
+      "config": { "documents": "{{steps.fetch.documents}}" } }
+  ]
+}
+----- end -----
+
+V08: a supervised tree, three levels: an approved fleet rollout, one child per region (all or nothing), and one
+child per host within a region (independent, restarted on failure). Deadlines nest: a host run 50 min (3000 s); a
+region has at most 6 hosts, 2 at a time, so its update step waits 3 * 3000 = 9000 s and has 10200 s, inside the
+region run's 180 min; 3 regions one at a time take 3 * 10800 = 32400 s, inside the root step's 64800 s, which
+with the plan (120 s) and the approval (14400 + 60 s) fits the root run's 1440 min (R-LIM-06, R-CHILD-07).
+----- file: V08/host-update.json -----
+{
+  "id": "host-update",
+  "description": "Updates one host: drain it, install the version, check its health",
+  "timeoutMinutes": 50,
+  "inputs": {
+    "host": { "type": "string", "pattern": "[a-z0-9.-]{1,100}" },
+    "version": { "type": "string", "pattern": "[0-9]+[.][0-9]+[.][0-9]+" }
+  },
+  "protocol": { "name": "host-update", "version": "1",
+    "accepts": { "queries": { "status": {} } },
+    "emits": { "signals": { "progress": { "type": "object", "required": ["phase"],
+                                          "properties": { "phase": { "type": "string" } } } } } },
+  "activities": [
+    { "id": "drain", "type": "com.example.fleet.drain", "idempotency": "idempotent", "timeoutSeconds": 600,
+      "config": { "host": "{{input.host}}" } },
+    { "id": "install", "type": "com.example.fleet.install", "dependsOn": ["drain"], "idempotency": "idempotent",
+      "timeoutSeconds": 1200, "requires": { "isolation": "container" },
+      "config": { "host": "{{input.host}}", "version": "{{input.version}}" } },
+    { "id": "health", "type": "com.example.fleet.health", "dependsOn": ["install"], "idempotency": "idempotent",
+      "timeoutSeconds": 120, "retry": { "attempts": 5, "firstDelay": "10s", "maxDelay": "1m" },
+      "config": { "host": "{{input.host}}", "version": "{{input.version}}" } }
+  ]
+}
+----- end -----
+----- file: V08/region-rollout.json -----
+{
+  "id": "region-rollout",
+  "description": "Updates every host of one region, two at a time, restarting a failed host up to twice",
+  "timeoutMinutes": 180,
+  "starts": ["host-update"],
+  "inputs": {
+    "region": { "type": "string", "values": ["eu-west", "us-east", "ap-south"] },
+    "version": { "type": "string", "pattern": "[0-9]+[.][0-9]+[.][0-9]+" }
+  },
+  "activities": [
+    { "id": "hosts", "type": "com.example.fleet.list-hosts", "idempotency": "idempotent", "timeoutSeconds": 60,
+      "config": { "region": "{{input.region}}" } },
+    { "id": "update", "type": "builtin.child", "dependsOn": ["hosts"], "timeoutSeconds": 10200,
+      "config": { "workflow": "host-update", "children": "{{steps.hosts.hosts}}", "as": "host",
+                  "input": { "version": "{{input.version}}" }, "maxParallel": 2,
+                  "onChildFailure": "one_for_one", "intensity": 2, "periodSeconds": 900 } },
+    { "id": "summary", "type": "builtin.echo", "dependsOn": ["update"], "idempotency": "idempotent",
+      "config": { "region": "{{input.region}}", "hosts": "{{steps.update.count}}",
+                  "updated": "{{steps.update.completed}}" } }
+  ]
+}
+----- end -----
+----- file: V08/fleet-rollout.json -----
+{
+  "id": "fleet-rollout",
+  "description": "Plans a rollout, waits for a release manager, then rolls out region by region, all or nothing",
+  "timeoutMinutes": 1440,
+  "starts": ["region-rollout"],
+  "inputs": { "version": { "type": "string", "pattern": "[0-9]+[.][0-9]+[.][0-9]+" } },
+  "activities": [
+    { "id": "plan", "type": "com.example.fleet.plan", "idempotency": "idempotent", "timeoutSeconds": 120,
+      "config": { "version": "{{input.version}}" } },
+    { "id": "approve", "type": "builtin.await", "dependsOn": ["plan"], "retry": { "attempts": 1 },
+      "config": { "signal": "rollout.approval", "timeoutSeconds": 14400,
+                  "announce": { "subject": "Roll out {{input.version}}", "regions": "{{steps.plan.regions}}" },
+                  "acceptFrom": ["release-managers"] } },
+    { "id": "regions", "type": "builtin.child", "dependsOn": ["plan", "approve"], "timeoutSeconds": 64800,
+      "config": { "workflow": "region-rollout", "children": "{{steps.plan.regions}}", "as": "region",
+                  "input": { "version": "{{input.version}}" }, "maxParallel": 1, "onChildFailure": "one_for_all" } },
+    { "id": "report", "type": "builtin.echo", "dependsOn": ["regions"], "idempotency": "idempotent",
+      "config": { "version": "{{input.version}}", "regions": "{{steps.regions.count}}",
+                  "completed": "{{steps.regions.completed}}" } }
+  ]
+}
+----- end -----
+
+V09: transactional inbox and outbox: a relay starts one run per outbox row (Idempotency-Key: the row's id); the
+reserve step records the message id in an inbox table in the transaction of its effect, so it is idempotent.
+----- file: V09/receive-order.json -----
+{
+  "id": "receive-order",
+  "description": "Reserves stock once per order message, however often it is delivered, then ships",
+  "timeoutMinutes": 30,
+  "inputs": {
+    "message": { "type": "string", "maxLength": 100 },
+    "order": { "type": "string", "pattern": "A-[0-9]{4}" }
+  },
+  "activities": [
+    { "id": "reserve", "type": "com.example.shop.reserve-stock", "idempotency": "idempotent", "timeoutSeconds": 60,
+      "retry": { "attempts": 5, "firstDelay": "1s" },
+      "config": { "message": "{{input.message}}", "order": "{{input.order}}" } },
+    { "id": "ship", "type": "com.example.shop.ship", "dependsOn": ["reserve"], "idempotency": "idempotent",
+      "timeoutSeconds": 120,
+      "config": { "order": "{{input.order}}", "reservation": "{{steps.reserve.reservation}}" } }
+  ]
+}
+----- end -----
+
+V10: a step rendered by its worker: one task per attempt; the worker renders config per element itself.
+----- file: V10/comic-pages.json -----
+{
+  "id": "comic-pages",
+  "description": "Writes a storyboard, then draws every panel on a GPU worker that renders its own templates",
+  "timeoutMinutes": 120,
+  "budget": { "cost": 10 },
+  "defaults": { "size": "1024" },
+  "inputs": {
+    "story": { "type": "string", "maxLength": 2000 },
+    "size": { "type": "number" }
+  },
+  "activities": [
+    { "id": "storyboard", "type": "com.example.stories.storyboard", "idempotency": "idempotent", "timeoutSeconds": 600,
+      "config": { "story": "{{input.story}}" } },
+    { "id": "pictures", "type": "com.example.stories.draw", "render": "worker", "dependsOn": ["storyboard"],
+      "idempotency": "idempotent", "timeoutSeconds": 3600, "requires": { "gpu": 1, "memory_mb": 8192 },
+      "forEach": "{{steps.storyboard.panels}}",
+      "config": { "prompt": "{{item.prompt}}", "size": "{{input.size}}", "panel": "{{index}}" } }
+  ]
+}
+----- end -----
+
+==================================================================================================================
+9. FILES THE CHECK ACCEPTS THAT ARE STILL WRONG
+==================================================================================================================
+
+K01: a template root typo. Breaks R-TPL-02; every run fails its first attempt of "say" (no 'inpt' in the scope).
+----- file: K01/typo.json -----
+{
+  "id": "typo",
+  "timeoutMinutes": 5,
+  "defaults": { "name": "world" },
+  "activities": [
+    { "id": "say", "type": "builtin.echo", "idempotency": "idempotent", "config": { "message": "{{inpt.name}}" } }
+  ]
+}
+----- end -----
+
+K02: an unknown supervision strategy. Breaks R-FAN-02; the step fails when it runs.
+----- file: K02/batch.json -----
+{
+  "id": "batch",
+  "timeoutMinutes": 30,
+  "starts": ["batch-item"],
+  "activities": [
+    { "id": "items", "type": "builtin.child", "timeoutSeconds": 1200,
+      "config": { "workflow": "batch-item", "children": ["a", "b"], "as": "name", "maxParallel": 2,
+                  "onChildFailure": "restart" } }
+  ]
+}
+----- end -----
+----- file: K02/batch-item.json -----
+{
+  "id": "batch-item",
+  "timeoutMinutes": 10,
+  "inputs": { "name": { "type": "string", "maxLength": 10 } },
+  "activities": [
+    { "id": "say", "type": "builtin.echo", "idempotency": "idempotent", "config": { "name": "{{input.name}}" } }
+  ]
+}
+----- end -----
+
+K03: a workflow that starts itself. Breaks R-CHILD-12 and R-CHILD-10.
+----- file: K03/recurse.json -----
+{
+  "id": "recurse",
+  "timeoutMinutes": 60,
+  "starts": ["recurse"],
+  "activities": [
+    { "id": "again", "type": "builtin.child", "timeoutSeconds": 3000, "config": { "workflow": "recurse" } }
+  ]
+}
+----- end -----
+
+K04: a child step with no timeoutSeconds and a number in defaults. Breaks R-CHILD-06 (the child is cut off at 60 s)
+and R-FILE-07.
+----- file: K04/nightly.json -----
+{
+  "id": "nightly",
+  "timeoutMinutes": 120,
+  "starts": ["nightly-export"],
+  "defaults": { "days": 7 },
+  "activities": [
+    { "id": "export", "type": "builtin.child", "config": { "workflow": "nightly-export", "input": { "days": "{{input.days}}" } } }
+  ]
+}
+----- end -----
+----- file: K04/nightly-export.json -----
+{
+  "id": "nightly-export",
+  "timeoutMinutes": 90,
+  "inputs": { "days": { "type": "number" } },
+  "activities": [
+    { "id": "export", "type": "com.example.etl.export", "idempotency": "idempotent", "timeoutSeconds": 3600,
+      "config": { "days": "{{input.days}}" } }
+  ]
+}
+----- end -----
+
+==================================================================================================================
+10. INVALID EXAMPLES AND THE EXACT ERROR
+==================================================================================================================
+
+X01: an unknown top-level key (R-FILE-02). "output" is not a key of this version.
+----- file: X01/pay.json -----
+{ "id": "pay", "output": "charge",
+  "activities": [ { "id": "charge", "type": "com.example.billing.charge" } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/pay.json: Unrecognized property "output" (class com.example.platform.runtime.spec.WorkflowSpec), not marked as ignorable (6 known properties: "id", "name", "description", "defaults", "activities", "inputs")
+
+X02: an unknown step key (R-FILE-02). The key is "retry", an object.
+----- file: X02/pay.json -----
+{ "id": "pay",
+  "activities": [ { "id": "charge", "type": "com.example.billing.charge", "retries": 3 } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/pay.json: Unrecognized property "retries" (class com.example.platform.runtime.spec.ActivitySpec), not marked as ignorable (11 known properties: "id", "type", "description", "dependsOn", "forEach", "placement", "config", "untrusted", "needs", "whenDeclined", "isolationWaiver")
+
+X03: a type no namespace serves (R-TYPE-01).
+----- file: X03/pay.json -----
+{ "id": "pay",
+  "activities": [ { "id": "charge", "type": "com.acme.billing.charge" } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/pay.json: workflow pay: charge: unknown type 'com.acme.billing.charge' (known: [builtin.await, builtin.child, builtin.echo, builtin.sleep, com.example.* (worker example, polling), net.example.legacy.* (worker legacy)])
+(The order of the four builtins in the known list varies from run to run.)
+
+X04: a dependency on a step that does not exist (R-STEP-04).
+----- file: X04/pay.json -----
+{ "id": "pay",
+  "activities": [ { "id": "receipt", "type": "com.example.billing.send-receipt", "dependsOn": ["charge"] } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/pay.json: workflow pay: receipt: depends on unknown activity 'charge'
+
+X05: a template reads a step it does not depend on (R-TPL-01).
+----- file: X05/pay.json -----
+{ "id": "pay",
+  "activities": [
+    { "id": "charge", "type": "com.example.billing.charge" },
+    { "id": "receipt", "type": "com.example.billing.send-receipt", "config": { "payment": "{{steps.charge.payment}}" } }
+  ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/pay.json: workflow pay: receipt: uses {{steps.charge...}} but does not depend on 'charge'
+
+X06: a dependency cycle (R-STEP-05). This error names no file.
+----- file: X06/pay.json -----
+{ "id": "pay",
+  "activities": [
+    { "id": "charge", "type": "com.example.billing.charge", "dependsOn": ["receipt"] },
+    { "id": "receipt", "type": "com.example.billing.send-receipt", "dependsOn": ["charge"] }
+  ] }
+----- end -----
+expect: exit 1: superflowd check: Circular dependency detected in workflow 'pay'
+
+X07: two steps with one id (R-STEP-03).
+----- file: X07/pay.json -----
+{ "id": "pay",
+  "activities": [
+    { "id": "charge", "type": "com.example.billing.charge" },
+    { "id": "charge", "type": "com.example.billing.send-receipt" }
+  ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/pay.json: workflow pay: duplicate activity id charge
+
+X08: a "." in a step id (R-STEP-02): {{steps.charge.card.last4}} is read as step "charge".
+----- file: X08/pay.json -----
+{ "id": "pay",
+  "activities": [
+    { "id": "charge.card", "type": "com.example.billing.charge" },
+    { "id": "receipt", "type": "com.example.billing.send-receipt", "dependsOn": ["charge.card"],
+      "config": { "last4": "{{steps.charge.card.last4}}" } }
+  ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/pay.json: workflow pay: receipt: uses {{steps.charge...}} but does not depend on 'charge'
+
+X09: a child step declared "none" (R-CHILD-03).
+----- file: X09/parent.json -----
+{ "id": "parent", "starts": ["child"],
+  "activities": [ { "id": "run-child", "type": "builtin.child", "idempotency": "none", "config": { "workflow": "child" } } ] }
+----- end -----
+----- file: X09/child.json -----
+{ "id": "child", "activities": [ { "id": "say", "type": "builtin.echo" } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/parent.json: activity run-child: a builtin.child step is idempotent (its child keeps one id across retries and takeovers): leave out "idempotency", or say idempotent
+
+X10: a child workflow missing from "starts" (R-CHILD-02).
+----- file: X10/parent.json -----
+{ "id": "parent",
+  "activities": [ { "id": "run-child", "type": "builtin.child", "config": { "workflow": "child" } } ] }
+----- end -----
+----- file: X10/child.json -----
+{ "id": "child", "activities": [ { "id": "say", "type": "builtin.echo" } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/parent.json: activity run-child: parent may not start child as a child run: add "starts": ["child"] to its file, or list it under children.allowed.parent in the settings file
+
+X11: a child workflow the server does not have (R-CHILD-01).
+----- file: X11/parent.json -----
+{ "id": "parent", "starts": ["child"],
+  "activities": [ { "id": "run-child", "type": "builtin.child", "config": { "workflow": "child" } } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/parent.json: activity run-child: no workflow child on this server (known: [parent])
+
+X12: requires on a child step (R-CHILD-04, R-REQ-01).
+----- file: X12/parent.json -----
+{ "id": "parent", "starts": ["child"],
+  "activities": [ { "id": "run-child", "type": "builtin.child", "requires": { "gpu": 1 }, "config": { "workflow": "child" } } ] }
+----- end -----
+----- file: X12/child.json -----
+{ "id": "child", "activities": [ { "id": "say", "type": "builtin.echo" } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/parent.json: activity run-child: requires applies to steps run by polling workers; builtin.child is not (a builtin, or a worker with a url)
+
+X13: a wait under forEach (R-AWAIT-05).
+----- file: X13/approve.json -----
+{ "id": "approve",
+  "activities": [ { "id": "wait", "type": "builtin.await", "forEach": "{{input.people}}",
+                    "config": { "signal": "approval", "timeoutSeconds": 3600 } } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/approve.json: activity wait: a builtin.await step has no forEach (one wait per attempt)
+
+X14: a templated wait (R-AWAIT-03).
+----- file: X14/approve.json -----
+{ "id": "approve",
+  "activities": [ { "id": "wait", "type": "builtin.await",
+                    "config": { "signal": "approval", "timeoutSeconds": "{{input.wait}}" } } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/approve.json: activity wait: config.timeoutSeconds is a whole number from 1 to 604800 (7 days), not {{input.wait}}
+
+X15: a signal name with upper case (R-AWAIT-02).
+----- file: X15/approve.json -----
+{ "id": "approve",
+  "activities": [ { "id": "wait", "type": "builtin.await", "config": { "signal": "Approval", "timeoutSeconds": 3600 } } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/approve.json: activity wait: config.signal is the signal's name: 1 to 64 of a-z, 0-9, '.', '_', '-' (got Approval)
+
+X16: a wait's step limit shorter than the wait (R-AWAIT-07).
+----- file: X16/approve.json -----
+{ "id": "approve",
+  "activities": [ { "id": "wait", "type": "builtin.await", "timeoutSeconds": 600,
+                    "config": { "signal": "approval", "timeoutSeconds": 3600 } } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/approve.json: activity wait: timeoutSeconds (600) is less than its wait, config.timeoutSeconds (3600): leave it out, or make it longer
+
+X17: an unknown key in a wait's config (R-AWAIT-01).
+----- file: X17/approve.json -----
+{ "id": "approve",
+  "activities": [ { "id": "wait", "type": "builtin.await",
+                    "config": { "signal": "approval", "timeoutSeconds": 3600, "from": ["approvals"] } } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/approve.json: activity wait: config has no from (it has signal, timeoutSeconds, announce, acceptFrom)
+
+X18: zero attempts (R-RETRY-02).
+----- file: X18/pay.json -----
+{ "id": "pay",
+  "activities": [ { "id": "charge", "type": "com.example.billing.charge", "retry": { "attempts": 0 } } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/pay.json: activity charge: retry.attempts is a whole number from 1 to 100, not 0
+
+X19: a delay written as a number (R-RETRY-03).
+----- file: X19/pay.json -----
+{ "id": "pay",
+  "activities": [ { "id": "charge", "type": "com.example.billing.charge", "retry": { "firstDelay": 2 } } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/pay.json: activity charge: retry.firstDelay is a duration from 0s to 24h, written as text ("500ms", "2s", "1m"), not 2
+
+X20: an unknown key in the file's retry block (R-RETRY-01).
+----- file: X20/pay.json -----
+{ "id": "pay", "retry": { "delay": "2s" },
+  "activities": [ { "id": "charge", "type": "com.example.billing.charge" } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/pay.json: retry: unknown key delay (one of attempts, firstDelay, factor, maxDelay)
+
+X21: an empty budget (R-BUD-01).
+----- file: X21/agents.json -----
+{ "id": "agents", "budget": {},
+  "activities": [ { "id": "think", "type": "com.example.agents.think" } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/agents.json: budget sets tokens, cost or both
+
+X22: a cost written as text (R-BUD-01).
+----- file: X22/agents.json -----
+{ "id": "agents", "budget": { "cost": "25" },
+  "activities": [ { "id": "think", "type": "com.example.agents.think" } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/agents.json: budget.cost is a number above 0, not "25"
+
+X23: a limit group that starts with "-" (R-GROUP-01).
+----- file: X23/comic.json -----
+{ "id": "comic", "limitGroup": "-stories",
+  "activities": [ { "id": "script", "type": "com.example.stories.write" } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/comic.json: limitGroup is a name of 1 to 200 letters, digits, '.', '_' or '-', beginning with a letter or digit, such as com.example.stories (got "-stories")
+
+X24: requires on a builtin (R-REQ-01).
+----- file: X24/pause.json -----
+{ "id": "pause",
+  "activities": [ { "id": "wait", "type": "builtin.sleep", "requires": { "memory_mb": 512 }, "config": { "seconds": 5 } } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/pause.json: activity wait: requires applies to steps run by polling workers; builtin.sleep is not (a builtin, or a worker with a url)
+
+X25: an unknown requires key (R-REQ-02).
+----- file: X25/train.json -----
+{ "id": "train",
+  "activities": [ { "id": "fit", "type": "com.example.ml.fit", "requires": { "cpu": 8 } } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/train.json: activity fit: unknown key requires.cpu (known: [accelerator, arch, capabilities, gpu, isolation, memory_mb, os])
+
+X26: requires on a serve-mode step (R-REQ-01).
+----- file: X26/legacy.json -----
+{ "id": "legacy",
+  "activities": [ { "id": "sync", "type": "net.example.legacy.sync", "requires": { "memory_mb": 512 } } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/legacy.json: activity sync: requires applies to steps run by polling workers; net.example.legacy.sync is not (a builtin, or a worker with a url)
+
+X27: "render": "worker" on a builtin (R-TYPE-05).
+----- file: X27/shape.json -----
+{ "id": "shape",
+  "activities": [ { "id": "out", "type": "builtin.echo", "render": "worker", "config": { "x": "1" } } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/shape.json: activity out: "render": "worker" is for steps run by polling workers, not builtin.echo (the server runs it)
+
+X28: a worker-rendered step with a template that does not parse (R-TYPE-06).
+----- file: X28/comic.json -----
+{ "id": "comic",
+  "activities": [ { "id": "draw", "type": "com.example.stories.draw", "render": "worker",
+                    "config": { "prompt": "{{inpt.prompt}}" } } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/comic.json: activity draw: a template does not parse: config.prompt: {{inpt.prompt}}: unknown name inpt (a template reads input, steps, execution, and item and index under forEach)
+
+X29: a step limit written as text (R-LIM-01).
+----- file: X29/export.json -----
+{ "id": "export",
+  "activities": [ { "id": "dump", "type": "com.example.etl.export", "timeoutSeconds": "600" } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/export.json: activity dump: timeoutSeconds is a whole number above 0, not "600"
+
+X30: a run deadline over 366 days (R-LIM-01).
+----- file: X30/export.json -----
+{ "id": "export", "timeoutMinutes": 600000,
+  "activities": [ { "id": "dump", "type": "com.example.etl.export" } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/export.json: timeoutMinutes is a whole number above 0, not 600000
+
+X31: a workflow id with a space (R-FILE-03).
+----- file: X31/digest.json -----
+{ "id": "daily digest",
+  "activities": [ { "id": "send", "type": "com.example.mail.digest" } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/digest.json: the workflow id is a name of letters, digits, '.', '_' or '-' (at most 128), and optionally ':' and a version of the same (at most 32): daily-digest or daily-digest:3 (got daily digest)
+
+X32: an idempotency value that does not exist (2.3).
+----- file: X32/pay.json -----
+{ "id": "pay",
+  "activities": [ { "id": "charge", "type": "com.example.billing.charge", "idempotency": "yes" } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/pay.json: activity charge: idempotency must be idempotent or none, not yes
+
+X33: an unknown protocol key (R-PROTO-01).
+----- file: X33/plant.json -----
+{ "id": "plant", "protocol": { "receives": { "rods": {} } },
+  "activities": [ { "id": "physics", "type": "com.example.reactor.physics" } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/plant.json: protocol: unknown key receives (one of accepts, emits, name, version, description)
+
+X34: an input type that does not exist (2.2).
+----- file: X34/order.json -----
+{ "id": "order", "inputs": { "quantity": { "type": "integer" } },
+  "activities": [ { "id": "price", "type": "com.example.orders.price" } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/order.json: Cannot construct instance of `com.example.platform.runtime.spec.WorkflowSpec$Input`, problem: input type integer is not one of [string, number, boolean, date, url]
+
+X35: one id in two files (R-FILE-04).
+----- file: X35/order.json -----
+{ "id": "order", "activities": [ { "id": "price", "type": "com.example.orders.price" } ] }
+----- end -----
+----- file: X35/order-copy.json -----
+{ "id": "order", "activities": [ { "id": "price", "type": "com.example.orders.price" } ] }
+----- end -----
+expect: exit 2: superflowd check: workflow order is defined twice: <dir>/order-copy.json and <dir>/order.json
+
+X36: a partial placement object (R-TYPE-08).
+----- file: X36/order.json -----
+{ "id": "order",
+  "activities": [ { "id": "price", "type": "com.example.orders.price", "placement": { "priority": 70 } } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/order.json: Cannot map `null` into type `int` (set `DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES` to 'false' to allow)
+
+X37: "starts" written as a string (2.1).
+----- file: X37/parent.json -----
+{ "id": "parent", "starts": "child",
+  "activities": [ { "id": "say", "type": "builtin.echo" } ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/parent.json: starts is a list of workflow ids
+
+X38: a trailing comma (R-FILE-01).
+----- file: X38/pay.json -----
+{ "id": "pay", "activities": [ { "id": "charge", "type": "com.example.billing.charge" }, ] }
+----- end -----
+expect: exit 2: superflowd check: <dir>/pay.json: not valid JSON: Unexpected character (']' (code 93)): expected a value
+
+END OF FILE
