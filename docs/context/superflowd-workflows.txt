@@ -191,7 +191,8 @@ Notation: name: type, REQUIRED or optional (default), allowed values. "ws" = who
   onChildFailure  "one_for_one" | "one_for_all" | "continue"  optional ("one_for_one")
   intensity       number optional (3)         one_for_one: most restarts in periodSeconds, over the whole step
   periodSeconds   number optional (300)
-  A child's status is "completed", "failed" or "cancelled". "output" is the child's last step's result.
+  A child's status is "completed", "failed" or "cancelled". "output" is the result of the child's step that
+  completed last (R-CHILD-14).
   Fan-out child "item" is its position as text: "0", "1", ...
 
 2.12 builtin.await config

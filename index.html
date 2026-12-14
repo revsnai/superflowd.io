@@ -9,9 +9,10 @@
 <meta name="description" content="superflowd is the last tool for enterprise background work automation. It runs the background work your business depends on (orders, payments, data imports, reports, AI agents) step by step, and records every step before it happens. When a server fails halfway, another carries on from the last recorded step. It runs on your own machines, and needs only PostgreSQL.">
 <link rel="icon" href="favicon.svg?v=d0aeb3301a" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="site.css?v=d600f90a12">
+<link rel="stylesheet" href="site.css?v=dea3a9dad4">
 </head>
 <body>
+<div class="cosmos" id="cosmos" aria-hidden="true"></div>
 <a class="skip" href="#main">Skip to the content</a>
 
 <header class="top" id="top">
@@ -910,5 +911,7 @@ sudo superflowctl events "$id" --follow --timeout 120s</code></pre>
 </footer>
 
 <script src="site.js?v=e9e12d2d42"></script>
+<script src="vendor/three.min.js?v=9274bbcec8"></script>
+<script src="cosmos.js?v=8839f377f4"></script>
 </body>
 </html>

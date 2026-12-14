@@ -97,6 +97,19 @@ h1 em, h2 em { font-family: var(--font-serif); font-style: italic; font-weight: 
 .menu nav a { color: var(--fg); padding: 9px 12px; border-radius: 8px; font-size: 16px; }
 .menu nav a:hover { background: var(--raised); text-decoration: none; }
 
+/* ---- the background scene (cosmos.js): fixed behind the whole page, taking no clicks. cosmos.js sets html.cosmic
+   once it has drawn, and --cosmos-dim as the reader scrolls (light over the hero, darker below it); without WebGL
+   neither happens and the page keeps its plain ground. The alternate bands and the footer become partly see-through. */
+.cosmos { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; }
+.cosmos canvas { display: block; width: 100%; height: 100%; opacity: 0; }
+.cosmos::after { content: ""; position: absolute; inset: 0;   /* darker on the left, where the text is */
+  background: linear-gradient(90deg, rgba(16, 19, 27, 0.5), rgba(16, 19, 27, 0.2) 45%, rgba(16, 19, 27, 0) 70%),
+    linear-gradient(rgba(16, 19, 27, var(--cosmos-dim, 0.18)), rgba(16, 19, 27, var(--cosmos-dim, 0.18))); }
+@media (max-width: 900px) { .cosmos::after { background: rgba(16, 19, 27, calc(var(--cosmos-dim, 0.18) + 0.3)); } }
+html.cosmic .cosmos canvas { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .cosmos canvas { transition: opacity 1.4s ease-out; } }
+html.cosmic .band.alt, html.cosmic .foot { background: rgba(12, 15, 22, 0.74); }
+
 /* ---- hero ---- */
 .hero { position: relative; padding: 76px 0 96px; overflow: hidden; }
 .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none;
