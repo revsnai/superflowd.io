@@ -15,7 +15,7 @@ import (
 	"strings"
 	"syscall"
 
-	"example.com/platform/sdk/sdk"
+	"superflowd.io/sdk/go/sdk"
 )
 
 type GreetIn struct {

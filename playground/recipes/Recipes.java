@@ -1,11 +1,11 @@
-package com.example.recipes;
+package com.revsnai.superflowd.examples.recipes;
 
 import com.example.platform.sdk.Message;
 import com.example.platform.sdk.Used;
-import com.example.superflowd.sdk.Check;
-import com.example.superflowd.sdk.PermanentFailure;
-import com.example.superflowd.sdk.StepContext;
-import com.example.superflowd.sdk.Worker;
+import com.revsnai.superflowd.sdk.Check;
+import com.revsnai.superflowd.sdk.PermanentFailure;
+import com.revsnai.superflowd.sdk.StepContext;
+import com.revsnai.superflowd.sdk.Worker;
 
 import java.net.URI;
 import java.sql.Connection;
@@ -25,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <pre>
  *   javac --release 26 -cp '/usr/lib/superflowd/lib/*' -d build $(find src/main/java -name '*.java')
- *   jar --create --file recipes-worker.jar --main-class com.example.recipes.Recipes -C build .
+ *   jar --create --file recipes-worker.jar --main-class com.revsnai.superflowd.examples.recipes.Recipes -C build .
  *   superflowd worker --jar recipes-worker.jar --poll https://127.0.0.1:7443 \
  *       --cert recipes-1.crt --key recipes-1.key --ca ca.crt --slots cpu=4 --memory-mb 1024
  * </pre>

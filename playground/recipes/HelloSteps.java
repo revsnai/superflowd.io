@@ -1,4 +1,4 @@
-package com.example.hello;
+package com.revsnai.superflowd.examples.hello;
 
 import com.example.platform.sdk.Activity;
 import com.example.platform.sdk.Ctx;

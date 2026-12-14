@@ -1,7 +1,7 @@
 """The workflow recipes' worker in Python: the steps of com.example.recipes that the recipes in docs/examples/recipe-*.md
 use, the same steps as ../java, ../go and ../rust.
 
-    pip install platform_sdk-*.whl                          # the Python SDK, with fastapi, pydantic, uvicorn, httpx
+    pip install superflowd_sdk-*.whl                          # the Python SDK, with fastapi, pydantic, uvicorn, httpx
     SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=recipes-1.crt SUPERFLOWD_WORKER_KEY=recipes-1.key \
         SUPERFLOWD_WORKER_CA=ca.crt python3 worker.py
 

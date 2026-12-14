@@ -291,7 +291,7 @@ app = PlatformApp(namespace=<i class="s">"com.example.hello"</i>)
 <i class="w">async def</i> greet(inp: GreetIn, ctx: Ctx) -> GreetOut:
     ctx.progress(<i class="s">f"greeting {inp.name}"</i>)          <i class="c"># streamed into the run's log</i>
     <i class="w">return</i> GreetOut(greeting=<i class="s">f"Hello, {inp.name}!"</i>, by=<i class="s">"python"</i>)</code></pre>
-          <pre role="tabpanel" id="cp-java" aria-labelledby="ct-java" tabindex="0" hidden><code><i class="w">import</i> com.example.superflowd.sdk.*;
+          <pre role="tabpanel" id="cp-java" aria-labelledby="ct-java" tabindex="0" hidden><code><i class="w">import</i> com.revsnai.superflowd.sdk.*;
 
 <i class="w">public final class</i> Hello {
     <i class="w">public record</i> GreetIn(String name) {

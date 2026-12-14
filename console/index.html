@@ -639,7 +639,7 @@ sudo superflowctl health --wait 60s</pre></div>
   <div class="code"><div class="code-bar"><span class="lang">sh</span></div><pre>sudo superflowd worker-cert issue --worker hello-1 --pool default --out ~/hello-certs
 sudo chown -R "$(id -u):$(id -g)" ~/hello-certs
 python3 -m venv ~/hello-venv
-~/hello-venv/bin/pip install --quiet /usr/share/superflowd/sdk/python/platform_sdk-*.whl
+~/hello-venv/bin/pip install --quiet /usr/share/superflowd/sdk/python/superflowd_sdk-*.whl
 SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=~/hello-certs/hello-1.crt SUPERFLOWD_WORKER_KEY=~/hello-certs/hello-1.key SUPERFLOWD_WORKER_CA=~/hello-certs/ca.crt \
   nohup ~/hello-venv/bin/python /usr/share/superflowd/examples/hello/python/worker.py &gt; ~/hello-worker.log 2&gt;&amp;1 &amp;
 
@@ -795,7 +795,7 @@ async def greet(inp: GreetIn, ctx: Ctx) -&gt; GreetOut:
 
 app.run_poller(**poller_options("SUPERFLOWD_WORKER_"))</pre></div>
     <div class="code"><div class="code-bar"><span class="lang">sh</span></div><pre>python3 -m venv venv
-venv/bin/pip install /usr/share/superflowd/sdk/python/platform_sdk-*.whl
+venv/bin/pip install /usr/share/superflowd/sdk/python/superflowd_sdk-*.whl
 SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=hello-1.crt SUPERFLOWD_WORKER_KEY=hello-1.key \
     SUPERFLOWD_WORKER_CA=ca.crt venv/bin/python worker.py</pre></div>
     <ul>
@@ -898,8 +898,8 @@ SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=hello-1.c
       <li><b>Input and output</b> are structs with <code>json</code> tags. A tag such as
         <code>maxLength:"100"</code> puts a rule on a field.</li>
       <li><b>To fail the attempt,</b> return an error.</li>
-      <li><b>The SDK is the module <code>example.com/platform/sdk</code>,</b> standard library only. It is not
-        published: unpack <code>sdk/go/platform-sdk-go-1.1.0-dev.tar.gz</code> from a package and point your
+      <li><b>The SDK is the module <code>superflowd.io/sdk/go</code>,</b> standard library only. It is not
+        published: unpack <code>sdk/go/superflowd-sdk-go-1.1.0-dev.tar.gz</code> from a package and point your
         module at it with a <code>replace</code>.</li>
     </ul>
   </div>
@@ -942,8 +942,8 @@ if let Err(e) = app.run_poller(config) {
     <ul>
       <li><b>Input and output</b> are Serde types: <code>Deserialize</code> in, <code>Serialize</code> out.</li>
       <li><b>To fail the attempt,</b> return <code>Err</code> with a <code>StepError</code>.</li>
-      <li><b>The SDK is the crate <code>platform-sdk</code>:</b> standard-library threads, no async runtime. It is
-        not on crates.io: use <code>sdk/rust/platform-sdk-0.1.0.crate</code> from a package as a path
+      <li><b>The SDK is the crate <code>superflowd-sdk</code>:</b> standard-library threads, no async runtime. It is
+        not on crates.io: use <code>sdk/rust/superflowd-sdk-0.1.0.crate</code> from a package as a path
         dependency.</li>
     </ul>
   </div>

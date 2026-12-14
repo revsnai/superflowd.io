@@ -23,8 +23,8 @@ import (
 	"syscall"
 	"time"
 
-	"example.com/platform/sdk/sdk"
 	"github.com/jackc/pgx/v5"
+	"superflowd.io/sdk/go/sdk"
 )
 
 // number reads a number that a template gave as text, such as "{{input.quantity}}": a wrong one is a wrong input.

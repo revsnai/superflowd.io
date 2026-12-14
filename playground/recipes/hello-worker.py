@@ -1,6 +1,6 @@
 """The hello worker in Python: the steps com.example.hello.greet and com.example.hello.split.
 
-    pip install platform_sdk-0.1.0-py3-none-any.whl        # the Python SDK, with fastapi, pydantic, uvicorn, httpx
+    pip install superflowd_sdk-0.1.0-py3-none-any.whl        # the Python SDK, with fastapi, pydantic, uvicorn, httpx
     SUPERFLOWD_WORKER_SERVER=https://127.0.0.1:7443 SUPERFLOWD_WORKER_CERT=hello-1.crt SUPERFLOWD_WORKER_KEY=hello-1.key SUPERFLOWD_WORKER_CA=ca.crt \
         python3 worker.py                                   # polls the server ("superflowd config env worker")
     python3 worker.py                                       # else serves 127.0.0.1:7701 (HELLO_HOST, HELLO_PORT)

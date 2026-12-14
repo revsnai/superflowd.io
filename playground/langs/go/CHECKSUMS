@@ -1,8 +1,8 @@
 # playground/langs/go, built by tools/24-build-stepvm.sh. Do not edit: run the script again.
 # go version go1.27.5 linux/amd64 (GOTOOLCHAIN=go1.27.5), GOOS=js GOARCH=wasm, -trimpath
 # github.com/traefik/yaegi v0.16.3 h1:s/8IcuvcVsOAiWCLemTcxUe0qtMtXl66osMt3YXFIeM=
-# step imports: bytes context errors fmt math math/rand sort strconv strings sync time unicode unicode/utf8 example.com/platform/sdk/sdk (the playground's stand-in)
-# raw module: 1e3010d623cbe65c12dc7594274280e55a8284971495fb29921439d7bc5c056b  13386476 bytes; memory maximum 512 MiB
-9e7885cbc490faff8f2257de9d757ebfc5bacae826998138295af303d69f815e  stepvm.wasm  13386443 bytes
+# step imports: bytes context errors fmt math math/rand sort strconv strings sync time unicode unicode/utf8 superflowd.io/sdk/go/sdk (the playground's stand-in; also as example.com/platform/sdk/sdk, its old path)
+# raw module: 77371bd800f6b385f58005f3ef0bda45ea126144c7a3cfa0c5954ae6da0d507c  13387037 bytes; memory maximum 512 MiB
+52074ba843cd61c3caf66a0665dc898975cae692668ecdd4ab3037e69654ea74  stepvm.wasm  13387004 bytes
 0c949f4996f9a89698e4b5c586de32249c3b69b7baadb64d220073cc04acba14  wasm_exec.js  16992 bytes
 9aaa5d967b90e8e460c31214618517a1fb49810fbc79ebc78df0c7c81259aff6  LICENSE-yaegi  11379 bytes

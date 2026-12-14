@@ -191,7 +191,7 @@ execution_completed, execution_failed or execution_cancelled</code></pre></div>
 <p><code>superflowd worker register</code> does two things. It trusts the worker with the namespace, in the registry. It also adds the namespace to <code>steps.namespaces</code> in the settings file. Restart the server afterwards, because it reads the file when it starts.</p>
 <p>superflowd catches a mismatch in two ways:</p>
 <ul><li>The server refuses a workflow with a step type that no namespace covers (<code>unknown type</code>).</li><li><code>superflowd check</code> notes a namespace whose steps no worker in the file's registry may run.</li></ul>
-<p>A Java worker imports the SDK's packages, <code>com.example.superflowd.sdk</code> and <code>com.example.platform.sdk</code>. These are the SDK's own names. They stay the same whatever namespace the worker serves.</p>
+<p>A Java worker imports the SDK's packages, <code>com.revsnai.superflowd.sdk</code> and <code>com.example.platform.sdk</code>. These are the SDK's own names. They stay the same whatever namespace the worker serves.</p>
 <p>For the server's side in full, see <a href="configuration.html#who-runs-a-step">Who runs a step</a> and <a href="configuration.html#the-registry">the registry</a>. To add a worker of your own, end to end, see <a href="workers.html">Add a worker</a>.</p>
 <h2 id="workers-and-the-task-queue">Workers and the task queue <a class="anchor" href="#workers-and-the-task-queue">#</a></h2>
 <aside class="need" role="note" aria-label="The need"><p>Not every machine fits every step: a GPU step needs a GPU, untrusted input a sandbox, a tenant's work its own workers. And those machines sit behind firewalls that let nothing in.</p></aside>
