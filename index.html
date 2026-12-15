@@ -652,7 +652,7 @@ started hello 42d576c8-d895-4731-9493-1099e68cdf4a
       </dl>
       <dl class="facts figs stacked" id="scale">
         <div><dt>6,000</dt><dd>runs kept going at once by one server, none of them dropped</dd></div>
-        <div><dt>88 s</dt><dd>for another server to take all 6,000 over after the first was killed</dd></div>
+        <div><dt>35 s</dt><dd>for another server to take all 6,000 over after the first was killed (two recovery settings raised)</dd></div>
         <div><dt>3,300+</dt><dd>entries a second written to the record by one server</dd></div>
         <div><dt>3.2 ms</dt><dd>typically, to hand out the next task, with 20,000 waiting</dd></div>
       </dl>
@@ -675,7 +675,7 @@ started hello 42d576c8-d895-4731-9493-1099e68cdf4a
               sweeping is split over 256 shards, and a server renews all its leases together, ten times a second at most
               however many runs it holds. What sizes an installation is PostgreSQL's commits: a step on the server is
               two appends, a step on a worker nine commits or more, an idle worker one claim every 2 s.</dd></div>
-            <div><dt>More figures</dt><dd>140–240 steps a second from one server through polling workers; 23,390 appends
+            <div><dt>More figures</dt><dd>245–298 steps a second from one server through polling workers; 23,390 appends
               a second through the log's append function with 64 clients; 5 statements a second from an idle server
               with 2,000 finished runs kept. A finished run costs disk only: no server reads it or keeps it in memory.</dd></div>
           </dl>
